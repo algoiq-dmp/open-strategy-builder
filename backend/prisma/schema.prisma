@@ -1,0 +1,231 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  name      String
+  password  String
+  role      String   @default("viewer")
+  desk      String   @default("Default")
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  strategies Strategy[]
+
+  @@index([email])
+}
+
+model Strategy {
+  id        String   @id @default(uuid())
+  name      String
+  description String?
+  family    String?
+  category  String?
+  version   String   @default("1.0.0")
+  ownerId   String?
+  owner     String?
+  riskProfile String?
+  objective String?
+  notes     String?
+  tags      String[]
+  status    String   @default("DRAFT")
+
+  // JSON blobs for each module
+  marketSelection  Json?
+  eligibility      Json?
+  entryRules      Json?
+  strikeConfig     Json?
+  hedgeConfig      Json?
+  positionSizing   Json?
+  adjustments      Json?
+  stopLossConfig   Json?
+  exitConfig       Json?
+  portfolioRules   Json?
+  journalConfig    Json?
+
+  // Leg relationship & width config
+  legRelationship  Json?
+  widthConfig      Json?
+
+  // Metadata
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  ownerUser           User?            @relation(fields: [ownerId], references: [id])
+  versions            StrategyVersion[]
+  auditLogs           AuditLog[]
+  dna                 StrategyDNA?
+  entryRuleRecords    EntryRule[]
+  journalEntryRecords TradeJournalEntry[]
+  outputRecords       GeneratedOutput[]
+  legs                StrategyLeg[]
+
+  @@index([ownerId])
+  @@index([status])
+}
+
+model StrategyLeg {
+  id              String   @id @default(uuid())
+  strategyId      String
+  legNumber       Int
+  action          String
+  side            String
+  strikeMethod    String
+  strikeDistance  Int      @default(0)
+  expiry          String   @default("WEEKLY")
+  quantity        Int      @default(1)
+  lotRatio        Int      @default(1)
+  hedgeEnabled    Boolean  @default(false)
+  adjustmentAllowed Boolean @default(true)
+  independentStop Boolean  @default(false)
+  independentExit Boolean  @default(false)
+  enabled         Boolean  @default(true)
+
+  // Per-leg strike params
+  delta           Float?
+  premium         Float?
+  probability     Float?
+  expectedMove    Boolean?
+  aiEnabled       Boolean?
+  fixedPrice      Float?
+  targetCredit    Float?
+
+  // Per-leg exit
+  exitType        String?
+  exitValue       Float?
+  exitPercentage  Float?
+  timeExit        Int?
+
+  // Per-leg stop
+  stopType        String?
+  stopValue       Float?
+  emergencyStop   Float?
+  trailingStop    Float?
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  strategy        Strategy @relation(fields: [strategyId], references: [id], onDelete: Cascade)
+
+  @@index([strategyId])
+}
+
+model StrategyVersion {
+  id         String   @id @default(uuid())
+  strategyId String
+  version    Int
+  snapshot   Json
+  changes    String?
+  createdBy  String?
+  createdAt  DateTime @default(now())
+
+  strategy Strategy @relation(fields: [strategyId], references: [id], onDelete: Cascade)
+  @@index([strategyId])
+}
+
+model StrategyDNA {
+  id         String   @id @default(uuid())
+  strategyId String   @unique
+  version    Int
+  signature  String
+  hash       String
+  components Json
+  createdAt  DateTime @default(now())
+
+  strategy Strategy @relation(fields: [strategyId], references: [id], onDelete: Cascade)
+  @@index([strategyId])
+}
+
+model AdjustmentTemplate {
+  id             String   @id @default(uuid())
+  name           String
+  type           String
+  description    String?
+  enabled        Boolean  @default(true)
+  trigger        Json?
+  conditions     Json?
+  action         String
+  actionParams   Json?
+  priority       Int      @default(1)
+  maxExecutions  Int      @default(3)
+  coolingPeriod  Int      @default(30)
+  dependencies   String[]
+  executionOrder Int
+  target         String   @default("ENTIRE_PORTFOLIO")
+  targetLegIds   String[]
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model EntryRule {
+  id         String @id @default(uuid())
+  strategyId String
+  category   String
+  field      String
+  operator   String
+  value      String
+  priority   Int    @default(1)
+  groupId    String?
+
+  strategy Strategy @relation(fields: [strategyId], references: [id], onDelete: Cascade)
+  @@index([strategyId])
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  strategyId String?
+  action    String
+  field     String?
+  oldValue  String?
+  newValue  String?
+  userId    String?
+  timestamp DateTime @default(now())
+
+  strategy Strategy? @relation(fields: [strategyId], references: [id], onDelete: Cascade)
+  @@index([strategyId])
+  @@index([action])
+}
+
+model TradeJournalEntry {
+  id          String   @id @default(uuid())
+  strategyId  String
+  version     Int
+  marketData  Json?
+  greeks      Json?
+  premium     Json?
+  strikes     Json?
+  entryData   Json?
+  adjustments Json?
+  exitData    Json?
+  pnl         Json?
+  costs       Json?
+  margin      Json?
+  aiNotes     String?
+  operatorNotes String?
+  lessons     String?
+  createdAt   DateTime @default(now())
+
+  strategy Strategy @relation(fields: [strategyId], references: [id], onDelete: Cascade)
+  @@index([strategyId])
+}
+
+model GeneratedOutput {
+  id         String   @id @default(uuid())
+  strategyId String
+  type       String
+  content    String
+  version    Int
+  createdAt  DateTime @default(now())
+
+  strategy Strategy @relation(fields: [strategyId], references: [id], onDelete: Cascade)
+  @@index([strategyId])
+}

@@ -1,0 +1,95 @@
+"use client";
+
+import React from "react";
+import { cn } from "@/lib/utils";
+import { useStrategyStore } from "@/stores/strategy-store";
+import { wizardSteps } from "@/lib/menu-data";
+import { Badge } from "@/components/ui";
+
+const iconSvgs: Record<string, React.ReactNode> = {
+  info: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10" /><line x1="12" y1="16" x2="12" y2="12" /><line x1="12" y1="8" x2="12.01" y2="8" /></svg>,
+  market: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="1" x2="12" y2="23" /><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" /></svg>,
+  filter: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" /></svg>,
+  "log-in": <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" /><polyline points="10 17 15 12 10 7" /><line x1="15" y1="12" x2="3" y2="12" /></svg>,
+  target: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10" /><circle cx="12" cy="12" r="6" /><circle cx="12" cy="12" r="2" /></svg>,
+  shield: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /></svg>,
+  "bar-chart": <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="20" x2="18" y2="10" /><line x1="12" y1="20" x2="12" y2="4" /><line x1="6" y1="20" x2="6" y2="14" /></svg>,
+  sliders: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="4" y1="21" x2="4" y2="14" /><line x1="4" y1="10" x2="4" y2="3" /><line x1="12" y1="21" x2="12" y2="12" /><line x1="12" y1="8" x2="12" y2="3" /><line x1="20" y1="21" x2="20" y2="16" /><line x1="20" y1="12" x2="20" y2="3" /><line x1="1" y1="14" x2="7" y2="14" /><line x1="9" y1="8" x2="15" y2="8" /><line x1="17" y1="16" x2="23" y2="16" /></svg>,
+  octagon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></svg>,
+  "log-out": <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></svg>,
+  "pie-chart": <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21.21 15.89A10 10 0 1 1 8 2.83" /><path d="M22 12A10 10 0 0 0 12 2v10z" /></svg>,
+  book: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" /></svg>,
+  layers: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polygon points="12 2 22 8.5 12 15 2 8.5 12 2" /><polyline points="2 15.5 12 22 22 15.5" /><polyline points="2 11.5 12 18 22 11.5" /></svg>,
+  "check-circle": <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></svg>,
+  "file-text": <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /></svg>,
+};
+
+export function WizardSidebar() {
+  const { currentStep, goToStep } = useStrategyStore();
+
+  return (
+    <div className="w-72 border-r border-border bg-card overflow-y-auto">
+      <div className="p-4 border-b border-border">
+        <h2 className="text-sm font-semibold text-foreground">Strategy Builder</h2>
+        <p className="text-xs text-muted-foreground mt-1">Step {currentStep} of 10</p>
+      </div>
+      <nav className="p-2 space-y-0.5">
+        {wizardSteps.map((step) => {
+          const isActive = currentStep === step.id;
+          const isCompleted = currentStep > step.id;
+          const isFuture = currentStep < step.id;
+
+          return (
+            <button
+              key={step.id}
+              onClick={() => goToStep(step.id)}
+              disabled={isFuture}
+              className={cn(
+                "w-full flex items-center gap-3 rounded-md px-3 py-2.5 text-left transition-all",
+                isActive && "bg-primary/10 text-primary border border-primary/20",
+                isCompleted && "text-foreground hover:bg-muted",
+                isFuture && "text-muted-foreground/40 cursor-not-allowed opacity-50"
+              )}
+            >
+              <div
+                className={cn(
+                  "flex h-7 w-7 shrink-0 items-center justify-center rounded-md",
+                  isActive && "bg-primary text-primary-foreground",
+                  isCompleted && "bg-green-500/20 text-green-400",
+                  isFuture && "bg-muted text-muted-foreground/40"
+                )}
+              >
+                {isCompleted ? (
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12" /></svg>
+                ) : (
+                  <span className="text-xs font-medium">{step.id}</span>
+                )}
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className={cn(
+                  "text-xs font-medium",
+                  isActive ? "text-primary" : "text-foreground",
+                  isFuture && "text-muted-foreground/40"
+                )}>
+                  {step.title}
+                </div>
+                <div className={cn(
+                  "text-[10px] mt-0.5",
+                  isActive ? "text-primary/70" : "text-muted-foreground",
+                  isFuture && "text-muted-foreground/40"
+                )}>
+                  {step.subtitle}
+                </div>
+              </div>
+              {isActive && (
+                <Badge variant="info" size="sm" className="ml-auto">
+                  Current
+                </Badge>
+              )}
+            </button>
+          );
+        })}
+      </nav>
+    </div>
+  );
+}
