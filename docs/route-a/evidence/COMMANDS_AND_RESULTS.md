@@ -296,4 +296,38 @@ Completion-pass facts:
   - frontend targeted Route A/operator/dashboard/UI guards/help → **5 files / 41 tests passed**, exit 0
   - frontend `npx next build` → **exit 0** (compiled production build)
 - Pre-commit hook verified without `--no-verify` on commits `b2afee1` and `a695740` (`pre-commit: frontend tsc --noEmit` / `pre-commit: backend tsc --noEmit` ran and passed).
-- Not run: scratch PostgreSQL integration (no schema/migration change in this pass; prior 27-migration / 66-test scratch evidence remains), clean-worktree full backend suite (existing tracked `kuber-alpha-compat.spec.ts` depends on untracked generated knowledgebase JSON; new matrix suite made self-contained), Playwright/UI screenshots, PAPER/live validation (owner no-PAPER decision).
+- Not run: scratch PostgreSQL integration (no schema/migration change in this pass; prior 27-migration / 66-test scratch evidence remains), Playwright/UI screenshots, PAPER/live validation (owner no-PAPER decision).
+
+---
+
+## 9. Review-follow-up verification (01 Jan 2027, commits `c0c834a`, `167f2a6`)
+
+```powershell
+# clean worktree at 167f2a6, backend
+node node_modules/typescript/bin/tsc --noEmit --incremental false --pretty false
+# exit 0
+node node_modules/vitest/vitest.mjs run --maxWorkers=2
+# Test Files  70 passed | 16 skipped (86)
+# Tests       769 passed | 83 skipped (852)
+# exit 0
+node node_modules/typescript/bin/tsc
+# build exit 0 (emits dist; local node_modules/.bin shim absent in this shell)
+node scripts/route-a-paper-preflight.cjs
+# exit 1; readyForPaperE2E:false; 8 blockers / 0 warnings (no ignored local env/secrets)
+
+# main working tree, backend
+node node_modules/vitest/vitest.mjs run --maxWorkers=2
+# Test Files  75 passed | 13 skipped (88)
+# Tests       822 passed | 66 skipped (888)
+# exit 0
+node scripts/route-a-paper-preflight.cjs
+# exit 1; readyForPaperE2E:false; 5 blockers + 1 warning (ignored local env exists; still fail-closed)
+```
+
+Review-follow-up facts:
+- Sanitized tracked knowledgebase fixture `docs/historical-failure-intelligence/kuber-alpha-error-knowledgebase.json` (LAN IPs and dev-credential string redacted) committed; shared `docs/contract-parity/vectors.json` and `docs/phase3/contracts/indicator-conformance-vectors.v1.json` committed.
+- Local-evidence suites skip with explicit warnings in a clean checkout (NIFTY-20 evidence: 3 skipped; risk calibration: 3 skipped; rule-evaluator master block: 2 skipped; strategy-engine-resolver master test: 1 skipped; ops-config: 8 skipped); main working tree has the artifacts and runs all of them (75/13 files, 822/66 tests).
+- Clean full suite has 16 skipped files / 83 skipped tests = 13 integration DB-skip files (as main) + 3 skipped local-fixture files; two untracked unrelated test files present only in main (`architecture-layering.spec.ts`, `trading-holidays.spec.ts`) are absent in clean.
+- `npx vitest` and `npm run build` (`tsc` shim) are unavailable in this shell because `backend/node_modules/.bin/vitest.cmd`/`tsc.cmd` shims are missing; commands were run directly through `node node_modules/vitest/vitest.mjs` and `node node_modules/typescript/bin/tsc` (environment issue only, not repo results).
+- Owner-bound source binding impact documented for all source types and E4 in `SOURCE_ADAPTER_CONTRACT.md` / `SOURCE_CONNECTOR_MATRIX.md` / `GATED_HANDOFF_PACK_E1_E8.md`.
+- Preflight blocker-count difference explained: local 5 blockers + 1 warning vs clean 8 blockers / 0 warnings (clean lacks ignored local env/secrets); its corresponding `sprint8-preflight.json` entry is environment-specific; both fail-closed, lower local count is not readiness.

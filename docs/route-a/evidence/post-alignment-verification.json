@@ -111,7 +111,7 @@
     "sourceIntakeHardening": "strict whole-number quantity/lots, finite non-negative price/trigger (invalid present values rejected), mandatory owner-bound source binding ROUTE_A_SOURCE_OWNER_BINDING_REQUIRED",
     "canonicalIdAckValidation": "invalid and owner-mismatched canonicalStrategyId ACK rejected fail-closed (ROUTE_A_CANONICAL_ID_INVALID / ROUTE_A_CANONICAL_ID_OWNER_MISMATCH)",
     "uiGuards": "sub-13px utility/CSS floor; truthful marketing/FAQ copy (no in-app paper-trading engine/one-click live claims)",
-    "commits": ["b2afee1", "a695740"],
+    "commits": ["b2afee1", "a695740", "3ba9f8b", "c0c834a", "167f2a6"],
     "cleanCheckoutCommit": "a695740",
     "cleanCheckoutVerification": {
       "backendTsc": "exit 0",
@@ -121,6 +121,20 @@
       "frontendTsc": "exit 0",
       "frontendTargetedTests": { "filesPassed": 5, "testsPassed": 41, "exitCode": 0 },
       "frontendNextBuild": "exit 0"
+    },
+    "reviewFollowup": {
+      "commits": ["c0c834a", "167f2a6"],
+      "sanitizedTrackedFixture": "docs/historical-failure-intelligence/kuber-alpha-error-knowledgebase.json (LAN IPs and dev-credential string redacted)",
+      "sharedFixturesCommitted": ["docs/contract-parity/vectors.json", "docs/phase3/contracts/indicator-conformance-vectors.v1.json"],
+      "localFixtureSuitesSkipWithWarningInCleanCheckout": ["nifty-20-strategies.spec.ts", "risk-safety-calibration.spec.ts", "rule-evaluator.spec.ts (master block)", "strategy-engine-resolver.spec.ts (master test)", "ops-config.spec.ts"],
+      "cleanCheckoutCommit": "167f2a6",
+      "cleanFullBackendSuite": { "filesPassed": 70, "filesSkipped": 16, "filesTotal": 86, "testsPassed": 769, "testsSkipped": 83, "testsTotal": 852, "exitCode": 0 },
+      "cleanBackendBuild": "exit 0",
+      "cleanPreflight": { "exitCode": 1, "readyForPaperE2E": false, "blockers": 8, "warnings": 0 },
+      "mainFullBackendSuite": { "filesPassed": 75, "filesSkipped": 13, "filesTotal": 88, "testsPassed": 822, "testsSkipped": 66, "testsTotal": 888, "exitCode": 0 },
+      "mainPreflight": { "exitCode": 1, "readyForPaperE2E": false, "blockers": 5, "warnings": 1, "note": "ignored local env/secret config present; both local and clean are fail-closed; lower local blocker count is not readiness" },
+      "ownerBindingDocumentationUpdated": ["SOURCE_ADAPTER_CONTRACT.md", "SOURCE_CONNECTOR_MATRIX.md", "GATED_HANDOFF_PACK_E1_E8.md (E4)"],
+      "testRunnerNote": "node_modules/.bin/vitest.cmd and tsc.cmd shims absent in this shell; used node node_modules/vitest/vitest.mjs and node node_modules/typescript/bin/tsc"
     },
     "preCommitHookVerifiedWithoutNoVerify": true,
     "paperOrLiveExecuted": false,

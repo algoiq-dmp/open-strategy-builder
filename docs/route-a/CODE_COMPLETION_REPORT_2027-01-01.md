@@ -12,7 +12,10 @@
 ### Commits in this pass
 - **`b2afee1`** — `feat(strategy-factory): complete canonical matrix, source hardening, truthful UI copy and gated handoff`
 - **`a695740`** — `test(canonical): make compatibility matrix self-contained for clean checkouts`
-- Follow-up docs/evidence commit on the branch records this report and clean-checkout evidence.
+- **`3ba9f8b`** — `docs(route-a): record completion-pass report, clean-checkout verification and evidence`
+- **`c0c834a`** — `chore(test): add sanitized knowledgebase fixture and document owner-bound source binding` (review follow-up)
+- **`167f2a6`** — `test(backend): make clean-checkout full suite independent of untracked local artifacts` (review follow-up)
+- Follow-up docs/evidence commit on the branch records the review-follow-up results.
 - Prior/related branch commits preserved: `a5bac40` (cross-platform pre-commit hook), `02cbe64` (lifecycle dashboard/readiness), `6beda3f` (operator panel/classification), `79e5382`, `71d604f`, `db07ec5`, `a1e5fb2`, `43c4285`, `b54fb21`, `a419be3`, `66431cc`.
 
 ### P0.1 — Pre-commit hook repair (verified; no bypass)
@@ -35,6 +38,7 @@
   - mandatory owner-bound source binding: webhook/poll/replay reject a binding without valid `ownerSubLogin` (`403 ROUTE_A_SOURCE_OWNER_BINDING_REQUIRED`); existing row-owner mismatch vs mapped owner still holds/ rejects; PAPER source allowlist does not override owner mismatch.
 - Tests added in `backend/src/__tests__/route-a-source-intake.spec.ts` (16 tests): invalid price/trigger matrix, fractional/over-int32 quantity matrix, owner-binding-required rejection, existing owner-mismatch hold, token rules, LIMIT/SL/SL-M rules.
 - Source statuses remain truthful: Aalap **CONFIG_ONLY**; Stock Options / Spread Watch / Delta Screener **BLOCKED_OWNER**; other screeners CONFIG_ONLY/BLOCKED_OWNER; PAPER test source **TEST_ONLY** (cannot close SF-01). Updated `SOURCE_ADAPTER_CONTRACT.md` and `SOURCE_CONNECTOR_MATRIX.md`.
+- **Owner-binding impact documented:** mandatory `ownerSubLogin` binding is expected fail-closed behaviour for **all source types and intake paths** (webhook/poll/replay); legacy/unbound sources must be explicitly bound before activation. E4/source-owner handoff requirements updated in `SOURCE_ADAPTER_CONTRACT.md`, `SOURCE_CONNECTOR_MATRIX.md` and `GATED_HANDOFF_PACK_E1_E8.md` (E4).
 
 ### P0.5 — UI/UX verification & fixes
 - Mock-data removals confirmed: no canned `ai-ask` answers, no random KPI counters, no fake `PAPER ready` labels (existing guards stayed green).
@@ -97,7 +101,7 @@ Runtime-verified capabilities: **0**. No capability is claimed supported in Kube
 | Frontend full suite | `npx vitest run --maxWorkers=2 --testTimeout=120000` → **57 files / 510 passed**, exit 0 |
 | Frontend targeted (Route A + operator + dashboard + UI guards + help) | **41/41 passed** (8 + 3 + 2 + 12 + 16) |
 | Frontend `tsc --noEmit` | exit 0 |
-| `route-a:paper-preflight` | **exit 1**; `readyForPaperE2E:false`; **5 blockers + 1 warning** (flags OFF, contract TBD, allowlist empty, source IDs empty, PAPER sign-off missing; shared callback secret warning) |
+| `route-a:paper-preflight` (local working tree) | **exit 1**; `readyForPaperE2E:false`; **5 blockers + 1 warning** (flags OFF, contract TBD, allowlist empty, source IDs empty, PAPER sign-off missing; shared callback secret warning). Local ignored `.env`/secret config accounts for the difference from the clean 8-blocker count; **both are fail-closed and the lower local count is not readiness**. |
 | Pre-commit hook | Verified on commits `b2afee1` and `a695740` with no `--no-verify`; staged-side frontend/backend tsc passed |
 
 ### Clean-checkout verification (fresh git worktree at **`a695740`**, linked/copied node_modules only, no source edits)
@@ -105,19 +109,25 @@ Runtime-verified capabilities: **0**. No capability is claimed supported in Kube
 |---|---|
 | Backend `tsc --noEmit --incremental false` | exit 0 |
 | Backend Route A targeted (8 files) + canonical matrix (1 file) | **9 files / 115 tests passed**, exit 0 |
-| Backend `npm run build` | exit 0 |
+| Backend `npm run build` | exit 0 (via local `node node_modules/typescript/bin/tsc` where `.bin` shim absent) |
 | Clean preflight (no local `.env`/secret config present) | **exit 1**, `readyForPaperE2E:false`, **8 blockers / 0 warnings** — fail-closed (build/flag/config blockers; no live claims) |
 | Frontend `tsc --noEmit` | exit 0 |
 | Frontend targeted (5 files) | **41/41 passed**, exit 0 |
 | Frontend `npx next build` | **exit 0** (production build compiled; routes generated) |
 | Hook fix | `.husky/pre-commit` + `scripts/pre-commit-checks.cjs` present; no bypass used |
 
+### Clean-checkout review follow-up (fresh git worktree at **`167f2a6`**)
+- **Sanitized tracked fixture:** committed `docs/historical-failure-intelligence/kuber-alpha-error-knowledgebase.json` (LAN IPs and dev-credential string redacted; 35 entries / 20 preventive checks) so `kuber-alpha-compat.spec.ts` runs on a fresh checkout.
+- **Shared fixtures committed:** `docs/contract-parity/vectors.json` and `docs/phase3/contracts/indicator-conformance-vectors.v1.json` (required by tracked contract-parity/indicator tests; no secrets/local paths).
+- **Local-evidence-dependent suites:** `nifty-20-strategies.spec.ts`, `risk-safety-calibration.spec.ts`, `rule-evaluator.spec.ts` master block, `strategy-engine-resolver.spec.ts` master block and `ops-config.spec.ts` detect absent untracked local fixtures/ops assets and **skip with explicit `[fixture] skipping ...` warning messages** instead of failing; main working tree (artifacts present) still runs them unchanged.
+- **Backend full suite in clean worktree:** `node node_modules/vitest/vitest.mjs run --maxWorkers=2` → **70 passed / 16 skipped files (86); 769 passed / 83 skipped tests (852)**, exit 0. Skips: integration DB files (as in main) + the local-fixture suites above; two untracked unrelated test files present only in main (`architecture-layering.spec.ts`, `trading-holidays.spec.ts`) are absent from clean checkout.
+- Clean `tsc --noEmit` exit 0; `node node_modules/typescript/bin/tsc` build exit 0; clean preflight exit 1, **8 blockers / 0 warnings**, fail-closed.
+
 ### Not run / why
 - No PAPER or live validation, flag enablement, activation or orders — owner no-PAPER decision and P2 gating; no external calls.
 - Scratch PostgreSQL integration was not re-run in this pass because **no new migration/schema change** was added (prior recorded evidence: 27 migrations from zero; 13 integration files / 66 tests passed on scratch PostgreSQL 17). No live DB mutation.
-- Full clean-worktree backend full suite not run: an existing tracked `kuber-alpha-compat.spec.ts` depends on the **untracked generated** `docs/historical-failure-intelligence/kuber-alpha-error-knowledgebase.json` (pre-existing clean-checkout gap; the new matrix suite was made self-contained so Route A + matrix tests do not depend on it; the untracked directory was not committed to avoid sweeping unrelated generated/concurrent artifacts).
 - Playwright/browser screenshot suites not run (no auth session changes; deployed runtime smoke previously verified and deployment re-run earlier in session); no production deployment in this pass.
-- `gh` CLI is not installed; PR body update uses the GitHub API with locally available Git credentials (or, if unavailable, the complete commit inventory is in `REVIEW_FOLLOWUP_2027-01-01.md` §7 + this report).
+- `gh` CLI is not installed; PR body update uses the GitHub API with locally available Git credentials. `npx vitest` is not usable in this shell because the local `node_modules/.bin/vitest.cmd` shim is absent; tests were run with `node node_modules/vitest/vitest.mjs run ...` (environment issue only).
 
 ---
 
