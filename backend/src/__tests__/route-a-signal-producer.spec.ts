@@ -366,6 +366,12 @@ describe('Route A signal eligibility gate', () => {
     const noCanon = new RouteASignalEligibilityService(makeDb({ mapping: { ...makeDb().__mapping, canonicalStrategyId: null } }) as any);
     expect(await noCanon.resolve({ strategyId: STRATEGY_ID, sourceId: SOURCE_ID })).toMatchObject({ eligible: false, reasonCode: 'ROUTE_A_CANONICAL_MAPPING_REQUIRED' });
 
+    const ownerInconsistent = new RouteASignalEligibilityService(makeDb({
+      mapping: { ...makeDb().__mapping, canonicalStrategyId: 'STR-000001-K02-02' },
+    }) as any);
+    expect(await ownerInconsistent.resolve({ strategyId: STRATEGY_ID, sourceId: SOURCE_ID }))
+      .toMatchObject({ eligible: false, reasonCode: 'ROUTE_A_CANONICAL_OWNER_MISMATCH' });
+
     const noSource = new RouteASignalEligibilityService(makeDb({ mapping: { ...makeDb().__mapping, sourceId: null } }) as any);
     expect(await noSource.resolve({ strategyId: STRATEGY_ID, sourceId: SOURCE_ID })).toMatchObject({ eligible: false, reasonCode: 'ROUTE_A_SOURCE_MAPPING_REQUIRED' });
   });
@@ -411,6 +417,17 @@ describe('Route A signal eligibility gate', () => {
       },
     }) as any);
     expect(await ownerMismatch.resolve({ strategyId: STRATEGY_ID, sourceId: SOURCE_ID }))
+      .toMatchObject({ eligible: false, reasonCode: 'ROUTE_A_SOURCE_OWNER_MISMATCH' });
+
+    // PAPER source allowlist does not override an actual source-row owner mismatch.
+    setEnv();
+    const ownerMismatchConfigured = new RouteASignalEligibilityService(makeDb({
+      externalSource: {
+        id: SOURCE_ID, isEnabled: true, status: 'CONNECTED',
+        settings: { routeA: { enabled: true, sourceId: SOURCE_ID, ownerSubLogin: 'K02-02' } },
+      },
+    }) as any);
+    expect(await ownerMismatchConfigured.resolve({ strategyId: STRATEGY_ID, sourceId: SOURCE_ID }))
       .toMatchObject({ eligible: false, reasonCode: 'ROUTE_A_SOURCE_OWNER_MISMATCH' });
   });
 

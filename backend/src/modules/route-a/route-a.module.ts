@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { PrismaModule } from '../../common/prisma.module';
 import { ExternalSourceModule } from '../external-source/external-source.module';
 import { RouteACanonicalPushService } from './route-a-canonical-push.service';
+import { RouteADashboardService } from './route-a-dashboard.service';
 import { RouteAController } from './route-a.controller';
 import { RouteASignalController } from './route-a-signal.controller';
 import { RouteASignalClient } from './route-a-signal.client';
@@ -36,6 +37,7 @@ import { RouteASourceWebhookController } from './route-a-source-webhook.controll
   ],
   providers: [
     RouteACanonicalPushService,
+    RouteADashboardService,
     RouteASignalEligibilityService,
     RouteASignalProducerService,
     RouteASignalClient,
@@ -45,6 +47,7 @@ import { RouteASourceWebhookController } from './route-a-source-webhook.controll
   ],
   exports: [
     RouteACanonicalPushService,
+    RouteADashboardService,
     RouteASignalEligibilityService,
     RouteASignalProducerService,
     RouteASignalClient,

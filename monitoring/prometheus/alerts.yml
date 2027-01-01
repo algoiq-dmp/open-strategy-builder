@@ -1,0 +1,233 @@
+groups:
+  - name: kuber-alpha
+    rules:
+      - alert: KuberApiDown
+        expr: up{job="kuber-alpha-backend"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Strategy Factory API is down"
+          description: "Prometheus cannot scrape the backend for 2 minutes."
+
+      - alert: KuberDatabaseDown
+        expr: kuber_db_up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Strategy Factory database is unreachable"
+          description: "The API reports kuber_db_up=0 for 1 minute."
+
+      - alert: KuberHighHeapUsage
+        expr: (kuber_api_heap_used_bytes / kuber_api_heap_total_bytes) > 0.9
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "API heap usage above 90%"
+          description: "Node heap usage has been above 90% for 5 minutes."
+
+  - name: kuber-strategy-testing
+    interval: 30s
+    rules:
+      - alert: KuberStrategyTestingRunFailures
+        expr: increase(kuber_strategy_testing_runs_failed_total[15m]) > 0
+        labels:
+          severity: warning
+          service: strategy-factory
+        annotations:
+          summary: "Strategy testing run(s) with failures recorded"
+          description: "{{ $value }} strategy testing run(s) with failures were recorded in the last 15 minutes. Review Test & Validate and the Bug Register."
+
+      - alert: KuberStrategyTestingDailyCheckFailures
+        expr: increase(kuber_strategy_testing_daily_checks_failed_total[15m]) > 0
+        labels:
+          severity: warning
+          service: strategy-factory
+        annotations:
+          summary: "Strategy daily morning health check failed"
+          description: "{{ $value }} failed morning-check record(s) in the last 15 minutes. Strategies remain BLOCKED until the checklist passes."
+
+      - alert: KuberStrategyTestingOpenCriticalBugs
+        expr: kuber_strategy_testing_open_critical_bugs > 0
+        for: 5m
+        labels:
+          severity: warning
+          service: strategy-factory
+        annotations:
+          summary: "Open critical/high strategy testing bugs"
+          description: "{{ $value }} open critical/high bug(s) in the Bug Register. Resolve and regress before release approval."
+
+      - alert: KuberStrategyReadinessLow
+        expr: kuber_strategy_readiness_average < 85
+        for: 15m
+        labels:
+          severity: warning
+          service: strategy-factory
+        annotations:
+          summary: "Strategy Factory readiness average below 85"
+          description: "Average advisory readiness is {{ $value }}/100. Review blocked releases, daily checks, approvals or sync dead-letters."
+
+      - alert: KuberStrategyReadinessCapped
+        expr: kuber_strategy_readiness_capped_strategies > 0
+        for: 15m
+        labels:
+          severity: warning
+          service: strategy-factory
+        annotations:
+          summary: "{{ $value }} strategy readiness score(s) capped by blocking gates"
+          description: "Readiness scores are capped (for example BLOCKED release cap 40). Review the Kuber Alpha Readiness page and governance blockers."
+
+  - name: kuberalpha-runtime-wave3
+    interval: 15s
+    rules:
+      - alert: KuberAlphaFeedStale
+        expr: kuberalpha_feed_last_tick_age_seconds > 2
+        for: 5s
+        labels:
+          severity: critical
+          service: kuberalpha-runtime
+        annotations:
+          summary: "Kuber Alpha live feed is stale (>2s)"
+          description: "Last TalkOptions WebSocket tick is {{ $value }}s old (threshold 2s)."
+
+      - alert: KuberAlphaFeedDisconnected
+        expr: kuberalpha_feed_connected == 0 and on() (kuberalpha_runtime_healthy >= 0)
+        for: 10s
+        labels:
+          severity: critical
+          service: kuberalpha-runtime
+        annotations:
+          summary: "Kuber Alpha live feed is disconnected"
+          description: "TalkOptions WebSocket reports disconnected."
+
+      - alert: KuberAlphaTickQueueDrops
+        expr: increase(kuberalpha_runtime_ticks_dropped_total[1m]) > 0
+        labels:
+          severity: critical
+          service: kuberalpha-runtime
+        annotations:
+          summary: "Kuber Alpha runtime dropped ticks"
+          description: "Bounded runner tick queue dropped {{ $value }} tick(s) in the last minute."
+
+      - alert: KuberAlphaOutboxLag
+        expr: kuberalpha_runtime_outbox_lag_seconds > 5
+        for: 10s
+        labels:
+          severity: critical
+          service: kuberalpha-runtime
+        annotations:
+          summary: "Kuber Alpha runtime outbox lag > 5s"
+          description: "Oldest pending outbox item is {{ $value }}s old."
+
+      - alert: KuberAlphaVegaErrorSpike
+        expr: increase(kuberalpha_runtime_vega_errors_total[5m]) > 0
+        labels:
+          severity: critical
+          service: kuberalpha-runtime
+        annotations:
+          summary: "Kuber Alpha Vega submit error/rejection/timeout observed"
+          description: "{{ $value }} Vega submit error event(s) in the last 5 minutes."
+
+      - alert: KuberAlphaRuntimeAlertsActive
+        expr: kuberalpha_runtime_alerts_active > 0
+        for: 10s
+        labels:
+          severity: warning
+          service: kuberalpha-runtime
+        annotations:
+          summary: "Kuber Alpha Runtime Ops reports active alerts"
+          description: "Inspect /api/v1/runtime/observability/alerts or the Runtime Operations UI page."
+
+  - name: kuberalpha-kavach
+    interval: 15s
+    rules:
+      - alert: KuberAlphaKavachAlertValidationFailures
+        expr: increase(kuberalpha_kavach_alert_validation_failures_total[5m]) > 0
+        labels:
+          severity: warning
+          service: kuberalpha-kavach
+        annotations:
+          summary: "Kuber Alpha Kavach alert validation failures observed"
+          description: "{{ $value }} Kavach alert validation failure(s) in the last 5 minutes (stale/config/trigger mismatch or rejected validation)."
+
+      - alert: KuberAlphaKavachAdjustmentFailures
+        expr: increase(kuberalpha_kavach_adjustments_total{status=~"FAILED|REJECTED_VALIDATION"}[5m]) > 0
+        labels:
+          severity: critical
+          service: kuberalpha-kavach
+        annotations:
+          summary: "Kuber Alpha Kavach adjustment failed or was rejected"
+          description: "{{ $value }} Kavach adjustment failure(s) in the last 5 minutes (status FAILED or REJECTED_VALIDATION)."
+
+      - alert: KuberAlphaKavachStopLossPriority
+        expr: increase(kuberalpha_kavach_alerts_total{status="STOP_LOSS_PRIORITY"}[5m]) > 0
+        labels:
+          severity: critical
+          service: kuberalpha-kavach
+        annotations:
+          summary: "Kuber Alpha Kavach stop-loss priority triggered"
+          description: "{{ $value }} alert(s) in the last 5 minutes were resolved by strategy final stop-loss priority (adjustment suppressed)."
+
+      - alert: KuberAlphaKavachConfigSyncFailures
+        expr: increase(kuberalpha_kavach_config_sync_total{status="FAILED"}[5m]) > 0
+        labels:
+          severity: warning
+          service: kuberalpha-kavach
+        annotations:
+          summary: "Kuber Alpha Kavach config sync failures observed"
+          description: "{{ $value }} Kavach config sync failure(s) in the last 5 minutes."
+
+      - alert: KuberAlphaKavachFeedbackFailures
+        expr: increase(kuberalpha_kavach_feedback_total{outcome=~"FAILED|NOT_CONFIGURED"}[5m]) > 0
+        labels:
+          severity: warning
+          service: kuberalpha-kavach
+        annotations:
+          summary: "Kuber Alpha Kavach adjustment feedback not delivered"
+          description: "{{ $value }} Kavach feedback delivery failure(s) in the last 5 minutes; stages may not advance until delivered."
+
+  - name: kuber-route-a
+    interval: 30s
+    rules:
+      - alert: KuberRouteACanonicalPushFailures
+        expr: kuber_route_a_canonical_push_outbox{status=~"FAILED|DEAD_LETTER"} > 0
+        for: 5m
+        labels:
+          severity: warning
+          service: strategy-factory
+        annotations:
+          summary: "Strategy Factory Route A canonical push failed/dead-letter items"
+          description: "{{ $value }} Route A canonical push outbox row(s) in FAILED/DEAD_LETTER status. Inspect the Route A operational lifecycle dashboard and mapping/deployment panel."
+
+      - alert: KuberRouteASignalOutboxFailures
+        expr: kuber_route_a_signal_outbox{status=~"FAILED|DEAD_LETTER|UNKNOWN"} > 0
+        for: 5m
+        labels:
+          severity: warning
+          service: strategy-factory
+        annotations:
+          summary: "Strategy Factory Route A signal outbox failed/dead-letter/unknown items"
+          description: "{{ $value }} Route A signal outbox row(s) need reconciliation or operator attention. Use signed status reconcile endpoints; no direct fallback."
+
+      - alert: KuberRouteAReturnDeadLetters
+        expr: kuber_route_a_return_events{processing_status="DEAD_LETTER"} > 0
+        for: 5m
+        labels:
+          severity: warning
+          service: strategy-factory
+        annotations:
+          summary: "Strategy Factory Route A return callback dead-letter events"
+          description: "{{ $value }} Route A return event(s) are DEAD_LETTER (unknown signal or mapping mismatch). Investigate signalId mapping; do not fabricate signals."
+
+      - alert: KuberRouteASourceEventsHeld
+        expr: kuber_route_a_source_events_held > 0
+        for: 15m
+        labels:
+          severity: info
+          service: strategy-factory
+        annotations:
+          summary: "Strategy Factory Route A source events held"
+          description: "{{ $value }} source event(s) remain HELD (mapping/template/risk/execution-field/eligibility blocker). Review source event reasons and replay after fixing."
+

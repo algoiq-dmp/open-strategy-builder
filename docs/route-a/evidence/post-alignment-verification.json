@@ -20,38 +20,40 @@
     "backend": {
       "tsc": "exit 0",
       "fullSuite": {
-        "filesPassed": 73,
+        "filesPassed": 74,
         "filesSkipped": 13,
-        "filesTotal": 86,
-        "testsPassed": 805,
+        "filesTotal": 87,
+        "testsPassed": 808,
         "testsSkipped": 66,
-        "testsTotal": 871,
+        "testsTotal": 874,
         "exitCode": 0
       },
       "routeATargeted": {
-        "filesPassed": 7,
-        "testsPassed": 98,
+        "filesPassed": 8,
+        "testsPassed": 101,
         "exitCode": 0,
         "files": {
-          "route-a-canonical-push.spec.ts": 22,
+          "route-a-canonical-push.spec.ts": 23,
           "route-a-signal-producer.spec.ts": 18,
           "route-a-signal-dispatch.spec.ts": 16,
-          "route-a-source-intake.spec.ts": 15,
+          "route-a-source-intake.spec.ts": 16,
           "route-a-return-flow.spec.ts": 13,
           "route-a-security-guard.spec.ts": 11,
-          "route-a-contract-matrix.spec.ts": 3
+          "route-a-contract-matrix.spec.ts": 3,
+          "route-a-dashboard.spec.ts": 1
         }
       }
     },
     "frontend": {
       "tsc": "exit 0",
       "fullSuite": {
-        "filesPassed": 56,
-        "testsPassed": 506,
+        "filesPassed": 57,
+        "testsPassed": 508,
         "exitCode": 0
       },
       "routeATest": { "passed": 8, "total": 8 },
       "routeAOperatorTest": { "passed": 3, "total": 3 },
+      "routeADashboardTest": { "passed": 2, "total": 2 },
       "helpCoverage": { "passed": 16, "total": 16 }
     }
   },

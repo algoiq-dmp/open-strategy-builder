@@ -12,7 +12,20 @@ export const ROUTE_A_DEFAULT_CALLBACK_PATH =
   '/api/integration/kuber-alpha/route-a/return-events';
 
 export const OWNER_SUB_LOGIN_PATTERN = /^K[0-9]{2}-[0-9]{2}$/;
+/** Kuber Alpha canonical Strategy ID namespace (`STR-XXXXXX-Kxx-yy`). */
+export const CANONICAL_STRATEGY_ID_PATTERN = /^STR-[A-Z0-9]{6}-K[0-9]{2}-[0-9]{2}$/;
 export const ROUTE_A_CONTRACT_STATUSES = ['TBD', 'DRAFT', 'SIGNED', 'PAPER_APPROVED'] as const;
+
+export function isValidCanonicalStrategyId(value: unknown): value is string {
+  return typeof value === 'string' && CANONICAL_STRATEGY_ID_PATTERN.test(value.trim());
+}
+
+/** Canonical ID suffix must belong to the mapped owner Sub Login (Kxx-yy). */
+export function canonicalStrategyIdMatchesOwner(canonicalStrategyId: unknown, ownerSubLogin: unknown): boolean {
+  if (!isValidCanonicalStrategyId(canonicalStrategyId)) return false;
+  const owner = normalizeOwnerSubLogin(ownerSubLogin);
+  return Boolean(owner) && canonicalStrategyId.trim().endsWith(`-${owner}`);
+}
 
 export type RouteAEnvironment = 'DISABLED' | 'PAPER';
 export type RouteAContractStatus = (typeof ROUTE_A_CONTRACT_STATUSES)[number];

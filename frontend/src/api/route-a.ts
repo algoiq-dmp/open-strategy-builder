@@ -224,6 +224,109 @@ export function getRouteAHealth() {
   return apiGet<RouteAHealthResponse>("/route-a/health");
 }
 
+export interface RouteAStrategyIssue {
+  strategyId: string;
+  strategyName: string;
+  strategyStatus: string;
+  strategyVersion: string;
+  status: "REJECTED" | "BLOCKED" | "PENDING_DEPLOYMENT";
+  phase: string;
+  reasonCode: string;
+  reasonMessage: string;
+  externalStrategyId?: string | null;
+  canonicalStrategyId?: string | null;
+  outboxId?: string | null;
+}
+
+export interface RouteADashboardResponse {
+  generatedAt: string;
+  readOnly: true;
+  definitions: Record<string, string>;
+  health: {
+    status: string;
+    blockers: string[];
+    configurationErrors: string[];
+    flagsEnabledCount: number;
+    canonicalPushEnabled: boolean;
+  };
+  strategies: { total: number; draft: number; validated: number; pendingValidation: number };
+  deployment: {
+    mapped: number;
+    canonicalAssigned: number;
+    pending: number;
+    deployed: number;
+    rejected: number;
+    blocked: number;
+    ackPending: number;
+    lastSuccessfulAt: string | null;
+    lastSuccessfulKind: "CANONICAL_PUSH" | "STATUS_RECONCILE" | null;
+  };
+  callbacks: {
+    pending: number;
+    totalReturnEvents: number;
+    applied: number;
+    duplicate: number;
+    stale: number;
+    gap: number;
+    deadLetter: number;
+  };
+  reconciliation: {
+    enabled: boolean;
+    pending: number;
+    signalCandidates: number;
+    returnGaps: number;
+    hint: string;
+  };
+  failedDeadLetter: {
+    total: number;
+    canonicalPush: { failed: number; deadLetter: number };
+    signals: { failed: number; deadLetter: number; unknown: number };
+    returns: { deadLetter: number; stale: number; gap: number };
+    sourceEvents: { held: number };
+  };
+  sourceWiseSignalStatus: Array<{
+    sourceId: string;
+    sourceType: string | null;
+    provider: string | null;
+    sourceEvents: { total: number; emitted: number; held: number; received: number };
+    signals: {
+      total: number;
+      pending: number;
+      processing: number;
+      accepted: number;
+      pendingMain: number;
+      rejected: number;
+      failed: number;
+      deadLetter: number;
+      unknown: number;
+    };
+  }>;
+  kuberConnectivity: {
+    state: "DISABLED" | "CONFIG_INVALID" | "NOT_CONFIGURED" | "READY_NOT_VERIFIED" | "OK" | "DEGRADED";
+    configured: boolean;
+    environment: string;
+    baseUrl: string;
+    serviceId: string;
+    lastSuccessfulSyncAt: string | null;
+    lastSuccessfulSyncKind: "CANONICAL_PUSH" | "STATUS_RECONCILE" | null;
+    lastAttemptAt: string | null;
+    lastErrorCode: string | null;
+    lastErrorMessage: string | null;
+    message: string;
+  };
+  strategyIssues: RouteAStrategyIssue[];
+}
+
+export function getRouteADashboard() {
+  return apiGet<RouteADashboardResponse>("/route-a/dashboard");
+}
+
+export function getRouteARemoteHealth() {
+  return apiGet<{ ok: boolean; httpStatus: number; body: Record<string, unknown> | null }>(
+    "/route-a/canonical-push/remote-health",
+  );
+}
+
 export interface RouteAMappingInput {
   ownerSubLogin?: string;
   sourceId?: string | null;

@@ -19,6 +19,8 @@ import {
 import {
   assertRouteAConfigOrThrow,
   buildRouteAHealthReport,
+  canonicalStrategyIdMatchesOwner,
+  isValidCanonicalStrategyId,
   isValidOwnerSubLogin,
   loadRouteAConfig,
   normalizeOwnerSubLogin,
@@ -495,6 +497,16 @@ export class RouteACanonicalPushService implements OnModuleInit, OnModuleDestroy
         message: 'externalStrategyId cannot change after a canonicalStrategyId has been assigned',
       });
     }
+    if (
+      existing?.canonicalStrategyId &&
+      normalizeOwnerSubLogin(existing.ownerSubLogin) !== ownerSubLogin
+    ) {
+      throw new BadRequestException({
+        statusCode: 400,
+        error: 'ROUTE_A_OWNER_IMMUTABLE_AFTER_CANONICAL',
+        message: 'ownerSubLogin cannot change after a canonicalStrategyId has been assigned; canonical STR- ownership suffix must remain consistent with Kuber Alpha.',
+      });
+    }
     const externalStrategyId = String(
       input.externalStrategyId || existing?.externalStrategyId || buildExternalStrategyId(strategyId),
     ).trim();
@@ -712,6 +724,72 @@ export class RouteACanonicalPushService implements OnModuleInit, OnModuleDestroy
     });
   }
 
+  private validateIncomingCanonicalStrategyId(
+    mapping: any | null,
+    incoming: unknown,
+  ): { ok: true; id: string | null } | { ok: false; code: string; message: string } {
+    if (incoming === undefined || incoming === null || String(incoming).trim() === '') {
+      return { ok: true, id: null };
+    }
+    const id = String(incoming).trim();
+    if (!isValidCanonicalStrategyId(id)) {
+      return {
+        ok: false,
+        code: 'ROUTE_A_CANONICAL_ID_INVALID',
+        message: `Kuber Alpha canonicalStrategyId '${id}' is not a valid STR-XXXXXX-Kxx-yy identifier.`,
+      };
+    }
+    if (mapping?.canonicalStrategyId && String(mapping.canonicalStrategyId) !== id) {
+      return {
+        ok: false,
+        code: 'ROUTE_A_CANONICAL_ID_IMMUTABLE',
+        message: `mapping already has canonicalStrategyId ${mapping.canonicalStrategyId}; refusing to change it to ${id}.`,
+      };
+    }
+    if (!canonicalStrategyIdMatchesOwner(id, mapping?.ownerSubLogin)) {
+      return {
+        ok: false,
+        code: 'ROUTE_A_CANONICAL_ID_OWNER_MISMATCH',
+        message: `canonicalStrategyId ${id} does not belong to mapped owner ${mapping?.ownerSubLogin ?? 'unknown'}.`,
+      };
+    }
+    return { ok: true, id };
+  }
+
+  private async failAckForCanonical(
+    row: any,
+    mapping: any | null,
+    check: { code: string; message: string },
+    ack: string,
+    attempts: number,
+    configVersion: any = null,
+  ) {
+    const finalReasonCode = check.code;
+    const finalReasonMessage = check.message;
+    await this.db.routeACanonicalPushOutbox.update({
+      where: { id: row.id },
+      data: {
+        status: 'ACK_REJECTED',
+        ack: ack || 'REJECTED',
+        reasonCode: finalReasonCode,
+        reasonMessage: finalReasonMessage,
+        canonicalStrategyId: null,
+        configVersion,
+        attempts,
+        lastError: finalReasonMessage,
+        lastErrorCode: finalReasonCode,
+      },
+    });
+    if (mapping && this.db.routeAStrategyMapping?.update) {
+      await this.db.routeAStrategyMapping
+        .update({
+          where: { strategyId: row.strategyId },
+          data: { lastError: finalReasonMessage, lastErrorCode: finalReasonCode },
+        })
+        .catch(() => undefined);
+    }
+  }
+
   private pushPath(operation: string, externalStrategyId: string): string {
     if (String(operation).toUpperCase() === 'PUT') {
       return `/api/v2/strategy-factory/strategies/${encodeURIComponent(externalStrategyId)}`;
@@ -863,7 +941,26 @@ export class RouteACanonicalPushService implements OnModuleInit, OnModuleDestroy
         const ack = String(body?.ack ?? body?.data?.ack ?? '').toUpperCase();
         const successFlag = body?.success !== false;
         if (successFlag && ack === 'ACCEPTED') {
-          const canonicalStrategyId = body?.canonicalStrategyId ?? body?.data?.canonicalStrategyId ?? null;
+          const mapping = this.db.routeAStrategyMapping?.findUnique
+            ? await this.db.routeAStrategyMapping.findUnique({ where: { strategyId: row.strategyId } })
+            : null;
+          const canonicalCheck = this.validateIncomingCanonicalStrategyId(
+            mapping,
+            body?.canonicalStrategyId ?? body?.data?.canonicalStrategyId ?? null,
+          );
+          if (!canonicalCheck.ok) {
+            await this.failAckForCanonical(
+              row,
+              mapping,
+              canonicalCheck,
+              'ACCEPTED',
+              attempts,
+              body?.configVersion ?? body?.data?.configVersion ?? null,
+            );
+            summary.rejected += 1;
+            continue;
+          }
+          const canonicalStrategyId = canonicalCheck.id;
           const configVersion = body?.configVersion ?? body?.data?.configVersion ?? null;
           const kuberStatus = body?.status ?? body?.data?.status ?? 'REGISTERED_INACTIVE';
           const idempotentReplay = Boolean(body?.idempotentReplay ?? body?.data?.idempotentReplay);
@@ -906,7 +1003,26 @@ export class RouteACanonicalPushService implements OnModuleInit, OnModuleDestroy
           continue;
         }
         if (successFlag && ack === 'PENDING') {
-          const canonicalStrategyId = body?.canonicalStrategyId ?? body?.data?.canonicalStrategyId ?? null;
+          const mapping = this.db.routeAStrategyMapping?.findUnique
+            ? await this.db.routeAStrategyMapping.findUnique({ where: { strategyId: row.strategyId } })
+            : null;
+          const canonicalCheck = this.validateIncomingCanonicalStrategyId(
+            mapping,
+            body?.canonicalStrategyId ?? body?.data?.canonicalStrategyId ?? null,
+          );
+          if (!canonicalCheck.ok) {
+            await this.failAckForCanonical(
+              row,
+              mapping,
+              canonicalCheck,
+              'PENDING',
+              attempts,
+              body?.configVersion ?? body?.data?.configVersion ?? null,
+            );
+            summary.rejected += 1;
+            continue;
+          }
+          const canonicalStrategyId = canonicalCheck.id;
           const configVersion = body?.configVersion ?? body?.data?.configVersion ?? null;
           await this.db.routeACanonicalPushOutbox.update({
             where: { id: row.id },
@@ -946,7 +1062,14 @@ export class RouteACanonicalPushService implements OnModuleInit, OnModuleDestroy
           body?.reasonCode || body?.error?.code || (ack === 'REJECTED' ? 'ACK_REJECTED' : 'ROUTE_A_PUSH_ACK_INVALID'),
         );
         const reasonMessage = String(body?.message || body?.error?.message || 'Kuber Alpha rejected S6 push');
-        const canonicalStrategyId = body?.canonicalStrategyId ?? body?.data?.canonicalStrategyId ?? null;
+        const mapping = this.db.routeAStrategyMapping?.findUnique
+          ? await this.db.routeAStrategyMapping.findUnique({ where: { strategyId: row.strategyId } })
+          : null;
+        const canonicalCheck = this.validateIncomingCanonicalStrategyId(
+          mapping,
+          body?.canonicalStrategyId ?? body?.data?.canonicalStrategyId ?? null,
+        );
+        const canonicalStrategyId = canonicalCheck.ok ? canonicalCheck.id : null;
         const configVersion = body?.configVersion ?? body?.data?.configVersion ?? null;
         await this.db.routeACanonicalPushOutbox.update({
           where: { id: row.id },
@@ -1063,15 +1186,29 @@ export class RouteACanonicalPushService implements OnModuleInit, OnModuleDestroy
     }
     const now = new Date();
     if (body.found === true) {
+      const canonicalCheck = this.validateIncomingCanonicalStrategyId(
+        mapping,
+        body?.canonicalStrategyId ?? body?.data?.canonicalStrategyId ?? null,
+      );
+      if (!canonicalCheck.ok) {
+        throw new ConflictException({
+          statusCode: 409,
+          error: canonicalCheck.code,
+          message: canonicalCheck.message,
+        });
+      }
+      const canonicalStrategyId = canonicalCheck.id;
+      const kuberStrategyStatus = body.strategyStatus ?? body.data?.strategyStatus;
+      const mapStatus = body.mapStatus ?? body.data?.mapStatus;
       const updated = await this.db.routeAStrategyMapping.update({
         where: { strategyId },
         data: {
-          ...(body.canonicalStrategyId ? { canonicalStrategyId: body.canonicalStrategyId } : {}),
+          ...(canonicalStrategyId ? { canonicalStrategyId } : {}),
           ...(body.configVersion !== null && body.configVersion !== undefined
             ? { configVersion: body.configVersion }
             : {}),
-          ...(body.strategyStatus ? { kuberStrategyStatus: String(body.strategyStatus) } : {}),
-          ...(body.mapStatus ? { mapStatus: String(body.mapStatus) } : {}),
+          ...(kuberStrategyStatus ? { kuberStrategyStatus: String(kuberStrategyStatus) } : {}),
+          ...(mapStatus ? { mapStatus: String(mapStatus) } : {}),
           ...(body.fingerprint ? { kuberFingerprint: String(body.fingerprint) } : {}),
           ...(body.externalStrategyVersion ? { lastPushedVersion: String(body.externalStrategyVersion) } : {}),
           lastStatusAt: now,

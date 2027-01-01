@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../common/prisma.service';
-import { loadRouteAConfig, normalizeOwnerSubLogin } from './route-a.config';
+import { canonicalStrategyIdMatchesOwner, loadRouteAConfig, normalizeOwnerSubLogin } from './route-a.config';
 import { resolveRouteAApprovalContext } from './route-a-approval';
 
 export interface RouteASignalEligibilityInput {
@@ -92,11 +92,18 @@ export class RouteASignalEligibilityService {
     sourceId: string,
     expectedOwner?: string | null,
   ): Promise<'ACTIVE' | 'INACTIVE' | 'OWNER_MISMATCH'> {
-    if (this.isConfiguredPaperSource(sourceId)) return 'ACTIVE';
-    if (!this.db.externalSourceConnection?.findUnique) return 'INACTIVE';
+    // Owner mismatch on an actual bound source row must fail closed even when
+    // the source id is listed in the PAPER allowlist; the allowlist does not
+    // override source ownership.
+    const configuredPaperSource = this.isConfiguredPaperSource(sourceId);
+    if (!this.db.externalSourceConnection?.findUnique) {
+      return configuredPaperSource ? 'ACTIVE' : 'INACTIVE';
+    }
+    let ownerMismatch = false;
     const direct = await this.db.externalSourceConnection.findUnique({ where: { id: sourceId } }).catch(() => null);
     const directStatus = this.classifyRouteASourceRow(direct, sourceId, expectedOwner);
-    if (directStatus !== 'INACTIVE') return directStatus;
+    if (directStatus === 'ACTIVE') return 'ACTIVE';
+    if (directStatus === 'OWNER_MISMATCH') ownerMismatch = true;
     // Route A sourceId labels (settings.routeA.sourceId) may differ from the
     // connection row id; scan configured connections for a matching active label.
     if (this.db.externalSourceConnection?.findMany) {
@@ -108,12 +115,14 @@ export class RouteASignalEligibilityService {
           const label = String(routeA.sourceId ?? '').trim() || String(row.id);
           if (label === sourceId) {
             const status = this.classifyRouteASourceRow(row, sourceId, expectedOwner);
-            if (status !== 'INACTIVE') return status;
+            if (status === 'ACTIVE') return 'ACTIVE';
+            if (status === 'OWNER_MISMATCH') ownerMismatch = true;
           }
         }
       }
     }
-    return 'INACTIVE';
+    if (ownerMismatch) return 'OWNER_MISMATCH';
+    return configuredPaperSource ? 'ACTIVE' : 'INACTIVE';
   }
 
   async resolve(input: RouteASignalEligibilityInput): Promise<RouteASignalEligibilityResult> {
@@ -161,6 +170,12 @@ export class RouteASignalEligibilityService {
       return this.blocked(
         'ROUTE_A_CANONICAL_MAPPING_REQUIRED',
         'Strategy has no canonical STR- id from S6 push yet; Route A signals require a registered canonical mapping.',
+      );
+    }
+    if (!canonicalStrategyIdMatchesOwner(mapping.canonicalStrategyId, mapping.ownerSubLogin)) {
+      return this.blocked(
+        'ROUTE_A_CANONICAL_OWNER_MISMATCH',
+        `Canonical strategy id ${mapping.canonicalStrategyId} does not belong to mapped owner ${mapping.ownerSubLogin}.`,
       );
     }
     if (input.externalStrategyId && String(input.externalStrategyId).trim() !== mapping.externalStrategyId) {

@@ -20,18 +20,18 @@
 | `route-a-evidence.json` | Machine-readable summary of counts, proofs, migration IDs, finding status and external blockers (Sprint 7 snapshot) |
 | `sprint8-preflight.json` | Actual refreshed entry-gate preflight output (01 Jan 2027 post Kuber-response alignment): `readyForPaperE2E:false`, **5 blockers + 1 warning** (`ROUTE_A_RETURN_CALLBACK_SECRET_SHARED`), no external calls/flags changed by the script (`noExternalCallsMade` refers to the local-only script; separate manual read-only local Gateway probes are documented in `SPRINT8_ENTRY_GATE_PREFLIGHT.md` §2), Gate 4 NOT SIGNED — PAPER E2E not executed |
 | `post-alignment-verification.json` | Machine-readable post Kuber-response alignment verification (numeric token, 404 handling, return-event subset, callback secret fallback; 91 targeted tests; preflight 5 blockers + 1 warning; E1–E8 pending; flags OFF) — internal/mock only, no PAPER evidence |
-| `../KUBER_ALPHA_ROUTE_A_ALIGNMENT_CONFIRMATION_2027-01-01.md` + `../CONTRACT_V1_GAPS.md` + `../BUGFIX_AND_HARDENING_2027-01-01.md` + `../PRODUCTION_ACTIVATION_CLASSIFICATION_2027-01-01.md` | SF response to Kuber Alpha implementation/E1–E8 response, contract gap/E1–E8 tracker, post-audit bug-fix/hardening record, and ecosystem activation classification (READY/ACTIVATE/FIX/DEVELOPMENT/AUTHORIZATION/NOT APPLICABLE) |
+| `../KUBER_ALPHA_ROUTE_A_ALIGNMENT_CONFIRMATION_2027-01-01.md` + `../CONTRACT_V1_GAPS.md` + `../BUGFIX_AND_HARDENING_2027-01-01.md` + `../PRODUCTION_ACTIVATION_CLASSIFICATION_2027-01-01.md` + `../STRATEGY_FACTORY_FINAL_INTEGRATION_READINESS_REPORT.md` + `../PRODUCTION_DEPLOYMENT_READINESS_CHECKLIST.md` + `../SOURCE_ADAPTER_CONTRACT.md` | SF response to Kuber Alpha, contract gap/E1–E8 tracker, bug-fix/hardening record, activation classification, final integration readiness report, production deployment checklist, source adapter contract |
 
 ## 1. Internal verification summary
 
 | Area | Result |
 |---|---|
 | Backend `tsc --noEmit` / `npm run build` | exit 0 |
-| Backend full unit/contract suite | **73 files passed / 13 skipped (86); 805 passed / 66 skipped (871)** (latest post-fix run 01 Jan 2027 incl. concurrent tests; earlier post-alignment run 71/13, 787/66; Sprint 7 snapshot 69/12, 777/65) |
-| Route A targeted suites | **98/98 passed** (post bug-fix hardening + operator-panel guard) — canonical push 22, signal producer 18, signal dispatch 16, source intake 15, return flow 13, security/architecture guard 11, Sprint 7 contract matrix 3 |
+| Backend full unit/contract suite | **74 files passed / 13 skipped (87); 808 passed / 66 skipped (874)** (latest final-integration pass 01 Jan 2027; earlier post-alignment run 71/13, 787/66; Sprint 7 snapshot 69/12, 777/65) |
+| Route A targeted suites | **101/101 passed** (latest lifecycle/dashboard pass) — canonical push 23, signal producer 18, signal dispatch 16, source intake 16, return flow 13, security/architecture guard 11, contract matrix 3, operational dashboard 1 |
 | Route A scratch PostgreSQL persistence integration | **2/2 passed** on scratch DB migrated from zero (25 migrations) |
 | Frontend `tsc --noEmit` | exit 0 (post-fix; concurrent missing-comma syntax error in strategy-factory page fixed) |
-| Frontend full suite | **56 files passed; 506 passed** (latest post-fix run 01 Jan 2027 incl. new operator-panel tests and concurrent work; earlier post-alignment run 54/488; Sprint 7 snapshot 53/482) |
+| Frontend full suite | **57 files passed; 508 passed** (latest final-integration pass 01 Jan 2027 incl. operator-panel + operational-dashboard tests; earlier post-alignment run 54/488; Sprint 7 snapshot 53/482) |
 | Help coverage test | **16/16 passed** |
 | Help PDF | 52 articles / 11 categories / 305 sections / 56 pages (served HTTP 200 `application/pdf`) |
 | Scratch PostgreSQL migration | 25/25 migrations applied from zero; all 5 `RouteA*` tables + 4 feedback columns present |

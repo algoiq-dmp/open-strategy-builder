@@ -216,11 +216,11 @@ npx vitest run src/__tests__/route-a-security-guard.spec.ts src/__tests__/route-
   src/__tests__/route-a-canonical-push.spec.ts src/__tests__/route-a-signal-producer.spec.ts `
   src/__tests__/route-a-signal-dispatch.spec.ts src/__tests__/route-a-source-intake.spec.ts `
   src/__tests__/route-a-contract-matrix.spec.ts --maxWorkers=1
-# 7 files passed; 98 tests passed (exit 0)
+# 8 files passed; 101 tests passed (exit 0) — includes route-a-dashboard.spec.ts
 
 npx vitest run --maxWorkers=2
-# Test Files  73 passed | 13 skipped (86)
-# Tests       805 passed | 66 skipped (871)
+# Test Files  74 passed | 13 skipped (87)
+# Tests       808 passed | 66 skipped (874)
 # exit 0
 
 node node_modules/typescript/bin/tsc --noEmit --incremental false --pretty false
@@ -229,13 +229,13 @@ node node_modules/typescript/bin/tsc --noEmit --incremental false --pretty false
 cd ../frontend
 node node_modules/typescript/bin/tsc --noEmit --pretty false
 # exit 0
-npx vitest run src/__tests__/route-a.test.tsx src/__tests__/route-a-operator.test.tsx src/__tests__/help-coverage.test.ts --environment=jsdom --maxWorkers=1 --testTimeout=120000
-# 3 files passed; 27 tests passed (8 + 3 + 16)
+npx vitest run src/__tests__/route-a-operational-dashboard.test.tsx src/__tests__/route-a-operator.test.tsx src/__tests__/route-a.test.tsx src/__tests__/help-coverage.test.ts --environment=jsdom --maxWorkers=1 --testTimeout=120000
+# 4 files passed; 29 tests passed (2 + 3 + 8 + 16)
 
 npx vitest run --maxWorkers=2 --testTimeout=120000
-# Test Files  56 passed (56)
-# Tests       506 passed (506)
+# Test Files  57 passed (57)
+# Tests       508 passed (508)
 # exit 0
 ```
 
-Post-fix facts: targeted 7 files/98 tests; backend full 73 passed/13 skipped files, 805 passed/66 skipped tests; frontend full 56 files/506 tests; frontend Route A/guard/help 27/27; backend+frontend `tsc` exit 0; preflight unchanged (exit 1, 5 blockers + 1 warning); flags OFF; no finding closed; Gate 4 NOT SIGNED; no DB/PAPER/live calls. Activation classification: `../PRODUCTION_ACTIVATION_CLASSIFICATION_2027-01-01.md`.
+Final integration pass facts: targeted 8 files/101 tests; backend full 74 passed/13 skipped files, 808 passed/66 skipped tests; frontend full 57 files/508 tests; frontend Route A/operator/dashboard/help 29/29; backend+frontend `tsc` exit 0; preflight fail-closed (exit 1, 5 blockers + 1 warning); flags OFF; no finding closed; Gate 4 NOT SIGNED; no DB/PAPER/live calls. Final report: `../STRATEGY_FACTORY_FINAL_INTEGRATION_READINESS_REPORT.md`.

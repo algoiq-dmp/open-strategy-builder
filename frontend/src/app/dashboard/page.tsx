@@ -19,6 +19,7 @@ import {
 } from "@/lib/strategy-readiness";
 import { formatCompactDateTime } from "@/lib/utils";
 import { useBackendHealth } from "@/hooks/use-backend-health";
+import { RouteAOperationalDashboard } from "@/components/route-a/route-a-operational-dashboard";
 import {
   Activity,
   ArrowRight,
@@ -644,6 +645,8 @@ export default function DashboardPage() {
             </Link>
           </section>
         </div>
+
+        <RouteAOperationalDashboard />
 
         {/* System status — real API health only (no invented telemetry). */}
         <section

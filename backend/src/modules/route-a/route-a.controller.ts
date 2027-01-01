@@ -19,6 +19,7 @@ import {
   UpsertRouteAMappingDto,
 } from './route-a.dto';
 import { RouteACanonicalPushService } from './route-a-canonical-push.service';
+import { RouteADashboardService } from './route-a-dashboard.service';
 import { buildRouteAHealthReport } from './route-a.config';
 
 /**
@@ -32,7 +33,17 @@ import { buildRouteAHealthReport } from './route-a.config';
 @Controller('route-a')
 @UseGuards(AuthGuard('jwt'))
 export class RouteAController {
-  constructor(private readonly push: RouteACanonicalPushService) {}
+  constructor(
+    private readonly push: RouteACanonicalPushService,
+    private readonly dashboard: RouteADashboardService,
+  ) {}
+
+  @Get('dashboard')
+  @Roles('admin', 'trader', 'analyst')
+  @ApiOperation({ summary: 'Read-only Route A operational lifecycle dashboard (strategy/deployment/callback/reconciliation/source/connectivity metrics + blocker reasons)' })
+  operationalDashboard() {
+    return this.dashboard.getDashboard();
+  }
 
   @Get('status')
   @Roles('admin', 'trader', 'analyst')

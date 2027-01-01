@@ -10,6 +10,7 @@ import { Roles } from '../../common/decorators/roles.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { InstrumentMasterService } from '../reference-data/instrument-master.service';
 import { computeReadinessMetrics } from '../strategy-testing/readiness-summary';
+import { loadRouteAConfig } from '../route-a/route-a.config';
 
 function formatUptime(seconds: number): string {
   const d = Math.floor(seconds / 86400);
@@ -123,10 +124,22 @@ export class MonitoringController {
     }
     const mem = process.memoryUsage();
     const runtime = this.metrics.snapshot();
-    const [strategies, auditEvents] = await Promise.all([
-      this.prisma.strategy.count().catch(() => 0),
-      this.prisma.auditLog.count().catch(() => 0),
-    ]);
+    // P2-05: distinguish DB failure from genuine zero counts/readiness. A failed
+    // query yields null -> NaN gauge value (never a valid-looking 0) and sets
+    // kuber_monitoring_db_error / kuber_readiness_metrics_available accordingly.
+    const safeCount = async (promise: Promise<number>): Promise<number | null> => {
+      try {
+        const value = await promise;
+        return typeof value === 'number' && Number.isFinite(value) ? value : null;
+      } catch {
+        return null;
+      }
+    };
+    const metricValue = (value: number | null | undefined): string =>
+      typeof value === 'number' && Number.isFinite(value) ? String(value) : 'NaN';
+
+    const strategies = await safeCount(this.prisma.strategy.count());
+    const auditEvents = await safeCount(this.prisma.auditLog.count());
     // Strategy quality & safety observability (R-02): persisted testing outcomes,
     // daily-check failures, open critical bugs and blocked strategy releases.
     const [
@@ -137,32 +150,125 @@ export class MonitoringController {
       openCriticalBugs,
       blockedStrategies,
     ] = await Promise.all([
-      this.prisma.strategyTestingRun.count().catch(() => 0),
-      this.prisma.strategyTestingRun
-        .count({ where: { OR: [{ failedTests: { gt: 0 } }, { status: 'FAILED' }] } })
-        .catch(() => 0),
-      this.prisma.strategyDailyHealthCheck.count().catch(() => 0),
-      this.prisma.strategyDailyHealthCheck.count({ where: { status: 'FAILED' } }).catch(() => 0),
-      this.prisma.strategyTestingBug
-        .count({
+      safeCount(this.prisma.strategyTestingRun.count()),
+      safeCount(this.prisma.strategyTestingRun.count({ where: { OR: [{ failedTests: { gt: 0 } }, { status: 'FAILED' }] } })),
+      safeCount(this.prisma.strategyDailyHealthCheck.count()),
+      safeCount(this.prisma.strategyDailyHealthCheck.count({ where: { status: 'FAILED' } })),
+      safeCount(
+        this.prisma.strategyTestingBug.count({
           where: {
             status: { in: ['OPEN', 'IN_PROGRESS', 'IN_REVIEW'] },
             severity: { in: ['CRITICAL', 'HIGH'] },
           },
-        })
-        .catch(() => 0),
-      this.prisma.strategyReleaseApproval
-        .findMany({
-          where: { releaseStatus: 'BLOCKED' },
-          select: { strategyId: true },
-          distinct: ['strategyId'],
-        })
-        .then((rows) => rows.length)
-        .catch(() => 0),
+        }),
+      ),
+      safeCount(
+        this.prisma.strategyReleaseApproval
+          .findMany({
+            where: { releaseStatus: 'BLOCKED' },
+            select: { strategyId: true },
+            distinct: ['strategyId'],
+          })
+          .then((rows: any[]) => rows.length),
+      ),
     ]);
-    const readiness = await computeReadinessMetrics(this.prisma).catch(() => ({
-      total: 0, average: 0, min: 0, max: 0, capped: 0, blocked: 0, synced: 0, approved: 0,
-    }));
+    let readiness: Awaited<ReturnType<typeof computeReadinessMetrics>> | null = null;
+    try {
+      readiness = await computeReadinessMetrics(this.prisma);
+    } catch {
+      readiness = null;
+    }
+    const readinessAvailable = readiness !== null;
+
+    // Route A observability (read-only aggregates; no external calls).
+    const routeADb = this.prisma as any;
+    const safeGroups = async (query: () => Promise<any>): Promise<any[] | null> => {
+      try {
+        const rows = await query();
+        return Array.isArray(rows) ? rows : null;
+      } catch {
+        return null;
+      }
+    };
+    const [routeACanonicalGroups, routeASignalGroups, routeAReturnGroups, routeAMappingCount, routeACanonicalAssigned, routeASourceHeld] =
+      await Promise.all([
+        routeADb.routeACanonicalPushOutbox?.groupBy
+          ? safeGroups(() => routeADb.routeACanonicalPushOutbox.groupBy({ by: ['status'], _count: { _all: true } }))
+          : Promise.resolve(null),
+        routeADb.routeASignalOutbox?.groupBy
+          ? safeGroups(() => routeADb.routeASignalOutbox.groupBy({ by: ['status'], _count: { _all: true } }))
+          : Promise.resolve(null),
+        routeADb.routeAReturnEvent?.groupBy
+          ? safeGroups(() => routeADb.routeAReturnEvent.groupBy({ by: ['processingStatus'], _count: { _all: true } }))
+          : Promise.resolve(null),
+        safeCount(routeADb.routeAStrategyMapping?.count ? routeADb.routeAStrategyMapping.count() : Promise.resolve(0)),
+        safeCount(
+          routeADb.routeAStrategyMapping?.count
+            ? routeADb.routeAStrategyMapping.count({ where: { canonicalStrategyId: { not: null } } })
+            : Promise.resolve(0),
+        ),
+        safeCount(
+          routeADb.routeASourceEvent?.count
+            ? routeADb.routeASourceEvent.count({ where: { status: 'HELD' } })
+            : Promise.resolve(0),
+        ),
+      ]);
+    const routeAConfig = loadRouteAConfig(process.env);
+    const routeAFlagsEnabled = [
+      routeAConfig.canonicalPushEnabled,
+      routeAConfig.signalFeedEnabled,
+      routeAConfig.sourceIntakeEnabled,
+      routeAConfig.returnCallbackEnabled,
+      routeAConfig.reconciliationEnabled,
+    ].filter(Boolean).length;
+    const routeAStatusCount = (groups: any[] | null, field: string): Record<string, string> => {
+      const out: Record<string, string> = {};
+      if (!groups) return out;
+      for (const row of groups) {
+        const key = String(row?.[field] ?? '').toUpperCase().replace(/[^A-Z0-9_]/g, '_');
+        if (!key) continue;
+        const count = typeof row?._count === 'number' ? row._count : Number(row?._count?._all ?? 0);
+        out[key] = String(count);
+      }
+      return out;
+    };
+    const routeACanonical = routeAStatusCount(routeACanonicalGroups, 'status');
+    const routeASignals = routeAStatusCount(routeASignalGroups, 'status');
+    const routeAReturns = routeAStatusCount(routeAReturnGroups, 'processingStatus');
+    const routeALines: string[] = [
+      '# HELP kuber_route_a_flags_enabled Number of Route A feature flags enabled (0 when OFF)',
+      '# TYPE kuber_route_a_flags_enabled gauge',
+      `kuber_route_a_flags_enabled ${routeAFlagsEnabled}`,
+      '# HELP kuber_route_a_mappings_total Route A strategy mappings',
+      '# TYPE kuber_route_a_mappings_total gauge',
+      `kuber_route_a_mappings_total ${metricValue(routeAMappingCount)}`,
+      '# HELP kuber_route_a_canonical_assigned_total Route A mappings with a canonical STR- id',
+      '# TYPE kuber_route_a_canonical_assigned_total gauge',
+      `kuber_route_a_canonical_assigned_total ${metricValue(routeACanonicalAssigned)}`,
+      '# HELP kuber_route_a_canonical_push_outbox Route A canonical push outbox rows by status',
+      '# TYPE kuber_route_a_canonical_push_outbox gauge',
+      ...(routeACanonicalGroups
+        ? Object.entries(routeACanonical).map(([status, value]) => `kuber_route_a_canonical_push_outbox{status="${status}"} ${value}`)
+        : ['kuber_route_a_canonical_push_outbox{status="unavailable"} NaN']),
+      '# HELP kuber_route_a_signal_outbox Route A signal outbox rows by status',
+      '# TYPE kuber_route_a_signal_outbox gauge',
+      ...(routeASignalGroups
+        ? Object.entries(routeASignals).map(([status, value]) => `kuber_route_a_signal_outbox{status="${status}"} ${value}`)
+        : ['kuber_route_a_signal_outbox{status="unavailable"} NaN']),
+      '# HELP kuber_route_a_return_events Route A return callback events by processing status',
+      '# TYPE kuber_route_a_return_events gauge',
+      ...(routeAReturnGroups
+        ? Object.entries(routeAReturns).map(([status, value]) => `kuber_route_a_return_events{processing_status="${status}"} ${value}`)
+        : ['kuber_route_a_return_events{processing_status="unavailable"} NaN']),
+      '# HELP kuber_route_a_source_events_held Route A source events currently HELD',
+      '# TYPE kuber_route_a_source_events_held gauge',
+      `kuber_route_a_source_events_held ${metricValue(routeASourceHeld)}`,
+    ];
+    const monitoringDbError =
+      dbUp === 0 ||
+      !readinessAvailable ||
+      [strategies, auditEvents, testingRunsTotal, testingRunsFailed, dailyChecksTotal, dailyChecksFailed, openCriticalBugs, blockedStrategies]
+        .some((value) => value === null);
     const lines = [
       '# HELP kuber_api_up API process is running',
       '# TYPE kuber_api_up gauge',
@@ -179,12 +285,18 @@ export class MonitoringController {
       '# HELP kuber_db_up Database reachable (1/0)',
       '# TYPE kuber_db_up gauge',
       `kuber_db_up ${dbUp}`,
+      '# HELP kuber_monitoring_db_error Database error while collecting monitoring metrics (1/0)',
+      '# TYPE kuber_monitoring_db_error gauge',
+      `kuber_monitoring_db_error ${monitoringDbError ? 1 : 0}`,
+      '# HELP kuber_readiness_metrics_available Readiness metrics collection succeeded (1/0)',
+      '# TYPE kuber_readiness_metrics_available gauge',
+      `kuber_readiness_metrics_available ${readinessAvailable ? 1 : 0}`,
       '# HELP kuber_strategies_total Total strategies',
       '# TYPE kuber_strategies_total gauge',
-      `kuber_strategies_total ${strategies}`,
+      `kuber_strategies_total ${metricValue(strategies)}`,
       '# HELP kuber_audit_events_total Total audit events',
       '# TYPE kuber_audit_events_total counter',
-      `kuber_audit_events_total ${auditEvents}`,
+      `kuber_audit_events_total ${metricValue(auditEvents)}`,
       '# HELP kuber_http_requests_total HTTP requests handled since start',
       '# TYPE kuber_http_requests_total counter',
       `kuber_http_requests_total ${runtime.requests}`,
@@ -201,40 +313,41 @@ export class MonitoringController {
       `kuber_api_event_loop_lag_seconds{quantile="0.99"} ${(runtime.eventLoopLagMs.p99 / 1000).toFixed(5)}`,
       '# HELP kuber_strategy_testing_runs_total Total strategy testing runs recorded',
       '# TYPE kuber_strategy_testing_runs_total counter',
-      `kuber_strategy_testing_runs_total ${testingRunsTotal}`,
+      `kuber_strategy_testing_runs_total ${metricValue(testingRunsTotal)}`,
       '# HELP kuber_strategy_testing_runs_failed_total Strategy testing runs with failures recorded',
       '# TYPE kuber_strategy_testing_runs_failed_total counter',
-      `kuber_strategy_testing_runs_failed_total ${testingRunsFailed}`,
+      `kuber_strategy_testing_runs_failed_total ${metricValue(testingRunsFailed)}`,
       '# HELP kuber_strategy_testing_daily_checks_total Total daily morning health checks recorded',
       '# TYPE kuber_strategy_testing_daily_checks_total counter',
-      `kuber_strategy_testing_daily_checks_total ${dailyChecksTotal}`,
+      `kuber_strategy_testing_daily_checks_total ${metricValue(dailyChecksTotal)}`,
       '# HELP kuber_strategy_testing_daily_checks_failed_total Daily morning health checks recorded as FAILED',
       '# TYPE kuber_strategy_testing_daily_checks_failed_total counter',
-      `kuber_strategy_testing_daily_checks_failed_total ${dailyChecksFailed}`,
+      `kuber_strategy_testing_daily_checks_failed_total ${metricValue(dailyChecksFailed)}`,
       '# HELP kuber_strategy_testing_open_critical_bugs Open critical/high strategy testing bugs',
       '# TYPE kuber_strategy_testing_open_critical_bugs gauge',
-      `kuber_strategy_testing_open_critical_bugs ${openCriticalBugs}`,
+      `kuber_strategy_testing_open_critical_bugs ${metricValue(openCriticalBugs)}`,
       '# HELP kuber_strategy_testing_blocked_strategies Strategies whose current release approval is BLOCKED',
       '# TYPE kuber_strategy_testing_blocked_strategies gauge',
-      `kuber_strategy_testing_blocked_strategies ${blockedStrategies}`,
+      `kuber_strategy_testing_blocked_strategies ${metricValue(blockedStrategies)}`,
       '# HELP kuber_strategy_readiness_average Average advisory readiness score (0-100) across strategies',
       '# TYPE kuber_strategy_readiness_average gauge',
-      `kuber_strategy_readiness_average ${readiness.average}`,
+      `kuber_strategy_readiness_average ${metricValue(readiness?.average)}`,
       '# HELP kuber_strategy_readiness_min Minimum advisory readiness score across strategies',
       '# TYPE kuber_strategy_readiness_min gauge',
-      `kuber_strategy_readiness_min ${readiness.min}`,
+      `kuber_strategy_readiness_min ${metricValue(readiness?.min)}`,
       '# HELP kuber_strategy_readiness_max Maximum advisory readiness score across strategies',
       '# TYPE kuber_strategy_readiness_max gauge',
-      `kuber_strategy_readiness_max ${readiness.max}`,
+      `kuber_strategy_readiness_max ${metricValue(readiness?.max)}`,
       '# HELP kuber_strategy_readiness_capped_strategies Strategies whose readiness score is capped by a blocking gate',
       '# TYPE kuber_strategy_readiness_capped_strategies gauge',
-      `kuber_strategy_readiness_capped_strategies ${readiness.capped}`,
+      `kuber_strategy_readiness_capped_strategies ${metricValue(readiness?.capped)}`,
       '# HELP kuber_strategy_readiness_synced_strategies Strategies whose latest sync state is SYNCED',
       '# TYPE kuber_strategy_readiness_synced_strategies gauge',
-      `kuber_strategy_readiness_synced_strategies ${readiness.synced}`,
+      `kuber_strategy_readiness_synced_strategies ${metricValue(readiness?.synced)}`,
       '# HELP kuber_strategy_readiness_approved_strategies Strategies with PAPER_APPROVED or LIVE_APPROVED release status',
       '# TYPE kuber_strategy_readiness_approved_strategies gauge',
-      `kuber_strategy_readiness_approved_strategies ${readiness.approved}`,
+      `kuber_strategy_readiness_approved_strategies ${metricValue(readiness?.approved)}`,
+      ...routeALines,
     ];
     const body = lines.join('\n') + '\n';
     const etag = `"${createHash('sha1').update(body).digest('hex')}"`;

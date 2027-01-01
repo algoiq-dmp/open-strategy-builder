@@ -555,6 +555,60 @@ describe('Route A mapping and canonical push enqueue', () => {
 });
 
 describe('Route A canonical push HTTP client, status and worker', () => {
+  it('keeps canonicalStrategyId immutable and owner-consistent across mapping, ACK and refresh', async () => {
+    setEnv();
+    const strategy = fixtureStrategy();
+    const db = makeFakeDb(strategy, {
+      mapping: {
+        id: 'map-1', strategyId: strategy.id, externalStrategyId: `SF-STRAT-${strategy.id}`,
+        ownerSubLogin: 'K01-01', canonicalStrategyId: 'STR-000001-K01-01', configVersion: 1,
+      },
+    });
+    const service = new RouteACanonicalPushService(db as any);
+    // Owner change after canonical ID assignment must be rejected.
+    await expect(service.upsertMapping(strategy.id, { ownerSubLogin: 'K02-02' }))
+      .rejects.toMatchObject({ response: { error: 'ROUTE_A_OWNER_IMMUTABLE_AFTER_CANONICAL' } });
+    // Canonical ID cannot change to another value for the same strategy.
+    await db.routeACanonicalPushOutbox.create({
+      data: {
+        id: 'push-existing', strategyId: strategy.id, externalStrategyId: `SF-STRAT-${strategy.id}`,
+        operation: 'PUT', definitionVersion: strategy.version, definitionSha256: 'sha',
+        fingerprint: 'fp', payload: {}, payloadHash: 'ph', status: 'PENDING', attempts: 0, nextAttemptAt: new Date(),
+      },
+    });
+    const changed = await listen((_req, _body, res) => {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({
+        success: true, ack: 'ACCEPTED', canonicalStrategyId: 'STR-000002-K01-01', configVersion: 2,
+        status: 'REGISTERED_INACTIVE', externalStrategyId: `SF-STRAT-${strategy.id}`, version: strategy.version,
+      }));
+    });
+    try {
+      setEnv({ KUBER_ALPHA_BASE_URL: changed.url });
+      const summary = await service.processPending(10);
+      expect(summary.rejected).toBe(1);
+      const row = db.__outbox.get(Array.from(db.__outbox.keys())[0]) as any;
+      expect(row.status).toBe('ACK_REJECTED');
+      expect(row.reasonCode).toBe('ROUTE_A_CANONICAL_ID_IMMUTABLE');
+      expect(db.__mappings.get(strategy.id).canonicalStrategyId).toBe('STR-000001-K01-01');
+    } finally {
+      await changed.close();
+    }
+    // Owner suffix mismatch on refresh is rejected.
+    const wrongOwner = await listen((_req, _body, res) => {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ success: true, found: true, canonicalStrategyId: 'STR-000001-K02-02' }));
+    });
+    try {
+      setEnv({ KUBER_ALPHA_BASE_URL: wrongOwner.url });
+      await expect(service.refreshStatus(strategy.id)).rejects.toMatchObject({
+        response: { error: 'ROUTE_A_CANONICAL_ID_IMMUTABLE' },
+      });
+    } finally {
+      await wrongOwner.close();
+    }
+  });
+
   it('POSTs approved payload with signed headers, maps ACK ACCEPTED to SENT and stores canonical mapping', async () => {
     setEnv();
     const strategy = fixtureStrategy();
@@ -677,7 +731,7 @@ describe('Route A canonical push HTTP client, status and worker', () => {
     await s2.enqueueStrategy(strategy.id);
     const rejected = await listen((_req, _body, res) => {
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ success: false, ack: 'REJECTED', reasonCode: 'EXTERNAL_VERSION_CONFLICT', message: 'version conflict', canonicalStrategyId: 'STR-1', configVersion: 1 }));
+      res.end(JSON.stringify({ success: false, ack: 'REJECTED', reasonCode: 'EXTERNAL_VERSION_CONFLICT', message: 'version conflict', canonicalStrategyId: 'STR-000001-K01-01', configVersion: 1 }));
     });
     try {
       setEnv({ KUBER_ALPHA_BASE_URL: rejected.url });
@@ -686,7 +740,7 @@ describe('Route A canonical push HTTP client, status and worker', () => {
       const row = Array.from(db2.__outbox.values())[0] as any;
       expect(row.status).toBe('ACK_REJECTED');
       expect(row.reasonCode).toBe('EXTERNAL_VERSION_CONFLICT');
-      expect(db2.__mappings.get(strategy.id).canonicalStrategyId).toBe('STR-1');
+      expect(db2.__mappings.get(strategy.id).canonicalStrategyId).toBe('STR-000001-K01-01');
     } finally { await rejected.close(); }
 
     // HTTP 400 permanent

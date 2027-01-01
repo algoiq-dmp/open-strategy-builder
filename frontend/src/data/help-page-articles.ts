@@ -154,6 +154,10 @@ export const pageHelpArticles: HelpArticle[] = [
         body: "The right-hand card shows the **Overall readiness** score (the rounded average of every strategy's 0–100 score) with its band label, then counts strategies that are **Synced**, **Queued** and need **Action**, and lists up to four strategies not yet imported by Kuber Alpha. It reads test and sync data from the backend. If the API returns an error, your role cannot read sync status, or either status is still loading, the score shows an explicit loading/unavailable state instead of a number; the card never fabricates sync state.",
       },
       {
+        heading: "Route A operational lifecycle dashboard",
+        body: "The **Route A operational lifecycle** panel is read-only and reports total/draft/validated strategies, deployment pending, successfully deployed (requires Kuber Alpha ACK with a canonical STR- id; queue creation alone is not counted), rejected/blocked strategies, callback pending, reconciliation pending, failed/dead-letter items, source-wise signal status, Kuber connectivity, last successful synchronization and a reason for every rejected, blocked or pending-deployment strategy. When canonical push is enabled in PAPER it also checks signed S6 health; while flags are OFF it makes no remote connectivity claim. It never activates strategies, orders or executes trades.",
+      },
+      {
         heading: "Loading, empty and error states",
         body: "Strategies, test overview and sync status load independently, so one unavailable service does not hide the rest of the page. An empty bank explains how to build the first strategy. Each error panel has a Retry control. Counts are labelled when derived from loaded data, and an unavailable test or sync overview is shown as unavailable rather than zero.",
       },

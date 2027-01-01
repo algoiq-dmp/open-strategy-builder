@@ -574,6 +574,22 @@ describe('Route A Aalap webhook intake', () => {
     expect(out4.results[0]).toMatchObject({ status: 'HELD', reasonCode: 'ROUTE_A_SOURCE_MAPPING_INACTIVE' });
   });
 
+  it('rejects/holds signals from an owner-mismatched source binding even when the source id is allowlisted', async () => {
+    setEnv();
+    const badSource = aalapSource();
+    badSource.settings = {
+      ...badSource.settings,
+      routeA: { ...badSource.settings.routeA, ownerSubLogin: 'K02-02' },
+    };
+    const db = makeFakeDb({ sources: [badSource, httpSource()] });
+    const { intake } = makeService(db);
+    const out = await intake.ingestWebhook(SOURCE_CONN_ID, JSON.stringify(aalapWebhook([aalapLeg()])), { 'x-webhook-secret': 'whsec_test' }, '127.0.0.1');
+    expect(out).toMatchObject({ received: 1, emitted: 0, held: 1 });
+    expect(out.results[0]).toMatchObject({ status: 'HELD' });
+    expect(['ROUTE_A_OWNER_MISMATCH', 'ROUTE_A_SOURCE_OWNER_MISMATCH']).toContain(out.results[0].reasonCode);
+    expect(db.__outbox).toHaveLength(0);
+  });
+
   it('holds strategy when eligibility fails (e.g. Route A mapping source mismatch) and replays after fix', async () => {
     setEnv();
     let resolved = false;

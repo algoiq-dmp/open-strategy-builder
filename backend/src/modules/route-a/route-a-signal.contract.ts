@@ -1,4 +1,4 @@
-import { OWNER_SUB_LOGIN_PATTERN } from './route-a.config';
+import { CANONICAL_STRATEGY_ID_PATTERN, OWNER_SUB_LOGIN_PATTERN } from './route-a.config';
 
 /** Route A signal request contract (RC1-draft baseline v1.0). */
 export const ROUTE_A_SIGNAL_SCHEMA_VERSION = '1.0';
@@ -112,7 +112,6 @@ const SIGNAL_ID_PATTERN = /^SF-SIG-[A-Za-z0-9._:-]{1,118}$/;
 const IDEMPOTENCY_KEY_PATTERN = /^[A-Za-z0-9._:@|-]{1,160}$/;
 const EXTERNAL_STRATEGY_ID_PATTERN = /^[A-Za-z0-9._:-]{1,128}$/;
 const SOURCE_ID_PATTERN = /^[A-Za-z0-9._:-]{1,128}$/;
-const CANONICAL_STRATEGY_ID_PATTERN = /^STR-[A-Z0-9]{6}-K[0-9]{2}-[0-9]{2}$/;
 const MAX_SIGNAL_QUANTITY = 2147483647;
 // Kuber Alpha Execution Authority ParseToken requires a positive Int64 numeric token
 // (JSON integer or numeric string). Normalise numeric strings to canonical decimal digits.
