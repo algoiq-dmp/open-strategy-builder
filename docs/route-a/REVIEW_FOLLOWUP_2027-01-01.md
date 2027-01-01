@@ -18,6 +18,7 @@
   - frontend `route-a.test.tsx` + `ui-ux-2027-01-01.test.ts` — **18/18 passed** (route-a 8, UI guards 10)
   - frontend `npx next build` — **compiled successfully**
   - Note: the clean worktree contains only committed files; untracked concurrent work-in-progress is intentionally absent. The compile repair commit `b54fb21` was required before this clean check because HEAD previously had a truncated service file and two uncommitted modules.
+  - **Re-verified at final branch HEAD `a419be3`** (after concurrent commit `02cbe64` added the Route A lifecycle dashboard, canonical identity and readiness package): backend `tsc` exit 0; frontend `tsc` exit 0; backend Route A **8 spec files / 101 tests passed** (including `route-a-dashboard.spec.ts`); frontend route-a + UI guards + operational dashboard **20/20 passed**; frontend `next build` compiled successfully.
 
 ## 2. Commit `79e5382` scope note
 
@@ -52,4 +53,5 @@ Commit `79e5382` (`fix(route-a): harden Kuber validation, status mapping, return
 | Backend `tsc --noEmit` | exit 0 |
 | Frontend `tsc --noEmit` | exit 0 |
 | Clean worktree verification (`b54fb21`) | backend tsc exit 0; frontend tsc exit 0; backend Route A 7 specs **98/98 passed**; frontend route-a + UI guards **18/18 passed**; frontend `next build` compiled successfully |
+| Clean worktree verification (final HEAD `a419be3`, incl. `02cbe64`) | backend tsc exit 0; frontend tsc exit 0; backend Route A 8 specs **101/101 passed**; frontend route-a + UI guards + operational dashboard **20/20 passed**; frontend `next build` compiled successfully |
 | Flags / live state | unchanged: all Route A flags OFF; no external calls; no Kuber Alpha config edit; no activation/orders |
