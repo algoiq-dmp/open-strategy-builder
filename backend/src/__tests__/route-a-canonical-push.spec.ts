@@ -609,6 +609,44 @@ describe('Route A canonical push HTTP client, status and worker', () => {
     }
   });
 
+  it('rejects invalid or owner-mismatched canonicalStrategyId in ACK fail-closed without storing it', async () => {
+    setEnv();
+    for (const [incoming, expectedCode] of [
+      ['NOT-A-CANONICAL-ID', 'ROUTE_A_CANONICAL_ID_INVALID'],
+      ['STR-000001-K02-02', 'ROUTE_A_CANONICAL_ID_OWNER_MISMATCH'],
+    ] as const) {
+      const strategy = fixtureStrategy();
+      const db = makeFakeDb(strategy, {
+        mapping: {
+          id: 'map-1', strategyId: strategy.id, externalStrategyId: `SF-STRAT-${strategy.id}`,
+          ownerSubLogin: 'K01-01', canonicalStrategyId: null, configVersion: 1,
+        },
+      });
+      const service = new RouteACanonicalPushService(db as any);
+      await service.enqueueStrategy(strategy.id);
+      const fake = await listen((_req, _body, res) => {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({
+          success: true, ack: 'ACCEPTED', canonicalStrategyId: incoming, configVersion: 2,
+          status: 'REGISTERED_INACTIVE', externalStrategyId: `SF-STRAT-${strategy.id}`, version: strategy.version,
+        }));
+      });
+      try {
+        setEnv({ KUBER_ALPHA_BASE_URL: fake.url });
+        const summary = await service.processPending(10);
+        expect(summary.rejected, incoming).toBe(1);
+        const row = db.__outbox.get(Array.from(db.__outbox.keys())[0]) as any;
+        expect(row.status).toBe('ACK_REJECTED');
+        expect(row.reasonCode).toBe(expectedCode);
+        expect(row.canonicalStrategyId).toBeNull();
+        expect(db.__mappings.get(strategy.id).canonicalStrategyId).toBeNull();
+        expect(db.__mappings.get(strategy.id).lastErrorCode).toBe(expectedCode);
+      } finally {
+        await fake.close();
+      }
+    }
+  });
+
   it('POSTs approved payload with signed headers, maps ACK ACCEPTED to SENT and stores canonical mapping', async () => {
     setEnv();
     const strategy = fixtureStrategy();

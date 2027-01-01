@@ -1,6 +1,6 @@
 {
   "schema": "route-a-post-alignment-verification/v1",
-  "generatedAt": "2027-01-01T13:50:00Z",
+  "generatedAt": "2027-01-01T15:30:00Z",
   "branch": "feature/route-a-alignment",
   "baselineHead": "b9a8ffd5a4c9891ed2d5d39f0d20b748a670792c",
   "commits": ["97fe263", "23d03de", "17c4c84"],
@@ -20,20 +20,20 @@
     "backend": {
       "tsc": "exit 0",
       "fullSuite": {
-        "filesPassed": 74,
+        "filesPassed": 75,
         "filesSkipped": 13,
-        "filesTotal": 87,
-        "testsPassed": 808,
+        "filesTotal": 88,
+        "testsPassed": 822,
         "testsSkipped": 66,
-        "testsTotal": 874,
+        "testsTotal": 888,
         "exitCode": 0
       },
       "routeATargeted": {
         "filesPassed": 8,
-        "testsPassed": 101,
+        "testsPassed": 102,
         "exitCode": 0,
         "files": {
-          "route-a-canonical-push.spec.ts": 23,
+          "route-a-canonical-push.spec.ts": 24,
           "route-a-signal-producer.spec.ts": 18,
           "route-a-signal-dispatch.spec.ts": 16,
           "route-a-source-intake.spec.ts": 16,
@@ -42,18 +42,25 @@
           "route-a-contract-matrix.spec.ts": 3,
           "route-a-dashboard.spec.ts": 1
         }
+      },
+      "canonicalStrategyMatrix": {
+        "filesPassed": 1,
+        "testsPassed": 13,
+        "exitCode": 0,
+        "file": "canonical-strategy-matrix.spec.ts"
       }
     },
     "frontend": {
       "tsc": "exit 0",
       "fullSuite": {
         "filesPassed": 57,
-        "testsPassed": 508,
+        "testsPassed": 510,
         "exitCode": 0
       },
       "routeATest": { "passed": 8, "total": 8 },
       "routeAOperatorTest": { "passed": 3, "total": 3 },
       "routeADashboardTest": { "passed": 2, "total": 2 },
+      "uiUxGuards": { "passed": 12, "total": 12 },
       "helpCoverage": { "passed": 16, "total": 16 }
     }
   },
@@ -98,12 +105,28 @@
     "ADM-03/MKA-03": "PARTIAL_CONTRIBUTION_ONLY",
     "RET-02": "OPEN_PARTIAL"
   },
+  "codeCompletionPass": {
+    "date": "2027-01-01",
+    "canonicalStrategyMatrix": { "passed": 13, "total": 13, "scope": "producer/static only; runtime unverified" },
+    "sourceIntakeHardening": "strict whole-number quantity/lots, finite non-negative price/trigger (invalid present values rejected), mandatory owner-bound source binding ROUTE_A_SOURCE_OWNER_BINDING_REQUIRED",
+    "canonicalIdAckValidation": "invalid and owner-mismatched canonicalStrategyId ACK rejected fail-closed (ROUTE_A_CANONICAL_ID_INVALID / ROUTE_A_CANONICAL_ID_OWNER_MISMATCH)",
+    "uiGuards": "sub-13px utility/CSS floor; truthful marketing/FAQ copy (no in-app paper-trading engine/one-click live claims)",
+    "cleanCheckoutVerification": "recorded in docs/route-a/CODE_COMPLETION_REPORT_2027-01-01.md after commit",
+    "paperOrLiveExecuted": false,
+    "flagsChanged": false,
+    "findingsClosed": false,
+    "gate4": "NOT_SIGNED"
+  },
   "docs": [
+    "docs/route-a/CANONICAL_STRATEGY_COMPATIBILITY_MATRIX.md",
+    "docs/route-a/CODE_COMPLETION_REPORT_2027-01-01.md",
     "docs/route-a/CONTRACT_V1_GAPS.md",
     "docs/route-a/CONTRACT_V1_RC1_RESPONSE.md",
+    "docs/route-a/GATED_HANDOFF_PACK_E1_E8.md",
     "docs/route-a/KUBER_ALPHA_ROUTE_A_ALIGNMENT_CONFIRMATION_2027-01-01.md",
     "docs/route-a/PAPER_E2E_RUNBOOK.md",
     "docs/route-a/PAPER_TEST_STRATEGY_PLAN.md",
+    "docs/route-a/REVIEW_FOLLOWUP_2027-01-01.md",
     "docs/route-a/SPRINT8_ENTRY_GATE_PREFLIGHT.md",
     "docs/route-a/ROUTE_A_COMPLETION_REPORT.md",
     "docs/route-a/ROUTE_A_GAP_ANALYSIS.md",

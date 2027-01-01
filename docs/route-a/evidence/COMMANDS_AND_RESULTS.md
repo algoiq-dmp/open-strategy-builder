@@ -239,3 +239,52 @@ npx vitest run --maxWorkers=2 --testTimeout=120000
 ```
 
 Final integration pass facts: targeted 8 files/101 tests; backend full 74 passed/13 skipped files, 808 passed/66 skipped tests; frontend full 57 files/508 tests; frontend Route A/operator/dashboard/help 29/29; backend+frontend `tsc` exit 0; preflight fail-closed (exit 1, 5 blockers + 1 warning); flags OFF; no finding closed; Gate 4 NOT SIGNED; no DB/PAPER/live calls. Final report: `../STRATEGY_FACTORY_FINAL_INTEGRATION_READINESS_REPORT.md`.
+
+---
+
+## 8. AI developer completion pass verification (01 Jan 2027)
+
+```powershell
+cd backend
+npx vitest run src/__tests__/route-a-canonical-push.spec.ts src/__tests__/route-a-source-intake.spec.ts `
+  src/__tests__/route-a-signal-producer.spec.ts src/__tests__/route-a-signal-dispatch.spec.ts `
+  src/__tests__/route-a-return-flow.spec.ts src/__tests__/route-a-security-guard.spec.ts `
+  src/__tests__/route-a-contract-matrix.spec.ts src/__tests__/route-a-dashboard.spec.ts `
+  src/__tests__/canonical-strategy-matrix.spec.ts --maxWorkers=1
+# 9 files passed; 115 tests passed (Route A 8 files/102 + canonical matrix 13)
+
+npx vitest run --maxWorkers=2
+# Test Files  75 passed | 13 skipped (88)
+# Tests       822 passed | 66 skipped (888)
+# exit 0
+
+node node_modules/typescript/bin/tsc --noEmit --incremental false --pretty false
+# exit 0
+
+npm run route-a:paper-preflight
+# exit 1; readyForPaperE2E:false; 5 blockers + 1 warning (unchanged fail-closed)
+# flags OFF; contract TBD; no PAPER sign-off; no external calls
+
+cd ../frontend
+node node_modules/typescript/bin/tsc --noEmit --pretty false
+# exit 0
+
+npx vitest run src/__tests__/route-a.test.tsx src/__tests__/route-a-operator.test.tsx `
+  src/__tests__/route-a-operational-dashboard.test.tsx src/__tests__/ui-ux-2027-01-01.test.ts `
+  src/__tests__/help-coverage.test.ts --environment=jsdom --maxWorkers=1 --testTimeout=120000
+# 5 files passed; 41 tests passed (route-a 8, operator 3, dashboard 2, UI guards 12, help 16)
+
+npx vitest run --maxWorkers=2 --testTimeout=120000
+# Test Files  57 passed (57)
+# Tests       510 passed (510)
+# exit 0
+```
+
+Completion-pass facts:
+- New `canonical-strategy-matrix.spec.ts` **13/13** (producer/static matrix; documented PARTIAL gaps: advanced dynamic strikes need explicit strikePrice/Kuber-Vega capability; adjustment actions limited by Kuber static support; calendar/diagonal + parallel/customer runtime unverified).
+- Source intake strengthened: strict positive-integer quantity/lots×lotSize, finite non-negative price/trigger (present-but-invalid rejected for every order type), mandatory owner-bound source binding (`ROUTE_A_SOURCE_OWNER_BINDING_REQUIRED`); `route-a-source-intake.spec.ts` **16/16**.
+- Canonical push **24/24** incl. fail-closed invalid/owner-mismatched ACK canonicalStrategyId rejection; producer 18, dispatch 16, return flow 13, security guard 11, contract matrix 3, dashboard 1.
+- UI guard **12/12** incl. tightened sub-13px utility/CSS floor and truthful marketing/FAQ copy (removed "Paper Trading Engine" / "one-click live deployment" claims); frontend full **57 files / 510 tests**.
+- Preflight still fail-closed: exit 1, `readyForPaperE2E:false`, 5 blockers + 1 warning; all Route A flags OFF; contract TBD; no PAPER/live/DB mutation; no finding closed; Gate 4 NOT SIGNED.
+- Docs added: `../CANONICAL_STRATEGY_COMPATIBILITY_MATRIX.md`, `../GATED_HANDOFF_PACK_E1_E8.md`, `../CODE_COMPLETION_REPORT_2027-01-01.md`; `REVIEW_FOLLOWUP_2027-01-01.md` preserved unchanged.
+- Clean-checkout verification (fresh git worktree at the completion-pass commit, linked node_modules only, no source edits): recorded in `../CODE_COMPLETION_REPORT_2027-01-01.md` / updated below after commit.

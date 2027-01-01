@@ -112,6 +112,40 @@ function normalizeFromSet<T extends string>(raw: unknown, allowed: readonly T[],
   return null;
 }
 
+const MAX_SOURCE_SIGNAL_QUANTITY = 2147483647;
+
+/** Strict positive whole-number quantity (matches Kuber Alpha int32 quantity contract). */
+function parsePositiveIntegerQuantity(value: unknown): number | null {
+  if (
+    typeof value !== 'number' ||
+    !Number.isFinite(value) ||
+    !Number.isInteger(value) ||
+    value <= 0 ||
+    value > MAX_SOURCE_SIGNAL_QUANTITY
+  ) {
+    return null;
+  }
+  return value;
+}
+
+/**
+ * Optional non-negative finite price/trigger price from a provider envelope.
+ * A field that is present but not a finite non-negative number is rejected
+ * (never silently ignored or replaced with another value).
+ */
+function readOptionalPrice(
+  value: unknown,
+  field: string,
+  missing: string[],
+): number | undefined {
+  if (value === null || value === undefined) return undefined;
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+    missing.push(field);
+    return undefined;
+  }
+  return value;
+}
+
 export function buildRouteASignalFromEnvelope(
   envelope: ProviderSignalEnvelope,
   binding: ResolvedRouteABinding,
@@ -138,17 +172,30 @@ export function buildRouteASignalFromEnvelope(
   const token = normalizeRouteASignalToken(leg.instrumentToken) ?? '';
   if (!token) missing.push('signal.token');
   let quantity: number | null = null;
-  if (typeof leg.quantity === 'number' && Number.isFinite(leg.quantity) && leg.quantity > 0) {
-    quantity = leg.quantity;
-  } else if (
-    typeof leg.lots === 'number' && Number.isFinite(leg.lots) && leg.lots > 0 &&
-    typeof leg.lotSize === 'number' && Number.isFinite(leg.lotSize) && leg.lotSize > 0
-  ) {
-    quantity = leg.lots * leg.lotSize;
-  } else if (typeof envelope.quantity === 'number' && Number.isFinite(envelope.quantity) && envelope.quantity > 0) {
-    quantity = envelope.quantity;
+  if (leg.quantity !== null && leg.quantity !== undefined) {
+    // Provider supplied an explicit quantity: it must already be a positive integer.
+    quantity = parsePositiveIntegerQuantity(leg.quantity);
+    if (quantity === null) missing.push('signal.quantity');
+  } else if (leg.lots !== null && leg.lots !== undefined) {
+    if (parsePositiveIntegerQuantity(leg.lots) === null) {
+      missing.push('signal.quantity');
+    } else if (leg.lotSize !== null && leg.lotSize !== undefined) {
+      if (parsePositiveIntegerQuantity(leg.lotSize) === null) {
+        missing.push('signal.quantity');
+      } else {
+        quantity = parsePositiveIntegerQuantity((leg.lots as number) * (leg.lotSize as number));
+        if (quantity === null) missing.push('signal.quantity');
+      }
+    }
   }
-  if (!quantity || quantity <= 0) missing.push('signal.quantity');
+  if (quantity === null && (leg.quantity === null || leg.quantity === undefined) &&
+      (leg.lots === null || leg.lots === undefined)) {
+    if (envelope.quantity !== null && envelope.quantity !== undefined) {
+      quantity = parsePositiveIntegerQuantity(envelope.quantity);
+      if (quantity === null) missing.push('signal.quantity');
+    }
+  }
+  if (quantity === null) missing.push('signal.quantity');
   const exchange = normalizeExchange(envelope.exchange, binding.executionDefaults.exchange);
   if (!exchange) missing.push('signal.exchange');
   const segment = normalizeFromSet(
@@ -168,17 +215,13 @@ export function buildRouteASignalFromEnvelope(
   const validity = normalizeFromSet(binding.executionDefaults.validity, ROUTE_A_SIGNAL_VALIDITIES);
   if (!validity) missing.push('signal.validity');
 
+  // Price/trigger price fields are parsed before the missing-field return so an
+  // invalid supplied value is reported and never silently dropped.
+  const price = readOptionalPrice(leg.limitPrice, 'signal.price', missing);
+  const triggerPrice = readOptionalPrice(leg.triggerPrice, 'signal.triggerPrice', missing);
   if (missing.length > 0 || !signalType || !side || !exchange || !segment || !orderType || !product || !validity || !quantity) {
     return { ok: false, missing: Array.from(new Set(missing)) };
   }
-  const price =
-    typeof leg.limitPrice === 'number' && Number.isFinite(leg.limitPrice) && leg.limitPrice >= 0
-      ? leg.limitPrice
-      : undefined;
-  const triggerPrice =
-    typeof leg.triggerPrice === 'number' && Number.isFinite(leg.triggerPrice) && leg.triggerPrice >= 0
-      ? leg.triggerPrice
-      : undefined;
   // Kuber Alpha requires price > 0 for LIMIT/SL and triggerPrice > 0 for SL/SL-M;
   // never invent a price/trigger from spot or another field.
   const orderRuleMissing: string[] = [];
@@ -298,6 +341,13 @@ export class RouteASourceIntakeService implements OnModuleInit, OnModuleDestroy 
         statusCode: 403,
         error: 'ROUTE_A_SOURCE_BINDING_DISABLED',
         message: 'Route A source binding is not enabled (settings.routeA.enabled=true required).',
+      });
+    }
+    if (!binding.ownerSubLogin) {
+      throw new ForbiddenException({
+        statusCode: 403,
+        error: 'ROUTE_A_SOURCE_OWNER_BINDING_REQUIRED',
+        message: 'Route A source binding requires ownerSubLogin (^K[0-9]{2}-[0-9]{2}$); sources must be owner-bound.',
       });
     }
   }

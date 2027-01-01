@@ -17,7 +17,7 @@ function walk(dir: string, out: string[] = []): string[] {
     if (entry.name === "__tests__" || entry.name === "node_modules") continue;
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) walk(full, out);
-    else if (/\.(tsx|ts)$/.test(entry.name)) out.push(full);
+    else if (/\.(tsx|ts|css)$/.test(entry.name)) out.push(full);
   }
   return out;
 }
@@ -140,13 +140,34 @@ describe("UI/UX 2027-01-01 foundation", () => {
     }
   });
 
-  it("small-text audit: no arbitrary sub-12px utilities anywhere in src", () => {
+  it("small-text audit: no arbitrary sub-13px utilities anywhere in src", () => {
     const offenders: string[] = [];
     for (const file of walk(path.resolve(root, "src"))) {
       const text = fs.readFileSync(file, "utf8");
-      const matches = text.match(/text-\[(?:[0-9]|1[01])(?:\.\d+)?px\]/g);
+      const matches = text.match(/text-\[(?:[0-9]|1[0-2])(?:\.\d+)?px\]/g);
       if (matches) offenders.push(`${path.relative(root, file)}: ${matches.join(", ")}`);
     }
     expect(offenders).toEqual([]);
+  });
+
+  it("small-text audit: no CSS font-size below 13px in stylesheets", () => {
+    const offenders: string[] = [];
+    for (const file of walk(path.resolve(root, "src"))) {
+      if (!/\.css$/.test(file)) continue;
+      const text = fs.readFileSync(file, "utf8");
+      const matches = text.match(/font-size:\s*(?:[0-9]|1[0-2])(?:\.\d+)?px/g);
+      if (matches) offenders.push(`${path.relative(root, file)}: ${matches.join(", ")}`);
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it("marketing feature/FAQ copy does not claim an in-app paper-trading engine or one-click live execution", () => {
+    const features = read("src/data/strategy-factory/features.ts");
+    expect(features).not.toContain("Paper Trading Engine");
+    expect(features).not.toContain("One-click deployment");
+    expect(features).toContain("Kuber Alpha Validation Handoff");
+    const faqs = read("src/data/strategy-factory/faqs.ts");
+    expect(faqs).not.toContain("paper trading engine runs the strategy");
+    expect(faqs).toContain("Strategy Factory does not run a paper-trading engine");
   });
 });

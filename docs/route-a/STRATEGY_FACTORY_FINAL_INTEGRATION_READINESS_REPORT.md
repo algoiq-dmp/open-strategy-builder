@@ -31,12 +31,13 @@
 ### Verification performed in this pass
 | Check | Result |
 |---|---|
-| Route A backend targeted tests (8 files incl. new dashboard) | **101/101 passed** (canonical push 23, signal dispatch 16, source intake 16, signal producer 18, return flow 13, security/guard 11, contract matrix 3, dashboard 1) |
-| Backend full suite | **74 files passed / 13 skipped (87); 808 passed / 66 skipped (874)** — exit 0 |
+| Route A backend targeted tests (8 files incl. new dashboard) | **102/102 passed** (canonical push 24, signal dispatch 16, source intake 16, signal producer 18, return flow 13, security/guard 11, contract matrix 3, dashboard 1) |
+| Canonical compatibility matrix tests (production/static) | **13/13 passed** (`canonical-strategy-matrix.spec.ts`; see `CANONICAL_STRATEGY_COMPATIBILITY_MATRIX.md`) |
+| Backend full suite | **75 files passed / 13 skipped (88); 822 passed / 66 skipped (888)** — exit 0 (latest completion pass) |
 | Backend `tsc --noEmit` | exit 0 |
-| Frontend full suite | **57 files / 508 passed** — exit 0 |
+| Frontend full suite | **57 files / 510 passed** — exit 0 (latest completion pass) |
 | Frontend `tsc --noEmit` | exit 0 |
-| Frontend Route A/operator/dashboard/help tests | **29/29 passed** (route-a 8, operator 3, dashboard 2, help coverage 16) |
+| Frontend Route A/operator/dashboard/UI-guard/help tests | **41/41 passed** (route-a 8, operator 3, dashboard 2, UI guards 12, help coverage 16) |
 | Monitoring metrics DB-failure tests | 5/5 passed (Route A metric block included) |
 | `route-a:paper-preflight` | **exit 1; `readyForPaperE2E:false`; 5 blockers + 1 warning** |
 | Scratch DB/migration evidence | Prior recorded evidence: 27 migrations from zero, 13 integration files/66 tests passed; **no new migration added in this pass** |
@@ -150,7 +151,7 @@ Warning: `ROUTE_A_RETURN_CALLBACK_SECRET_SHARED` — dedicated callback secret r
 
 **VERDICT: STRATEGY FACTORY INTERNAL IMPLEMENTATION READY — EXTERNAL INTEGRATIONS / PAPER E2E NOT CERTIFIED — PRODUCTION ACTIVATION NO-GO**
 
-- Strategy Factory's Route A creation → validation → canonical mapping → S6 deployment queue/ACK handling → status reconciliation → callback feedback → monitoring dashboard lifecycle is **implemented, tested and internally verified** (101 targeted Route A tests; backend 808 passed/66 skipped; frontend 508 passed; both `tsc` exit 0; preflight fail-closed).
+- Strategy Factory's Route A creation → validation → canonical mapping → S6 deployment queue/ACK handling → status reconciliation → callback feedback → monitoring dashboard lifecycle is **implemented, tested and internally verified** (102 targeted Route A tests + 13 canonical matrix conformance tests; backend 822 passed/66 skipped; frontend 510 passed; both `tsc` exit 0; preflight fail-closed). Canonical capability gaps (advanced dynamic strikes, adjustment action support, runtime-only capabilities) are documented in `CANONICAL_STRATEGY_COMPATIBILITY_MATRIX.md`; owner-controlled handoff inputs are archived in `GATED_HANDOFF_PACK_E1_E8.md`; completion-pass evidence is in `CODE_COMPLETION_REPORT_2027-01-01.md`.
 - **No finding is closed** and no external integration is claimed complete: SF-01/SF-02/SF-03/SF-04/ADM-03/MKA-03/RET-02 remain OPEN/PARTIAL pending real PAPER/ext source evidence.
 - **PAPER E2E:** not started; genuine blockers E1–E8 and written PAPER sign-off remain; preflight 5 blockers + 1 warning.
 - **Production/live:** Gate 4 **NOT SIGNED**; no live authorization, no activation/orders, no broker/execution path in Strategy Factory. Production deployment readiness checklist prepared; activation awaits separate mandatory authorization and completed PAPER validation.

@@ -219,19 +219,19 @@ export const faqs: FaqEntry[] = [
   // ===== DEPLOYMENT =====
   {
     id: "faq-023",
-    question: "How do I set up paper trading for a compiled strategy?",
+    question: "Does Strategy Factory run paper trading for a compiled strategy?",
     answer:
-      "From the Execution Portal, select a compiled strategy and click Deploy → Paper Trading. Configure the paper trading environment: select a simulated broker (or connect to a broker's paper trading API), set initial capital, and define the data feed source (live market data or delayed). The paper trading engine runs the strategy's state machine in real time, simulating fills using the same fill model as backtesting but with live bid-ask spreads. Paper trading P&L, positions, and trade logs are viewable on the Live Monitoring dashboard alongside live strategies.",
+      "No. Strategy Factory does not run a paper-trading engine, route orders, or activate strategies. It prepares canonical strategy definitions, records validation/approval evidence and — only when explicitly approved and enabled for Route A — hands the definition to Main Kuber Alpha. PAPER and live validation, allocation, risk checks and execution belong to Kuber Alpha/Middleware/Vega. All Route A flags default OFF and PAPER/live activation requires separate owner authorization and signed evidence.",
     category: "Deployment",
-    relatedLinks: ["Paper Trading Setup", "Execution Portal", "Live Monitoring Dashboard"],
+    relatedLinks: ["Kuber Alpha Readiness", "Execution Portal", "Route A Status"],
   },
   {
     id: "faq-024",
     question: "What is the live deployment process from strategy compilation to production?",
     answer:
-      "The deployment pipeline has five stages: (1) Compile — strategy is validated and transformed into an ExecutionObject; (2) Paper Trade — validate execution logic in simulated environment for a minimum recommended period (typically 2–4 weeks); (3) Staging — deploy to a staging execution node with real market data but simulated orders to verify connectivity and latency; (4) Approval — a designated approver reviews paper trading results and staging metrics before granting production access; (5) Live — deploy to production execution nodes with real orders routed to the configured broker.",
+      "Inside Strategy Factory, a strategy is authored, validated, approved and mapped to an owner/source; canonical handoff to Main Kuber Alpha is separate from activation. Strategy Factory never activates a strategy or routes orders. Any PAPER validation, staging, production activation, allocation or order routing is controlled by Main Kuber Alpha and its governance gates (including management sign-off; Gate 4 remains separate and is not implied by Strategy Factory sync or approval).",
     category: "Deployment",
-    relatedLinks: ["Deployment Pipeline", "Approval Workflow", "Production Checklist"],
+    relatedLinks: ["Kuber Alpha Readiness", "Risk Governance", "Activation Gate"],
   },
   {
     id: "faq-025",

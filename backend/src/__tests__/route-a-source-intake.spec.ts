@@ -458,6 +458,55 @@ describe('Route A source binding configuration', () => {
     );
     expect(slWithTrigger.ok).toBe(true);
     if (slWithTrigger.ok) expect(slWithTrigger.signal).toMatchObject({ orderType: 'SL-M', triggerPrice: 119.5 });
+
+    // Supplied price/trigger values that are non-numeric or negative are rejected for any order type
+    // (never silently ignored, and never replaced from another field).
+    for (const badPrice of [-1, '120.5' as any, Number.NaN, Number.POSITIVE_INFINITY]) {
+      const invalidLimit = buildRouteASignalFromEnvelope(
+        { ...envelope, legs: [{ ...envelope.legs[0], orderType: 'LIMIT', limitPrice: badPrice }] },
+        binding,
+      );
+      expect(invalidLimit, `limitPrice=${String(badPrice)}`).toMatchObject({
+        ok: false,
+        missing: expect.arrayContaining(['signal.price']),
+      });
+      const invalidMarket = buildRouteASignalFromEnvelope(
+        { ...envelope, legs: [{ ...envelope.legs[0], orderType: 'MARKET', limitPrice: badPrice }] },
+        binding,
+      );
+      expect(invalidMarket, `market limitPrice=${String(badPrice)}`).toMatchObject({
+        ok: false,
+        missing: expect.arrayContaining(['signal.price']),
+      });
+      const invalidTrigger = buildRouteASignalFromEnvelope(
+        { ...envelope, legs: [{ ...envelope.legs[0], orderType: 'SL-M', triggerPrice: badPrice }] },
+        binding,
+      );
+      expect(invalidTrigger, `triggerPrice=${String(badPrice)}`).toMatchObject({
+        ok: false,
+        missing: expect.arrayContaining(['signal.triggerPrice']),
+      });
+    }
+
+    // Quantity must be a positive whole number within int32; fractional lots/product are rejected.
+    for (const badLeg of [
+      { quantity: 1.5 },
+      { quantity: 0 },
+      { quantity: -5 },
+      { quantity: 2147483648 },
+      { lots: 1.5, lotSize: 50 },
+      { lots: 2, lotSize: 25.5 },
+      { lots: 2, lotSize: 0 },
+    ]) {
+      const invalidQty = buildRouteASignalFromEnvelope(
+        { ...envelope, legs: [{ ...envelope.legs[0], quantity: undefined, ...badLeg }] },
+        binding,
+      );
+      expect(invalidQty, JSON.stringify(badLeg)).toMatchObject({
+        ok: false,
+        missing: expect.arrayContaining(['signal.quantity']),
+      });
+    }
   });
 });
 
@@ -532,8 +581,16 @@ describe('Route A Aalap webhook intake', () => {
     db.__sources.get(SOURCE_CONN_ID).settings.routeA.enabled = false;
     await expect(intake.ingestWebhook(SOURCE_CONN_ID, body, { 'x-webhook-secret': 'whsec_test' }, '127.0.0.1')).rejects.toBeInstanceOf(ForbiddenException);
 
-    // Binding disabled back; invalid JSON with valid signature
+    // Owner-bound source identity is mandatory: a source binding without ownerSubLogin is rejected.
     db.__sources.get(SOURCE_CONN_ID).settings.routeA.enabled = true;
+    const originalOwner = db.__sources.get(SOURCE_CONN_ID).settings.routeA.ownerSubLogin;
+    delete db.__sources.get(SOURCE_CONN_ID).settings.routeA.ownerSubLogin;
+    await expect(
+      intake.ingestWebhook(SOURCE_CONN_ID, body, { 'x-webhook-secret': 'whsec_test' }, '127.0.0.1'),
+    ).rejects.toMatchObject({ response: { error: 'ROUTE_A_SOURCE_OWNER_BINDING_REQUIRED' } });
+
+    // Binding owner restored; invalid JSON with valid signature
+    db.__sources.get(SOURCE_CONN_ID).settings.routeA.ownerSubLogin = originalOwner;
     await expect(intake.ingestWebhook(SOURCE_CONN_ID, '{bad json', { 'x-webhook-secret': 'whsec_test' }, '127.0.0.1')).rejects.toBeInstanceOf(BadRequestException);
     expect(db.__sourceEvents).toHaveLength(0);
   });
