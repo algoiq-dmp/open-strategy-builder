@@ -1,8 +1,9 @@
-import { IsString, IsEmail, MinLength, IsOptional } from 'class-validator';
+import { IsString, IsEmail, MinLength, IsOptional, IsIn, Matches } from 'class-validator';
 
 export class LoginDto {
-  @IsEmail()
-  email: string;
+  @IsString()
+  @MinLength(1)
+  loginId: string;
 
   @IsString()
   @MinLength(1)
@@ -18,12 +19,19 @@ export class RegisterDto {
   name: string;
 
   @IsString()
-  @MinLength(6)
+  @MinLength(8)
+  @Matches(/^(?=.*[A-Z])(?=.*[0-9])/, { message: 'Password must contain at least one uppercase letter and one digit' })
   password: string;
 
-  @IsOptional() @IsString()
+  @IsOptional() @IsIn(['viewer'])
   role?: string;
 
   @IsOptional() @IsString()
   desk?: string;
+}
+
+export class RefreshDto {
+  @IsOptional()
+  @IsString()
+  refreshToken?: string;
 }

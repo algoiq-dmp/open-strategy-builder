@@ -1,0 +1,486 @@
+{
+  "id": "demo-short-straddle",
+  "info": {
+    "name": "NIFTY Short Straddle",
+    "description": "Sell ATM Call + Sell ATM Put on NIFTY",
+    "family": "SHORT_STRADDLE",
+    "version": "1.0.1",
+    "owner": "ALGOIQ",
+    "tags": [
+      "NIFTY",
+      "STRADDLE",
+      "THETA"
+    ],
+    "riskProfile": "MEDIUM",
+    "objective": "Theta decay capture with defined risk",
+    "notes": "Canonicalised legacy demo strategy (completed 2026-12-17). Configuration is valid in the builder; status READY with no live execution attached."
+  },
+  "market": {
+    "indices": [
+      "NIFTY"
+    ],
+    "stocks": [],
+    "expiry": [
+      "WEEKLY"
+    ],
+    "tradingHours": {
+      "start": "09:15",
+      "end": "15:30"
+    },
+    "customSessions": []
+  },
+  "eligibility": [
+    {
+      "id": "demo-short-straddle-el-1",
+      "condition": "RANGE_BOUND",
+      "enabled": true,
+      "mandatory": false,
+      "priority": 1,
+      "confidence": 70,
+      "parameters": {}
+    }
+  ],
+  "legs": [
+    {
+      "id": "demo-short-straddle-leg-1",
+      "legNumber": 1,
+      "action": "SELL",
+      "side": "CE",
+      "strikeMethod": "ATM",
+      "strikeDistance": 0,
+      "expiry": "WEEKLY",
+      "quantity": 1,
+      "lotRatio": 1,
+      "hedgeEnabled": false,
+      "adjustmentAllowed": true,
+      "independentStop": false,
+      "independentExit": false,
+      "enabled": true,
+      "delta": null,
+      "premium": null,
+      "probability": null,
+      "expectedMove": null,
+      "aiEnabled": null,
+      "fixedPrice": null,
+      "targetCredit": null,
+      "exitType": null,
+      "exitValue": null,
+      "exitPercentage": null,
+      "timeExit": null,
+      "stopType": null,
+      "stopValue": null,
+      "emergencyStop": null,
+      "trailingStop": null
+    },
+    {
+      "id": "demo-short-straddle-leg-2",
+      "legNumber": 2,
+      "action": "SELL",
+      "side": "PE",
+      "strikeMethod": "ATM",
+      "strikeDistance": 0,
+      "expiry": "WEEKLY",
+      "quantity": 1,
+      "lotRatio": 1,
+      "hedgeEnabled": false,
+      "adjustmentAllowed": true,
+      "independentStop": false,
+      "independentExit": false,
+      "enabled": true,
+      "delta": null,
+      "premium": null,
+      "probability": null,
+      "expectedMove": null,
+      "aiEnabled": null,
+      "fixedPrice": null,
+      "targetCredit": null,
+      "exitType": null,
+      "exitValue": null,
+      "exitPercentage": null,
+      "timeExit": null,
+      "stopType": null,
+      "stopValue": null,
+      "emergencyStop": null,
+      "trailingStop": null
+    }
+  ],
+  "entryRules": {
+    "groups": [
+      {
+        "id": "demo-short-straddle-entry-root",
+        "operator": "AND",
+        "rules": [
+          {
+            "id": "demo-short-straddle-r1",
+            "field": "iv",
+            "operator": ">",
+            "value": 18,
+            "category": "VOLATILITY",
+            "label": "IV above 18"
+          },
+          {
+            "id": "demo-short-straddle-r2",
+            "field": "days_to_expiry",
+            "operator": "BETWEEN",
+            "value": "1|7",
+            "category": "TIME",
+            "label": "Days to expiry between 1 and 7"
+          },
+          {
+            "id": "demo-short-straddle-r3",
+            "field": "time",
+            "operator": "BETWEEN",
+            "value": "09:30|14:00",
+            "category": "TIME",
+            "label": "Entry window"
+          }
+        ],
+        "enabled": true,
+        "priority": 1,
+        "label": "Short Straddle entry conditions"
+      }
+    ],
+    "maxRules": 50
+  },
+  "strike": {
+    "type": "ATM",
+    "offset": 0,
+    "dynamicRecalculation": false,
+    "target": "ENTIRE_PORTFOLIO",
+    "targetLegIds": [],
+    "parameters": {}
+  },
+  "hedge": {
+    "type": "NONE",
+    "distance": 0,
+    "premium": 0,
+    "lots": 0,
+    "replacement": false,
+    "rehedgeRules": [
+      {
+        "id": "demo-short-straddle-rehedge-root",
+        "operator": "AND",
+        "rules": [],
+        "enabled": true,
+        "priority": 1
+      }
+    ],
+    "target": "ENTIRE_PORTFOLIO",
+    "targetLegIds": [],
+    "parameters": {}
+  },
+  "position": {
+    "unit": "LOTS",
+    "value": 1,
+    "minLots": 1,
+    "maxLots": 1,
+    "multiplier": 1,
+    "confidenceMultiplier": false,
+    "maxPosition": 1
+  },
+  "adjustments": [
+    {
+      "id": "demo-short-straddle-adj-1",
+      "name": "Tighten stop on time decay",
+      "type": "TIME",
+      "enabled": true,
+      "trigger": {
+        "id": "demo-short-straddle-adj-1-trigger",
+        "operator": "AND",
+        "rules": [
+          {
+            "id": "demo-short-straddle-adj-1-r1",
+            "field": "time",
+            "operator": ">=",
+            "value": "14:00",
+            "category": "TIME",
+            "label": "Late session"
+          }
+        ],
+        "enabled": true,
+        "priority": 1,
+        "label": "Tighten stop on time decay trigger"
+      },
+      "conditions": {
+        "id": "demo-short-straddle-adj-1-cond",
+        "operator": "AND",
+        "rules": [
+          {
+            "id": "demo-short-straddle-adj-1-r2",
+            "field": "time",
+            "operator": ">=",
+            "value": "14:00",
+            "category": "TIME",
+            "label": "Late session"
+          }
+        ],
+        "enabled": true,
+        "priority": 1
+      },
+      "action": "TIGHTEN_STOP",
+      "actionParameters": {
+        "tightenPercent": 25
+      },
+      "priority": 1,
+      "maxExecutions": 1,
+      "coolingPeriod": 15,
+      "dependencies": [],
+      "executionOrder": 1,
+      "description": "Config-only adjustment: tighten stop late in the session.",
+      "target": "ENTIRE_PORTFOLIO",
+      "targetLegIds": []
+    }
+  ],
+  "stopLoss": {
+    "type": "COMBINED_PREMIUM",
+    "enabled": true,
+    "value": 200,
+    "initialStop": 200,
+    "trailingStop": 0,
+    "timeBasedStop": 0,
+    "adaptiveStop": false,
+    "conditionalStop": {
+      "id": "demo-short-straddle-conditional-stop-root",
+      "operator": "AND",
+      "rules": [],
+      "enabled": true,
+      "priority": 1
+    },
+    "emergencyStop": 300,
+    "parameters": {}
+  },
+  "exit": {
+    "type": "TARGET_PERCENT",
+    "enabled": true,
+    "value": 50,
+    "percentage": 50,
+    "trailingActivation": 0,
+    "trailDistance": 0,
+    "partialExit": [],
+    "timeExit": 0,
+    "target": "ENTIRE_PORTFOLIO",
+    "targetLegIds": [],
+    "parameters": {}
+  },
+  "portfolio": {
+    "maxMargin": 200000,
+    "maxCapital": 400000,
+    "maxDelta": 300,
+    "maxGamma": 30,
+    "maxVega": 60,
+    "maxTheta": 80,
+    "maxTrades": 3,
+    "maxPositions": 1,
+    "maxCorrelation": 0.7,
+    "circuitBreaker": 10,
+    "strategyDisableRules": {
+      "id": "demo-short-straddle-strategy-disable-root",
+      "operator": "AND",
+      "rules": [],
+      "enabled": true,
+      "priority": 1
+    }
+  },
+  "journal": {
+    "captureLegDetails": true,
+    "captureMarketSnapshot": true,
+    "captureGreeks": true,
+    "capturePremium": true,
+    "captureStrikes": true,
+    "captureEntry": true,
+    "captureAdjustments": true,
+    "captureExit": true,
+    "capturePnL": true,
+    "captureExecutionCost": true,
+    "captureSlippage": true,
+    "captureMargin": true,
+    "enableAINotes": true,
+    "enableOperatorNotes": true,
+    "enableLessonsLearned": true,
+    "autoJournalAdjustments": true,
+    "autoJournalLegEvents": true,
+    "customFields": []
+  },
+  "legRelationship": {
+    "type": "INDEPENDENT",
+    "enabled": false,
+    "targetLegIds": [],
+    "parameters": {}
+  },
+  "widthConfig": {
+    "type": "FIXED",
+    "value": 0,
+    "enabled": false
+  },
+  "status": "READY",
+  "createdAt": "2026-12-10T19:43:45.967Z",
+  "updatedAt": "2026-12-10T19:43:45.967Z",
+  "version": 1,
+  "tags": [
+    "NIFTY",
+    "STRADDLE",
+    "THETA"
+  ],
+  "riskPolicy": {
+    "version": "1.0",
+    "stopLoss": {
+      "enabled": true,
+      "maxLossAmount": 200,
+      "maxLossPercent": 10,
+      "pnlThreshold": -200,
+      "triggerConditions": null,
+      "priority": "FINAL",
+      "exitAllPositions": true,
+      "requireExitConfirmation": true,
+      "exitConfirmationTimeoutSeconds": 30,
+      "exitFailurePolicy": "RETRY_RECONCILE",
+      "safeExitPolicy": "CANCEL_PENDING_ADJUSTMENT_ORDERS"
+    },
+    "adjustment": {
+      "enabled": true,
+      "permittedAdjustmentTypes": [
+        "TIGHTEN_STOP",
+        "SYNTHETIC_STRANGLE_SELL"
+      ],
+      "activationConditions": null,
+      "prohibitedConditions": null,
+      "adjustmentLossThreshold": 100,
+      "permittedLossRange": {
+        "minLoss": 0,
+        "maxLoss": 100
+      },
+      "maxAdjustmentCount": 1,
+      "deltaAdjustmentThreshold": 0,
+      "maxDeltaExposure": 300,
+      "maxExposureAfterAdjustment": {
+        "maxDeltaExposure": 300,
+        "maxNotional": 400000
+      },
+      "postAdjustmentRiskValidation": true
+    }
+  },
+  "adjustmentPlan": {
+    "version": "1.0",
+    "configVersion": 1,
+    "underlying": "NIFTY",
+    "expiryType": "WEEKLY",
+    "tradingSession": {
+      "start": "09:15",
+      "end": "15:30"
+    },
+    "kavachMonitoringEnabled": true,
+    "adjustmentRulesEnabled": true,
+    "monitoring": {
+      "intervalMs": 1000,
+      "dataSource": "TALKDELTA",
+      "portfolioName": null
+    },
+    "stages": [
+      {
+        "stageId": "stage-1",
+        "name": "Tighten stop on time decay",
+        "priority": 1,
+        "enabled": true,
+        "trigger": {
+          "combine": "AND",
+          "delta": {
+            "enabled": false,
+            "upperLimit": null,
+            "lowerLimit": null,
+            "restrictedRange": null,
+            "direction": "EITHER",
+            "inclusive": true
+          },
+          "price": {
+            "enabled": false,
+            "upperLimit": null,
+            "lowerLimit": null,
+            "restrictedRange": null,
+            "direction": "EITHER",
+            "inclusive": true
+          },
+          "conditions": {
+            "id": "stage-1-conditions",
+            "operator": "AND",
+            "rules": [
+              {
+                "id": "demo-short-straddle-adj-1-r1",
+                "field": "time",
+                "operator": ">=",
+                "value": "14:00",
+                "category": "TIME",
+                "label": "Late session"
+              }
+            ]
+          }
+        },
+        "template": {
+          "type": "SYNTHETIC_STRANGLE_SELL",
+          "params": {
+            "callStrikeSelection": {
+              "method": "ATM",
+              "value": null,
+              "delta": null,
+              "distance": null
+            },
+            "putStrikeSelection": {
+              "method": "ATM",
+              "value": null,
+              "delta": null,
+              "distance": null
+            },
+            "expirySelection": {
+              "mode": "STRATEGY_LEG",
+              "expiry": null
+            },
+            "lots": 1,
+            "quantityMultiplier": 1,
+            "maxQuantity": 1
+          }
+        },
+        "dependencies": {
+          "requireExistingPosition": true,
+          "minAvailableMargin": 0,
+          "maxOpenPositions": 0,
+          "maxCeExposure": 0,
+          "maxPeExposure": 0,
+          "minAvailableQuantity": 0,
+          "requireExpiryStrikeValid": true,
+          "requirePreviousStageCompleted": true,
+          "requireRmsApproval": true,
+          "requireNoPendingOrders": true,
+          "minLoss": 0,
+          "maxLoss": 0
+        },
+        "orderConstraints": {
+          "orderType": "MARKET",
+          "limitPrice": null,
+          "maxPrice": null,
+          "minPrice": null,
+          "maxSlippagePercent": 0,
+          "priority": "NORMAL"
+        },
+        "recovery": {
+          "afterCompletion": {
+            "delta": {
+              "upperLimit": null,
+              "lowerLimit": null,
+              "restrictedRange": null
+            },
+            "price": {
+              "upperLimit": null,
+              "lowerLimit": null,
+              "restrictedRange": null
+            }
+          },
+          "cooldownSeconds": 60,
+          "maxConsecutiveAdjustments": 1,
+          "completionCriteria": "ALL_ORDERS_FILLED",
+          "recheckTrigger": true,
+          "recheckAfterSeconds": 0,
+          "resetConditions": null
+        }
+      }
+    ]
+  }
+}
