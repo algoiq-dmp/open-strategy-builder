@@ -12,7 +12,7 @@
     "phase2": "e778562",
     "phase3": "c15a94f",
     "phase4": "fbb855a",
-    "phase5": "this closeout commit"
+    "phase5": "3d62bdc, 07d2ad3 (+ evidence follow-up)"
   },
   "model": {
     "type": "additive-builder-score-v1",
@@ -69,7 +69,38 @@
       "gate4": "NOT_SIGNED"
     }
   },
-  "cleanCheckout": null,
+  "cleanCheckout": {
+    "commit": "07d2ad3",
+    "backendCommitVerified": "3d62bdc",
+    "backendTsc": "exit 0",
+    "backendFullSuite": {
+      "filesPassed": 71,
+      "filesSkipped": 16,
+      "filesTotal": 87,
+      "testsPassed": 776,
+      "testsSkipped": 83,
+      "testsTotal": 859,
+      "exitCode": 0
+    },
+    "backendBuild": "exit 0",
+    "cleanPreflight": { "exitCode": 1, "readyForPaperE2E": false, "blockers": 8, "warnings": 0, "reason": "fail-closed; no ignored local env/secrets present" },
+    "frontendTsc": "exit 0",
+    "frontendFullSuite": {
+      "filesPassed": 58,
+      "filesSkipped": 2,
+      "filesTotal": 60,
+      "testsPassed": 538,
+      "testsSkipped": 12,
+      "testsTotal": 550,
+      "exitCode": 0
+    },
+    "frontendNextBuild": "exit 0",
+    "cleanCheckoutFixtureHandling": {
+      "designTokensDocTracked": "docs/DESIGN_SYSTEM_TOKENS.md",
+      "kavachStatusAudit": "self-contained createDefaultStrategy fixture",
+      "masterStrategiesAndAllStrategiesAudit": "skip with explicit [fixture] warnings when untracked local docs strategy fixtures are absent; main tree runs them unchanged"
+    }
+  },
   "safety": {
     "routeAFlags": "OFF",
     "paperOrLiveExecuted": false,

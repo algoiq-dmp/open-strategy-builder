@@ -35,7 +35,7 @@ Runtime evidence statuses: `UNAVAILABLE`, `NOT_EXERCISED`, `ATTENTION`, `FAILED`
 | **2 — Builder UI** | `e778562` | `builder-readiness-section.tsx` score/breakdown/cap/blockers with step navigation + inline summary; context panel read-only fetch for saved strategies only; unsaved drafts show honest unavailable state; **5 UI tests**. |
 | **3 — Backend mirror** | `c15a94f` | `backend/src/modules/strategy-testing/builder-readiness.ts` parity scorer/extractor; `readiness-summary.ts` builder/Kavach/adjustment metrics; `strategy-testing.service.ts` per-strategy `builderReadiness` + `builderReadinessSummary`; Prometheus gauges + `KuberStrategyBuilderReadinessLow`/`KuberStrategyKavachReadinessLow` alerts; **7 tests** (12 vectors, extraction, overview, metrics, Prometheus/NaN). |
 | **4 — Readiness/Dashboard/Details UI** | `fbb855a` | `components/readiness/builder-readiness-ui.tsx` bank summary + adjustment-trade evidence detail; readiness page per-row Builder breakdown + **Check trades** on-demand read-only evidence expansion + bank summary; dashboard compact summary + bank preview Builder score/tooltip; strategy details Builder readiness card reusing existing Kavach status/executions; `strategy-readiness` rows carry `builderReadiness`; **5 new UI tests** + row propagation test. |
-| **5 — Docs/help/evidence/verification** | _this closeout commit_ | Help articles updated (`kuber-alpha-readiness`, `builder-overview`, `strategy-details`) + help coverage guard; spec status updated; this report + evidence JSON; full suite, tsc, preflight and clean-checkout verification. |
+| **5 — Docs/help/evidence/verification** | `3d62bdc`, `07d2ad3` (+ evidence follow-up) | Help articles updated (`kuber-alpha-readiness`, `builder-overview`, `strategy-details`) + help coverage guard; spec status updated; this report + evidence JSON; clean-checkout fixture self-containment (`DESIGN_SYSTEM_TOKENS` tracked, Kavach audit fixture self-contained, local-docs strategy suites skip with explicit warnings); full suite, tsc, preflight and clean-checkout verification. |
 
 ---
 
@@ -82,14 +82,20 @@ _Recorded after committing this closeout (see §6 / evidence JSON)._
 
 ---
 
-## 6. Clean-checkout verification (to be updated after commit)
+## 6. Clean-checkout verification
+
+Fresh git worktree at closeout HEAD `07d2ad3` (linked/copied `node_modules` only; no source edits; backend checks also verified at `3d62bdc`, unchanged by the frontend-test/doc-only follow-up commit):
 
 | Check | Result |
 |---|---|
-| Clean worktree commit | _pending_ |
-| Backend `tsc --noEmit` / full suite / build | _pending_ |
-| Frontend `tsc --noEmit` / full suite / `next build` | _pending_ |
-| Clean preflight | _pending_ |
+| Backend `tsc --noEmit --incremental false` | **exit 0** |
+| Backend full suite (`node node_modules/vitest/vitest.mjs run --maxWorkers=2`) | **71 passed / 16 skipped files (87); 776 passed / 83 skipped tests (859)** — exit 0 (skips: integration DB suites + local-fixture suites absent in clean checkout) |
+| Backend build (`node node_modules/typescript/bin/tsc`) | **exit 0** |
+| Clean preflight (no ignored local env/secrets) | **exit 1**, `readyForPaperE2E:false`, **8 blockers / 0 warnings** (fail-closed) |
+| Frontend `tsc --noEmit` | **exit 0** |
+| Frontend full suite (`node node_modules/vitest/vitest.mjs run --maxWorkers=2 --testTimeout=120000`) | **58 passed / 2 skipped files (60); 538 passed / 12 skipped tests (550)** — exit 0 |
+| Frontend `npx next build` | **exit 0** (production build compiled; routes generated) |
+| Clean-checkout fixture handling | `docs/DESIGN_SYSTEM_TOKENS.md` tracked; `kavach-status-audit` test self-contained; `master-strategies`/`all-strategies-audit` skip with explicit `[fixture]` warnings when untracked local docs strategy files are absent (main tree runs them unchanged). |
 
 ---
 
