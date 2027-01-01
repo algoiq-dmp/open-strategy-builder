@@ -20,6 +20,7 @@ import {
 import { formatCompactDateTime } from "@/lib/utils";
 import { useBackendHealth } from "@/hooks/use-backend-health";
 import { RouteAOperationalDashboard } from "@/components/route-a/route-a-operational-dashboard";
+import { BuilderReadinessBankSummary } from "@/components/readiness/builder-readiness-ui";
 import {
   Activity,
   ArrowRight,
@@ -169,6 +170,7 @@ export default function DashboardPage() {
   );
 
   const readinessSummary = useMemo(() => summarizeReadiness(rows), [rows]);
+  const builderOverviewSummary = testingQuery.data?.builderReadinessSummary ?? null;
 
   const bankRows = useMemo(() => {
     const timestamp = (value: string | undefined) =>
@@ -450,6 +452,16 @@ export default function DashboardPage() {
                               <span>{row.strategy.market}</span>
                             </>
                           ) : null}
+                          {row.builderReadiness ? (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span
+                                title={`Builder ${row.builderReadiness.score}/100 (${row.builderReadiness.scoreLabel}) · Kavach ${row.builderReadiness.scoreBreakdown.kavach}/25 · Adjustments ${row.builderReadiness.scoreBreakdown.adjustments}/20 · Trade evidence ${row.builderReadiness.scoreBreakdown.runtime}/15`}
+                              >
+                                Builder {row.builderReadiness.score}/100
+                              </span>
+                            </>
+                          ) : null}
                         </div>
                       </div>
                       {overallScoreReady ? (
@@ -564,6 +576,14 @@ export default function DashboardPage() {
                     </p>
                   ) : null}
                 </div>
+
+                {builderOverviewSummary ? (
+                  <BuilderReadinessBankSummary
+                    summary={builderOverviewSummary}
+                    compact
+                    testId="dashboard-builder-readiness-summary"
+                  />
+                ) : null}
 
                 <div className="mt-3 grid grid-cols-3 gap-2 text-center">
                   <div className="rounded-md border border-border/50 bg-muted/20 px-1 py-2">

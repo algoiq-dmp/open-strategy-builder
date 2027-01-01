@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import type { StrategyListItem } from "@/services/backend-service";
+import type { BuilderReadinessResult } from "@/lib/strategy-builder-readiness";
 import type { StrategyOverviewRow } from "@/api/strategy-testing";
 import type {
   StrategyImportLinkRow,
@@ -472,5 +473,32 @@ describe("strategy readiness derivation", () => {
     expect(syncUnavailable.scoreCapReason).toBe(
       "Kuber Alpha sync status unavailable",
     );
+  });
+
+  it("carries server Builder readiness through rows without changing handoff score semantics", () => {
+    const builderReadiness: BuilderReadinessResult = {
+      score: 80,
+      scoreBand: "almost_ready",
+      scoreLabel: "Almost ready",
+      rawScore: 85,
+      scoreBreakdown: { core: 20, risk: 20, kavach: 25, adjustments: 20, runtime: 0 },
+      capped: true,
+      capReasonCode: "CAP_RUNTIME_EVIDENCE_UNVERIFIED",
+      runtimeEvidenceStatus: "UNAVAILABLE",
+      blockerCodes: ["RUNTIME_EVIDENCE_UNAVAILABLE"],
+    };
+    const rows = buildStrategyReadinessRows(
+      [strategy()],
+      [testRow({ builderReadiness })],
+      [outboxRow({ status: "SENT" })],
+      [linkRow({ lastImportStatus: "IMPORTED", kuberAlphaStrategyId: "7" })],
+    );
+    expect(rows[0].builderReadiness).toEqual(builderReadiness);
+    // Handoff score remains based on tests/health/safety/sync/link only.
+    expect(rows[0].score).toBeGreaterThanOrEqual(80);
+    expect(rows[0].syncState).toBe("SYNCED");
+
+    const noBuilder = buildStrategyReadinessRows([strategy()], [testRow()], [], [])[0];
+    expect(noBuilder.builderReadiness).toBeNull();
   });
 });

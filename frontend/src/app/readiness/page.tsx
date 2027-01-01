@@ -7,6 +7,7 @@ import { AppShell } from "@/components/layout/app-shell";
 import { PageHeader } from "@/components/layout";
 import { Badge, Button, ErrorState, Input, Select, StatusBadge, useToast, type StatusTone } from "@/components/ui";
 import { StrategySyncService } from "@/api/strategy-sync";
+import { getKavachAdjustmentStatus } from "@/api/strategies";
 import {
   strategiesQueryOptions,
   testingOverviewQueryOptions,
@@ -19,6 +20,15 @@ import {
   type ReadinessSyncState,
   type StrategyReadinessRow,
 } from "@/lib/strategy-readiness";
+import {
+  builderBlockerAction,
+  builderCapReasonLabel,
+  classifyKavachAdjustmentEvidence,
+} from "@/lib/strategy-builder-readiness";
+import {
+  AdjustmentTradeEvidenceDetail,
+  BuilderReadinessBankSummary,
+} from "@/components/readiness/builder-readiness-ui";
 import { useAuth } from "@/lib/auth-context";
 import {
   formatWhen,
@@ -89,6 +99,18 @@ function scoreBreakdownTitle(row: StrategyReadinessRow): string {
   if (row.scoreCapped && row.scoreCapReason) {
     parts.push(`Capped: ${row.scoreCapReason}`);
   }
+  const builder = row.builderReadiness;
+  if (builder) {
+    parts.push(
+      `Builder ${builder.score}/100 (${builder.scoreLabel})`,
+      `Kavach ${builder.scoreBreakdown.kavach}/25`,
+      `Adjustments ${builder.scoreBreakdown.adjustments}/20`,
+      `Trade evidence ${builder.scoreBreakdown.runtime}/15`,
+    );
+    if (builder.capped && builder.capReasonCode) {
+      parts.push(`Builder cap: ${builderCapReasonLabel(builder.capReasonCode)}`);
+    }
+  }
   return parts.join(" · ");
 }
 
@@ -141,10 +163,18 @@ export default function KuberAlphaReadinessPage() {
 
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<ReadinessFilter>("all");
+  const [evidenceStrategyId, setEvidenceStrategyId] = useState<string | null>(null);
 
   const strategiesQuery = useQuery(strategiesQueryOptions);
   const testingQuery = useQuery(testingOverviewQueryOptions);
   const syncQuery = useQuery(syncStatusQueryOptions);
+  const evidenceQuery = useQuery({
+    queryKey: ["readiness-kavach-evidence", evidenceStrategyId],
+    queryFn: () => getKavachAdjustmentStatus(evidenceStrategyId as string),
+    enabled: Boolean(evidenceStrategyId),
+    staleTime: 60000,
+    retry: 0,
+  });
 
   const refreshSync = () => {
     void queryClient.invalidateQueries({ queryKey: ["strategy-sync-status"] });
@@ -216,6 +246,7 @@ export default function KuberAlphaReadinessPage() {
   );
 
   const summary = useMemo(() => summarizeReadiness(rows), [rows]);
+  const builderOverviewSummary = testingQuery.data?.builderReadinessSummary ?? null;
 
   const filteredRows = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -253,6 +284,18 @@ export default function KuberAlphaReadinessPage() {
     strategiesQuery.isSuccess && testingQuery.isSuccess && syncQuery.isSuccess;
   const scoresLoading =
     strategiesQuery.isLoading || testingQuery.isLoading || syncQuery.isLoading;
+
+  const evidenceRow = evidenceStrategyId
+    ? rows.find((row) => row.strategy.id === evidenceStrategyId)
+    : undefined;
+  const evidenceClassification = useMemo(
+    () =>
+      classifyKavachAdjustmentEvidence(evidenceQuery.data ?? null, {
+        strategyVersion:
+          evidenceRow?.test?.version ?? evidenceRow?.strategy.version ?? "",
+      }),
+    [evidenceQuery.data, evidenceRow],
+  );
 
   const refreshAll = () => {
     void strategiesQuery.refetch();
@@ -461,6 +504,14 @@ export default function KuberAlphaReadinessPage() {
               </div>
             </div>
 
+            {testingQuery.isSuccess ? (
+              builderOverviewSummary ? (
+                <BuilderReadinessBankSummary summary={builderOverviewSummary} />
+              ) : (
+                <p className="text-xs text-muted-foreground">Builder readiness summary unavailable.</p>
+              )
+            ) : null}
+
             {testingQuery.isError || syncQuery.isError ? (
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-accent/30 bg-accent/5 p-3 text-xs">
                 {testingQuery.isError ? (
@@ -570,9 +621,15 @@ export default function KuberAlphaReadinessPage() {
                         const showAction = canWrite && canQueueSync(row);
                         const actionLabel = syncActionLabel(row);
                         const outboxAttempts = row.latestOutbox?.attempts ?? 0;
+                        const builder = row.builderReadiness;
+                        const builderTopBlocker =
+                          builder && builder.blockerCodes.length > 0
+                            ? builderBlockerAction(builder.blockerCodes[0])
+                            : null;
+                        const showingEvidence = evidenceStrategyId === row.strategy.id;
                         return (
+                          <React.Fragment key={row.strategy.id}>
                           <tr
-                            key={row.strategy.id}
                             className="border-b border-border/20 align-top last:border-0 hover:bg-muted/20"
                           >
                             <td className="sticky left-0 z-[1] bg-card px-3 py-2.5 shadow-[inset_-1px_0_0_hsl(var(--border))]">
@@ -629,6 +686,58 @@ export default function KuberAlphaReadinessPage() {
                                     Capped: {row.scoreCapReason}
                                   </p>
                                 ) : null}
+
+                                {builder ? (
+                                  <div
+                                    data-testid={`readiness-builder-${row.strategy.id}`}
+                                    className="mt-2 border-t border-border/40 pt-1.5"
+                                  >
+                                    <p className="text-meta font-medium text-foreground">
+                                      Builder{" "}
+                                      <span
+                                        className={`font-mono tabular-nums ${SCORE_TONE[builder.scoreBand]}`}
+                                      >
+                                        {builder.score}
+                                      </span>
+                                      <span className="font-normal text-muted-foreground">
+                                        /100 · {builder.scoreLabel}
+                                      </span>
+                                    </p>
+                                    <p className="text-meta text-muted-foreground">
+                                      Kavach {builder.scoreBreakdown.kavach}/25 · Adj{" "}
+                                      {builder.scoreBreakdown.adjustments}/20 · Trades{" "}
+                                      {builder.scoreBreakdown.runtime}/15
+                                    </p>
+                                    {builder.capped && builder.capReasonCode ? (
+                                      <p className="text-meta leading-4 text-market-bearish">
+                                        Builder capped: {builderCapReasonLabel(builder.capReasonCode)}
+                                      </p>
+                                    ) : null}
+                                    {builderTopBlocker ? (
+                                      <p className="break-words text-meta leading-4 text-muted-foreground">
+                                        {builderTopBlocker.message}
+                                      </p>
+                                    ) : null}
+                                    <Button
+                                      type="button"
+                                      size="sm"
+                                      variant="outline"
+                                      className="mt-1.5 h-7 px-2 text-meta"
+                                      onClick={() =>
+                                        setEvidenceStrategyId((current) =>
+                                          current === row.strategy.id ? null : row.strategy.id,
+                                        )
+                                      }
+                                      aria-label={`${showingEvidence ? "Hide" : "Check"} read-only adjustment-trade evidence for ${row.strategy.name}`}
+                                    >
+                                      {showingEvidence ? "Hide trades" : "Check trades"}
+                                    </Button>
+                                  </div>
+                                ) : (
+                                  <p className="mt-1.5 text-meta text-muted-foreground">
+                                    Builder readiness unavailable
+                                  </p>
+                                )}
                               </div>
                             </td>
 
@@ -781,6 +890,31 @@ export default function KuberAlphaReadinessPage() {
                               ) : null}
                             </td>
                           </tr>
+                          {showingEvidence ? (
+                            <tr
+                              data-testid={`readiness-trade-evidence-row-${row.strategy.id}`}
+                              className="border-b border-border/20 bg-muted/10 last:border-0"
+                            >
+                              <td colSpan={5} className="px-3 py-3">
+                                <AdjustmentTradeEvidenceDetail
+                                  classification={evidenceClassification}
+                                  loading={
+                                    evidenceQuery.isFetching &&
+                                    !evidenceQuery.data &&
+                                    !evidenceQuery.isError
+                                  }
+                                  error={
+                                    evidenceQuery.isError
+                                      ? describeError(evidenceQuery.error)
+                                      : null
+                                  }
+                                  onRefresh={() => void evidenceQuery.refetch()}
+                                  strategyName={row.strategy.name}
+                                />
+                              </td>
+                            </tr>
+                          ) : null}
+                          </React.Fragment>
                         );
                       })}
                     </tbody>

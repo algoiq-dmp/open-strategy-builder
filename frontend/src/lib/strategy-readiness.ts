@@ -1,6 +1,7 @@
 import type { StrategyListItem } from "@/services/backend-service";
 import type { ReleaseStatus, StrategyOverviewRow } from "@/api/strategy-testing";
 import type { StrategyImportLinkRow, StrategySyncOutboxRow } from "@/api/strategy-sync";
+import type { BuilderReadinessResult } from "@/lib/strategy-builder-readiness";
 
 /**
  * Pure readiness derivation shared by the Dashboard and Kuber Alpha Readiness.
@@ -64,6 +65,8 @@ export interface StrategyReadinessRow extends ReadinessScoreResult {
   test?: StrategyOverviewRow;
   latestOutbox?: StrategySyncOutboxRow;
   link?: StrategyImportLinkRow;
+  /** Server-side config-only Builder/Kavach/adjustment readiness from overview. */
+  builderReadiness?: BuilderReadinessResult | null;
   syncState: ReadinessSyncState;
   syncLabel: string;
   testState: ReadinessTestState;
@@ -494,6 +497,7 @@ export function buildStrategyReadinessRows(
       test,
       latestOutbox,
       link,
+      builderReadiness: test?.builderReadiness ?? null,
       syncState,
       syncLabel: SYNC_LABELS[syncState],
       testState,

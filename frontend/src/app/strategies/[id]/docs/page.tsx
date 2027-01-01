@@ -16,6 +16,8 @@ import Link from "next/link";
 import { ArrowLeft, FileText, Pencil, RefreshCw, Send, ShieldCheck } from "lucide-react";
 import { HelpTrigger } from "@/components/help";
 import { RiskGovernanceSummaryCard } from "@/components/strategies/risk-governance-summary";
+import { BuilderReadinessSection } from "@/components/builder/builder-readiness-section";
+import { evaluateBuilderReadiness } from "@/lib/strategy-builder-readiness";
 import { formatCompactDateTime } from "@/lib/utils";
 import {
   describeKavachFlow,
@@ -507,6 +509,11 @@ export default function StrategyDocsPage() {
   const entryGroups = strategy.entryRules?.groups || [];
   const totalRules = entryGroups.reduce((sum, group) => sum + countRuleNodes(group), 0);
   const journalFlags = Object.entries(strategy.journal || {}).filter(([, value]) => typeof value === "boolean") as [string, boolean][];
+  const builderEvaluation = evaluateBuilderReadiness(strategy, {
+    runtimeStatus: kavachStatus ?? null,
+    strategyVersion: strategy.info?.version ? String(strategy.info.version) : undefined,
+    planConfigHash: strategy.adjustmentPlan?.configHash ?? null,
+  });
 
   return (
     <AppShell>
@@ -587,6 +594,15 @@ export default function StrategyDocsPage() {
             )}
           </div>
         </SummaryCard>
+
+        <div data-testid="strategy-details-builder-readiness">
+          <BuilderReadinessSection
+            readiness={builderEvaluation.result}
+            runtimeEvidence={builderEvaluation.runtimeEvidence}
+            runtimePending={kavachLoading && !kavachStatus}
+            savedStrategyId={id}
+          />
+        </div>
 
         <SummaryCard title={`Legs (${enabledLegs.length})`} subtitle="Option legs that make up this strategy">
           {enabledLegs.length === 0 ? (
