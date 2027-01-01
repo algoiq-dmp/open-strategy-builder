@@ -1,5 +1,6 @@
 import { apiGet, apiPatch, apiPost, apiPut, resolveApiBase } from "./client";
 import { parseContentDispositionFilename } from "@/lib/download-filename";
+import type { BuilderReadinessBand, BuilderReadinessResult } from "@/lib/strategy-builder-readiness";
 
 export type ReleaseStatus = "BLOCKED" | "TESTING" | "PAPER_APPROVED" | "LIVE_APPROVED";
 
@@ -200,6 +201,8 @@ export interface StrategyOverviewRow {
   modules: ModuleSummaryRow[];
   safetyResult?: Record<string, unknown> | null;
   safetyCalibration?: SafetyCalibrationSummary | null;
+  /** Phase 3 server-side config-only Builder readiness (runtime trade evidence unavailable server-side). */
+  builderReadiness?: BuilderReadinessResult | null;
   loopPreventionPassed: boolean;
   dailyCheck?: { id: string; checkDate: string; status: string; passedCount: number; totalCount: number; activationAllowed: boolean; criticalFailedCount: number } | null;
   openBugs: number;
@@ -211,8 +214,20 @@ export interface StrategyOverviewRow {
   approval?: ApprovalRow | null;
 }
 
+export interface BuilderReadinessOverviewSummary {
+  average: number;
+  min: number;
+  max: number;
+  byBand: Record<BuilderReadinessBand, number>;
+  kavachAverage: number;
+  adjustmentAverage: number;
+  runtimeEvidenceUnavailable: number;
+  runtimeEvidenceNote: string;
+}
+
 export interface TestingOverview {
   generatedAt: string;
+  builderReadinessSummary?: BuilderReadinessOverviewSummary | null;
   totals: {
     strategies: number;
     tested: number;

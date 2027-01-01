@@ -43,6 +43,7 @@ import {
   validateSafetyConfig,
 } from './safety-config';
 import { StrategySafetyEngine } from './safety-engine';
+import { evaluateBuilderReadiness } from './builder-readiness';
 import {
   evaluateDailyChecklist,
   isDailyCheckBlockingApproval,
@@ -74,6 +75,16 @@ type StrategyTestingOverview = {
   recentReports: any[];
   approvals: any[];
   masterControl: Record<string, any>;
+  builderReadinessSummary?: {
+    average: number;
+    min: number;
+    max: number;
+    byBand: Record<string, number>;
+    kavachAverage: number;
+    adjustmentAverage: number;
+    runtimeEvidenceUnavailable: number;
+    runtimeEvidenceNote: string;
+  };
 };
 function reportRoot(): string {
   return process.env.STRATEGY_TEST_REPORTS_DIR || path.join(process.cwd(), 'storage', 'strategy-testing');
@@ -1099,6 +1110,9 @@ export class StrategyTestingService implements OnModuleInit, OnModuleDestroy {
         openCriticalBugs,
         emergencyStopped: Boolean(safety.emergencyStopped),
       });
+      // Phase 3: config-only Builder/Kavach/adjustment readiness mirror; runtime
+      // adjustment-trade evidence is fetched read-only on demand by the UI.
+      const builderReadiness = evaluateBuilderReadiness(s as any).result;
       return {
         strategyId: s.id,
         name: s.name,
@@ -1126,6 +1140,7 @@ export class StrategyTestingService implements OnModuleInit, OnModuleDestroy {
         modules: moduleSummary,
         safetyResult: run?.safetyResult ?? null,
         safetyCalibration,
+        builderReadiness,
         loopPreventionPassed: Boolean((run?.safetyResult as any)?.loopPreventionPassed),
         dailyCheck: daily
           ? { id: daily.id, checkDate: daily.checkDate, status: daily.status, passedCount: daily.passedCount, totalCount: daily.totalCount, activationAllowed: daily.activationAllowed, criticalFailedCount: daily.criticalFailedCount }
@@ -1161,6 +1176,37 @@ export class StrategyTestingService implements OnModuleInit, OnModuleDestroy {
         };
       });
 
+    const builderValues = rows.map((r) => Number(r.builderReadiness?.score ?? 0));
+    const builderBands: Record<string, number> = {
+      ready: 0,
+      almost_ready: 0,
+      in_progress: 0,
+      needs_work: 0,
+      not_started: 0,
+    };
+    for (const row of rows) {
+      const band = String(row.builderReadiness?.scoreBand ?? 'not_started');
+      builderBands[band] = (builderBands[band] ?? 0) + 1;
+    }
+    const roundOneDecimal = (value: number) => Math.round(value * 10) / 10;
+    const builderReadinessSummary = {
+      average: builderValues.length
+        ? roundOneDecimal(builderValues.reduce((a, b) => a + b, 0) / builderValues.length)
+        : 0,
+      min: builderValues.length ? Math.min(...builderValues) : 0,
+      max: builderValues.length ? Math.max(...builderValues) : 0,
+      byBand: builderBands,
+      kavachAverage: rows.length
+        ? roundOneDecimal(rows.reduce((sum, r) => sum + Number(r.builderReadiness?.scoreBreakdown?.kavach ?? 0), 0) / rows.length)
+        : 0,
+      adjustmentAverage: rows.length
+        ? roundOneDecimal(rows.reduce((sum, r) => sum + Number(r.builderReadiness?.scoreBreakdown?.adjustments ?? 0), 0) / rows.length)
+        : 0,
+      runtimeEvidenceUnavailable: rows.filter((r) =>
+        ['UNAVAILABLE', 'NOT_EXERCISED'].includes(String(r.builderReadiness?.runtimeEvidenceStatus ?? '')),
+      ).length,
+      runtimeEvidenceNote: 'READ_ONLY_KUBER_EVIDENCE_FETCHED_ON_DEMAND_NOT_SERVER_METRICS',
+    };
     const result: StrategyTestingOverview = {
       generatedAt: new Date().toISOString(),
       totals: {
@@ -1183,6 +1229,7 @@ export class StrategyTestingService implements OnModuleInit, OnModuleDestroy {
       bugs: openBugs,
       recentReports: recentReports.map((r) => ({ ...this.serializeReport(r), strategyName: strategies.find((s) => s.id === r.strategyId)?.name ?? null })),
       approvals: approvals.slice(0, 100).map((a) => ({ ...a, strategyName: strategies.find((s) => s.id === a.strategyId)?.name ?? null })),
+      builderReadinessSummary,
       masterControl: {
         failedStrategies: failedStrategies.map((f) => ({ strategyId: f.strategyId, name: f.name, releaseStatus: f.releaseStatus, healthScore: f.healthScore, failed: f.counts.failed, criticalFailures: f.counts.criticalFailures })),
         loopAnomalies: loopDetection.filter((l) => l.abnormalSignals.length > 0),

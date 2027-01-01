@@ -48,6 +48,13 @@ opsConfigSuite('operational config assets (audit 82-90)', () => {
       'kuber_strategy_readiness_capped_strategies',
       'kuber_strategy_readiness_synced_strategies',
       'kuber_strategy_readiness_approved_strategies',
+      'kuber_strategy_builder_readiness_average',
+      'kuber_strategy_builder_readiness_min',
+      'kuber_strategy_builder_readiness_max',
+      'kuber_strategy_builder_readiness_capped_strategies',
+      'kuber_strategy_kavach_readiness_average',
+      'kuber_strategy_adjustment_readiness_average',
+      'kuber_strategy_adjustment_evidence_unavailable_total',
     ]) {
       expect(controller).toContain(metric);
     }
@@ -57,6 +64,8 @@ opsConfigSuite('operational config assets (audit 82-90)', () => {
     expect(alerts).toContain('KuberStrategyTestingOpenCriticalBugs');
     expect(alerts).toContain('KuberStrategyReadinessLow');
     expect(alerts).toContain('KuberStrategyReadinessCapped');
+    expect(alerts).toContain('KuberStrategyBuilderReadinessLow');
+    expect(alerts).toContain('KuberStrategyKavachReadinessLow');
   });
 
   it('dev compose override keeps database credentials aligned with backend DATABASE_URL', () => {

@@ -79,6 +79,26 @@ groups:
           summary: "{{ $value }} strategy readiness score(s) capped by blocking gates"
           description: "Readiness scores are capped (for example BLOCKED release cap 40). Review the Kuber Alpha Readiness page and governance blockers."
 
+      - alert: KuberStrategyBuilderReadinessLow
+        expr: kuber_strategy_builder_readiness_average < 65
+        for: 15m
+        labels:
+          severity: warning
+          service: strategy-factory
+        annotations:
+          summary: "Strategy Builder readiness average below 65 (config + Kavach + adjustments)"
+          description: "Average Strategy Builder readiness is {{ $value }}/100 (config + Kavach + adjustment-plan components; runtime adjustment-trade evidence is not fetched server-side). Review Kavach parameters, adjustment plan and riskPolicy consistency."
+
+      - alert: KuberStrategyKavachReadinessLow
+        expr: kuber_strategy_kavach_readiness_average < 15
+        for: 15m
+        labels:
+          severity: warning
+          service: strategy-factory
+        annotations:
+          summary: "Average Kavach parameters readiness component below 15/25"
+          description: "Average Kavach parameters component is {{ $value }}/25. Review invalid/missing Kavach plans, monitoring config, enabled stage triggers and riskPolicy consistency."
+
   - name: kuberalpha-runtime-wave3
     interval: 15s
     rules:
