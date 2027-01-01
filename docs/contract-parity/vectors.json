@@ -1,0 +1,571 @@
+{
+  "schemaVersion": "1.0",
+  "generatedAtUtc": "2026-12-21T10:00:00.000Z",
+  "nowUtc": "2026-12-21T10:00:00.000Z",
+  "masterPolicy": {
+    "policyId": "MASTER",
+    "policyType": "MASTER",
+    "version": 1,
+    "active": true,
+    "totalFundCapital": 10000000,
+    "maxPortfolioLossAmount": 200000,
+    "maxPortfolioLossPercent": 2,
+    "globalDailyLossLimitAmount": 200000,
+    "globalDailyLossLimitPercent": 2,
+    "maxPortfolioExposureAmount": 5000000,
+    "maxExposurePercentOfFund": 50,
+    "maxMarginUtilizationPercent": 80,
+    "maxRiskPercentPerStrategy": 2,
+    "maxStrategyLossAmountCap": 200000,
+    "updatedBy": "system",
+    "updatedAt": "2026-12-21T10:00:00.000Z",
+    "reason": "Platform bootstrap default — configure actual fund capital and limits before live use."
+  },
+  "userPolicy": {
+    "policyId": "USER-user-1-CLIENT1",
+    "policyType": "USER",
+    "ownerUserId": "user-1",
+    "clientId": "CLIENT1",
+    "displayName": "Default client policy (1% standard / 2% with approved exception)",
+    "version": 1,
+    "active": true,
+    "maxRiskPercentPerStrategy": 1,
+    "maxStrategyLossAmount": 100000,
+    "maxAggregateRiskAmount": 400000,
+    "maxCapitalAllocated": 4000000,
+    "maxStrategies": 10,
+    "canRequestExceptions": true,
+    "maxExceptionRiskPercent": 2,
+    "maxExceptionLossAmount": 200000,
+    "updatedBy": "system",
+    "updatedAt": "2026-12-21T10:00:00.000Z",
+    "reason": "Platform bootstrap default user policy"
+  },
+  "canonical": [
+    {
+      "name": "simple_options_definition",
+      "definition": {
+        "strategyId": "parity-strategy-1",
+        "strategyName": "NIFTY Parity Strategy – ₹ Test",
+        "family": "CUSTOM",
+        "legs": [
+          {
+            "legNumber": 1,
+            "action": "SELL",
+            "side": "CE",
+            "strikeMethod": "ATM",
+            "quantity": 1
+          },
+          {
+            "legNumber": 2,
+            "action": "BUY",
+            "side": "PE",
+            "strikeMethod": "OTM",
+            "quantity": 1
+          }
+        ],
+        "riskGovernance": {
+          "schemaVersion": "1.0",
+          "approvalStatus": "APPROVED"
+        }
+      },
+      "expectedSnapshotHash": "sha256:a3afb7d6c068a805705e031f120ae04c7b5f94d8adc42ca652a4f58bcb29bc8a"
+    },
+    {
+      "name": "unicode_and_nested_definition",
+      "definition": {
+        "zeta": [
+          3,
+          2,
+          1
+        ],
+        "alpha": {
+          "nested": {
+            "b": true,
+            "a": null
+          },
+          "text": "Greek Δ · Hindi नमस्ते · emoji ✅"
+        },
+        "strategyVersion": "1.2.3",
+        "numbers": {
+          "percent": 1.25,
+          "amount": 100000,
+          "zero": 0
+        }
+      },
+      "expectedSnapshotHash": "sha256:081e2b07416bed3d73339c1100cd549337d9d82257ae912dbd85f57a46713713"
+    }
+  ],
+  "riskGovernance": [
+    {
+      "name": "baseline_go",
+      "contract": {
+        "schemaVersion": "1.0",
+        "riskConfigId": "RG-PARITY-0001",
+        "riskConfigVersion": 1,
+        "ownerUserId": "user-1",
+        "clientId": "CLIENT1",
+        "standardRiskPercent": 1,
+        "capitalBasis": 1000000,
+        "standardRiskAmount": 10000,
+        "maximumLoss": 10000,
+        "maximumCapital": 1000000,
+        "maximumStrategies": 5,
+        "aggregateRisk": {
+          "maxAggregateRiskAmount": 200000,
+          "maxAggregateRiskPercent": 2,
+          "policyReference": "MASTER:1"
+        },
+        "exceptionCeiling": {
+          "standardRiskPercent": 1,
+          "requestedExceptionRiskPercent": 0,
+          "maxApprovedExceptionPercent": 0,
+          "maxExceptionLossAmount": 0,
+          "justification": "",
+          "requestedBy": "",
+          "authorizedApprover": "",
+          "authorizedApproverRole": "",
+          "approvedAt": null,
+          "effectiveDate": null,
+          "expiryDate": null,
+          "status": "NONE"
+        },
+        "policyReference": {
+          "policyId": "MASTER",
+          "policyVersion": 1,
+          "masterPolicyVersion": 1,
+          "policyHash": null
+        },
+        "approvalStatus": "APPROVED",
+        "approvedBy": "approver-1",
+        "approvedAt": "2026-12-21T09:00:00.000Z",
+        "effectiveDate": "2026-12-21T09:00:00.000Z",
+        "lastUpdatedAt": "2026-12-21T09:00:00.000Z"
+      },
+      "context": {
+        "existingActiveRiskAmount": 0
+      },
+      "expected": {
+        "decision": "GO",
+        "fieldChecksPassed": true,
+        "approvalSatisfied": true,
+        "passedFieldCount": 7,
+        "failedFieldCodes": []
+      }
+    },
+    {
+      "name": "standard_risk_exceeds_user_policy_without_exception",
+      "contract": {
+        "schemaVersion": "1.0",
+        "riskConfigId": "RG-PARITY-0001",
+        "riskConfigVersion": 1,
+        "ownerUserId": "user-1",
+        "clientId": "CLIENT1",
+        "standardRiskPercent": 2,
+        "capitalBasis": 1000000,
+        "standardRiskAmount": 20000,
+        "maximumLoss": 20000,
+        "maximumCapital": 1000000,
+        "maximumStrategies": 5,
+        "aggregateRisk": {
+          "maxAggregateRiskAmount": 200000,
+          "maxAggregateRiskPercent": 2,
+          "policyReference": "MASTER:1"
+        },
+        "exceptionCeiling": {
+          "standardRiskPercent": 1,
+          "requestedExceptionRiskPercent": 0,
+          "maxApprovedExceptionPercent": 0,
+          "maxExceptionLossAmount": 0,
+          "justification": "",
+          "requestedBy": "",
+          "authorizedApprover": "",
+          "authorizedApproverRole": "",
+          "approvedAt": null,
+          "effectiveDate": null,
+          "expiryDate": null,
+          "status": "NONE"
+        },
+        "policyReference": {
+          "policyId": "MASTER",
+          "policyVersion": 1,
+          "masterPolicyVersion": 1,
+          "policyHash": null
+        },
+        "approvalStatus": "APPROVED",
+        "approvedBy": "approver-1",
+        "approvedAt": "2026-12-21T09:00:00.000Z",
+        "effectiveDate": "2026-12-21T09:00:00.000Z",
+        "lastUpdatedAt": "2026-12-21T09:00:00.000Z"
+      },
+      "context": {
+        "existingActiveRiskAmount": 0
+      },
+      "expected": {
+        "decision": "NO_GO",
+        "fieldChecksPassed": false,
+        "approvalSatisfied": true,
+        "passedFieldCount": 5,
+        "failedFieldCodes": [
+          "EXCEPTION_CEILING_REQUIRED",
+          "STANDARD_RISK_EXCEEDS_USER_POLICY"
+        ]
+      }
+    },
+    {
+      "name": "approved_exception_within_ceiling_go",
+      "contract": {
+        "schemaVersion": "1.0",
+        "riskConfigId": "RG-PARITY-0001",
+        "riskConfigVersion": 1,
+        "ownerUserId": "user-1",
+        "clientId": "CLIENT1",
+        "standardRiskPercent": 2,
+        "capitalBasis": 1000000,
+        "standardRiskAmount": 20000,
+        "maximumLoss": 20000,
+        "maximumCapital": 1000000,
+        "maximumStrategies": 5,
+        "aggregateRisk": {
+          "maxAggregateRiskAmount": 200000,
+          "maxAggregateRiskPercent": 2,
+          "policyReference": "MASTER:1"
+        },
+        "exceptionCeiling": {
+          "standardRiskPercent": 2,
+          "requestedExceptionRiskPercent": 2,
+          "maxApprovedExceptionPercent": 2,
+          "maxExceptionLossAmount": 20000,
+          "justification": "Parity vector approved exception ceiling",
+          "requestedBy": "trader-1",
+          "authorizedApprover": "approver-1",
+          "authorizedApproverRole": "risk_approver",
+          "approvedAt": "2026-12-21T09:00:00.000Z",
+          "effectiveDate": "2026-12-21T08:00:00.000Z",
+          "expiryDate": "2026-12-22T10:00:00.000Z",
+          "status": "APPROVED"
+        },
+        "policyReference": {
+          "policyId": "MASTER",
+          "policyVersion": 1,
+          "masterPolicyVersion": 1,
+          "policyHash": null
+        },
+        "approvalStatus": "APPROVED",
+        "approvedBy": "approver-1",
+        "approvedAt": "2026-12-21T09:00:00.000Z",
+        "effectiveDate": "2026-12-21T09:00:00.000Z",
+        "lastUpdatedAt": "2026-12-21T09:00:00.000Z"
+      },
+      "context": {
+        "existingActiveRiskAmount": 0
+      },
+      "kaExceptions": [
+        {
+          "exceptionId": "KA-EXC-PARITY-1",
+          "status": "APPROVED",
+          "requestedRiskPercent": 2,
+          "requestedMaxLoss": 20000,
+          "effectiveFromUtc": "2026-12-21T08:00:00.000Z",
+          "expiryDateUtc": "2026-12-22T10:00:00.000Z"
+        }
+      ],
+      "expected": {
+        "decision": "GO",
+        "fieldChecksPassed": true,
+        "approvalSatisfied": true,
+        "passedFieldCount": 7,
+        "failedFieldCodes": []
+      }
+    },
+    {
+      "name": "expired_exception_no_go",
+      "contract": {
+        "schemaVersion": "1.0",
+        "riskConfigId": "RG-PARITY-0001",
+        "riskConfigVersion": 1,
+        "ownerUserId": "user-1",
+        "clientId": "CLIENT1",
+        "standardRiskPercent": 2,
+        "capitalBasis": 1000000,
+        "standardRiskAmount": 20000,
+        "maximumLoss": 20000,
+        "maximumCapital": 1000000,
+        "maximumStrategies": 5,
+        "aggregateRisk": {
+          "maxAggregateRiskAmount": 200000,
+          "maxAggregateRiskPercent": 2,
+          "policyReference": "MASTER:1"
+        },
+        "exceptionCeiling": {
+          "standardRiskPercent": 2,
+          "requestedExceptionRiskPercent": 2,
+          "maxApprovedExceptionPercent": 2,
+          "maxExceptionLossAmount": 20000,
+          "justification": "Parity vector approved exception ceiling",
+          "requestedBy": "trader-1",
+          "authorizedApprover": "approver-1",
+          "authorizedApproverRole": "risk_approver",
+          "approvedAt": "2026-12-21T09:00:00.000Z",
+          "effectiveDate": "2026-12-21T08:00:00.000Z",
+          "expiryDate": "2026-12-21T09:00:00.000Z",
+          "status": "APPROVED"
+        },
+        "policyReference": {
+          "policyId": "MASTER",
+          "policyVersion": 1,
+          "masterPolicyVersion": 1,
+          "policyHash": null
+        },
+        "approvalStatus": "APPROVED",
+        "approvedBy": "approver-1",
+        "approvedAt": "2026-12-21T09:00:00.000Z",
+        "effectiveDate": "2026-12-21T09:00:00.000Z",
+        "lastUpdatedAt": "2026-12-21T09:00:00.000Z"
+      },
+      "context": {
+        "existingActiveRiskAmount": 0
+      },
+      "expected": {
+        "decision": "NO_GO",
+        "fieldChecksPassed": false,
+        "approvalSatisfied": true,
+        "passedFieldCount": 5,
+        "failedFieldCodes": [
+          "EXCEPTION_EXPIRED",
+          "STANDARD_RISK_EXCEEDS_USER_POLICY"
+        ]
+      }
+    },
+    {
+      "name": "capital_basis_exceeds_maximum_capital_no_go",
+      "contract": {
+        "schemaVersion": "1.0",
+        "riskConfigId": "RG-PARITY-0001",
+        "riskConfigVersion": 1,
+        "ownerUserId": "user-1",
+        "clientId": "CLIENT1",
+        "standardRiskPercent": 1,
+        "capitalBasis": 1000000,
+        "standardRiskAmount": 10000,
+        "maximumLoss": 10000,
+        "maximumCapital": 500000,
+        "maximumStrategies": 5,
+        "aggregateRisk": {
+          "maxAggregateRiskAmount": 200000,
+          "maxAggregateRiskPercent": 2,
+          "policyReference": "MASTER:1"
+        },
+        "exceptionCeiling": {
+          "standardRiskPercent": 1,
+          "requestedExceptionRiskPercent": 0,
+          "maxApprovedExceptionPercent": 0,
+          "maxExceptionLossAmount": 0,
+          "justification": "",
+          "requestedBy": "",
+          "authorizedApprover": "",
+          "authorizedApproverRole": "",
+          "approvedAt": null,
+          "effectiveDate": null,
+          "expiryDate": null,
+          "status": "NONE"
+        },
+        "policyReference": {
+          "policyId": "MASTER",
+          "policyVersion": 1,
+          "masterPolicyVersion": 1,
+          "policyHash": null
+        },
+        "approvalStatus": "APPROVED",
+        "approvedBy": "approver-1",
+        "approvedAt": "2026-12-21T09:00:00.000Z",
+        "effectiveDate": "2026-12-21T09:00:00.000Z",
+        "lastUpdatedAt": "2026-12-21T09:00:00.000Z"
+      },
+      "context": {
+        "existingActiveRiskAmount": 0
+      },
+      "expected": {
+        "decision": "NO_GO",
+        "fieldChecksPassed": false,
+        "approvalSatisfied": true,
+        "passedFieldCount": 6,
+        "failedFieldCodes": [
+          "CAPITAL_BASIS_EXCEEDS_MAXIMUM_CAPITAL"
+        ]
+      }
+    },
+    {
+      "name": "aggregate_risk_exceeded_no_go",
+      "contract": {
+        "schemaVersion": "1.0",
+        "riskConfigId": "RG-PARITY-0001",
+        "riskConfigVersion": 1,
+        "ownerUserId": "user-1",
+        "clientId": "CLIENT1",
+        "standardRiskPercent": 1,
+        "capitalBasis": 1000000,
+        "standardRiskAmount": 10000,
+        "maximumLoss": 10000,
+        "maximumCapital": 1000000,
+        "maximumStrategies": 5,
+        "aggregateRisk": {
+          "maxAggregateRiskAmount": 200000,
+          "maxAggregateRiskPercent": 2,
+          "policyReference": "MASTER:1"
+        },
+        "exceptionCeiling": {
+          "standardRiskPercent": 1,
+          "requestedExceptionRiskPercent": 0,
+          "maxApprovedExceptionPercent": 0,
+          "maxExceptionLossAmount": 0,
+          "justification": "",
+          "requestedBy": "",
+          "authorizedApprover": "",
+          "authorizedApproverRole": "",
+          "approvedAt": null,
+          "effectiveDate": null,
+          "expiryDate": null,
+          "status": "NONE"
+        },
+        "policyReference": {
+          "policyId": "MASTER",
+          "policyVersion": 1,
+          "masterPolicyVersion": 1,
+          "policyHash": null
+        },
+        "approvalStatus": "APPROVED",
+        "approvedBy": "approver-1",
+        "approvedAt": "2026-12-21T09:00:00.000Z",
+        "effectiveDate": "2026-12-21T09:00:00.000Z",
+        "lastUpdatedAt": "2026-12-21T09:00:00.000Z"
+      },
+      "context": {
+        "existingActiveRiskAmount": 195000
+      },
+      "expected": {
+        "decision": "NO_GO",
+        "fieldChecksPassed": false,
+        "approvalSatisfied": true,
+        "passedFieldCount": 6,
+        "failedFieldCodes": [
+          "AGGREGATE_RISK_EXCEEDED"
+        ]
+      }
+    },
+    {
+      "name": "unapproved_contract_no_go",
+      "contract": {
+        "schemaVersion": "1.0",
+        "riskConfigId": "RG-PARITY-0001",
+        "riskConfigVersion": 1,
+        "ownerUserId": "user-1",
+        "clientId": "CLIENT1",
+        "standardRiskPercent": 1,
+        "capitalBasis": 1000000,
+        "standardRiskAmount": 10000,
+        "maximumLoss": 10000,
+        "maximumCapital": 1000000,
+        "maximumStrategies": 5,
+        "aggregateRisk": {
+          "maxAggregateRiskAmount": 200000,
+          "maxAggregateRiskPercent": 2,
+          "policyReference": "MASTER:1"
+        },
+        "exceptionCeiling": {
+          "standardRiskPercent": 1,
+          "requestedExceptionRiskPercent": 0,
+          "maxApprovedExceptionPercent": 0,
+          "maxExceptionLossAmount": 0,
+          "justification": "",
+          "requestedBy": "",
+          "authorizedApprover": "",
+          "authorizedApproverRole": "",
+          "approvedAt": null,
+          "effectiveDate": null,
+          "expiryDate": null,
+          "status": "NONE"
+        },
+        "policyReference": {
+          "policyId": "MASTER",
+          "policyVersion": 1,
+          "masterPolicyVersion": 1,
+          "policyHash": null
+        },
+        "approvalStatus": "DRAFT",
+        "approvedBy": null,
+        "approvedAt": null,
+        "effectiveDate": null,
+        "lastUpdatedAt": "2026-12-21T09:00:00.000Z"
+      },
+      "context": {
+        "existingActiveRiskAmount": 0
+      },
+      "expected": {
+        "decision": "NO_GO",
+        "fieldChecksPassed": true,
+        "approvalSatisfied": false,
+        "passedFieldCount": 7,
+        "failedFieldCodes": []
+      }
+    },
+    {
+      "name": "maximum_loss_inconsistent_no_go",
+      "contract": {
+        "schemaVersion": "1.0",
+        "riskConfigId": "RG-PARITY-0001",
+        "riskConfigVersion": 1,
+        "ownerUserId": "user-1",
+        "clientId": "CLIENT1",
+        "standardRiskPercent": 1,
+        "capitalBasis": 1000000,
+        "standardRiskAmount": 10000,
+        "maximumLoss": 20000,
+        "maximumCapital": 1000000,
+        "maximumStrategies": 5,
+        "aggregateRisk": {
+          "maxAggregateRiskAmount": 200000,
+          "maxAggregateRiskPercent": 2,
+          "policyReference": "MASTER:1"
+        },
+        "exceptionCeiling": {
+          "standardRiskPercent": 1,
+          "requestedExceptionRiskPercent": 0,
+          "maxApprovedExceptionPercent": 0,
+          "maxExceptionLossAmount": 0,
+          "justification": "",
+          "requestedBy": "",
+          "authorizedApprover": "",
+          "authorizedApproverRole": "",
+          "approvedAt": null,
+          "effectiveDate": null,
+          "expiryDate": null,
+          "status": "NONE"
+        },
+        "policyReference": {
+          "policyId": "MASTER",
+          "policyVersion": 1,
+          "masterPolicyVersion": 1,
+          "policyHash": null
+        },
+        "approvalStatus": "APPROVED",
+        "approvedBy": "approver-1",
+        "approvedAt": "2026-12-21T09:00:00.000Z",
+        "effectiveDate": "2026-12-21T09:00:00.000Z",
+        "lastUpdatedAt": "2026-12-21T09:00:00.000Z"
+      },
+      "context": {
+        "existingActiveRiskAmount": 0
+      },
+      "expected": {
+        "decision": "NO_GO",
+        "fieldChecksPassed": false,
+        "approvalSatisfied": true,
+        "passedFieldCount": 6,
+        "failedFieldCodes": [
+          "MAXIMUM_LOSS_INCONSISTENT_WITH_STANDARD_RISK"
+        ]
+      }
+    }
+  ]
+}

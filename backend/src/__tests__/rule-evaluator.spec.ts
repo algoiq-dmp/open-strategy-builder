@@ -466,9 +466,21 @@ describe('rule evaluator — capabilities contract', () => {
   });
 });
 
-describe('rule evaluator — all five master strategies are fully evaluable', () => {
-  const dir = path.resolve(process.cwd(), '..', 'docs', 'master-testing', 'strategies');
-  const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith('.strategy.json')) : [];
+const masterStrategyDir = path.resolve(process.cwd(), '..', 'docs', 'master-testing', 'strategies');
+const masterStrategyFiles = fs.existsSync(masterStrategyDir)
+  ? fs.readdirSync(masterStrategyDir).filter((f) => f.endsWith('.strategy.json'))
+  : [];
+const hasMasterStrategyFixtures = masterStrategyFiles.length === 5;
+if (!hasMasterStrategyFixtures) {
+  console.warn(
+    `[fixture] skipping master-strategy rule evaluator tests: expected 5 local fixture files in docs/master-testing/strategies, found ${masterStrategyFiles.length} (untracked local fixture absent).`,
+  );
+}
+const masterStrategySuite = hasMasterStrategyFixtures ? describe : describe.skip;
+
+masterStrategySuite('rule evaluator — all five master strategies are fully evaluable', () => {
+  const dir = masterStrategyDir;
+  const files = masterStrategyFiles;
 
   const fullObservation = {
     price: 24850, open: 24750, high: 24900, low: 24700, close: 24860, volume: 100000,

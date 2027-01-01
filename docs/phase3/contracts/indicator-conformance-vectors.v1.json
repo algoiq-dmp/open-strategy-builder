@@ -1,0 +1,439 @@
+{
+  "schemaVersion": "1.0",
+  "name": "KA-SF indicator conformance vectors v1",
+  "description": "Shared deterministic conformance vectors for Kuber Alpha ObservationIndicatorEngine and Strategy Factory observe-only rule-evaluator indicators (Phase 3). Formulas: SMA, SMA-seeded EMA, Wilder RSI, MACD (SMA-seeded signal EMA), Bollinger population std dev, Wilder ATR, annualized HV population std dev of log returns x sqrt(252) x 100.",
+  "algorithmVersion": "1.0",
+  "parameters": {
+    "smaPeriod": 20,
+    "emaPeriod": 20,
+    "rsiPeriod": 14,
+    "macdFastPeriod": 12,
+    "macdSlowPeriod": 26,
+    "macdSignalPeriod": 9,
+    "bollingerPeriod": 20,
+    "bollingerMultiplier": 2,
+    "atrPeriod": 14,
+    "hvPeriod": 20,
+    "hvAnnualizationDays": 252
+  },
+  "candles": [
+    {
+      "openTimeUtc": "2027-01-01T03:45:00.000Z",
+      "open": 24988,
+      "high": 24990,
+      "low": 24983.8,
+      "close": 24985.8,
+      "volume": 1000,
+      "oi": 500
+    },
+    {
+      "openTimeUtc": "2027-01-01T03:46:00.000Z",
+      "open": 24998.93,
+      "high": 25001.93,
+      "low": 24995.23,
+      "close": 24998.23,
+      "volume": 1010,
+      "oi": 501
+    },
+    {
+      "openTimeUtc": "2027-01-01T03:47:00.000Z",
+      "open": 25009.42,
+      "high": 25014.22,
+      "low": 25005.42,
+      "close": 25010.22,
+      "volume": 1020,
+      "oi": 502
+    },
+    {
+      "openTimeUtc": "2027-01-01T03:48:00.000Z",
+      "open": 25019.1,
+      "high": 25023.4,
+      "low": 25014.1,
+      "close": 25021.4,
+      "volume": 1030,
+      "oi": 503
+    },
+    {
+      "openTimeUtc": "2027-01-01T03:49:00.000Z",
+      "open": 25027.66,
+      "high": 25034.46,
+      "low": 25025.66,
+      "close": 25031.46,
+      "volume": 1040,
+      "oi": 504
+    },
+    {
+      "openTimeUtc": "2027-01-01T03:50:00.000Z",
+      "open": 25034.94,
+      "high": 25038.94,
+      "low": 25029.74,
+      "close": 25032.74,
+      "volume": 1050,
+      "oi": 505
+    },
+    {
+      "openTimeUtc": "2027-01-01T03:51:00.000Z",
+      "open": 25040.91,
+      "high": 25042.91,
+      "low": 25036.21,
+      "close": 25040.21,
+      "volume": 1060,
+      "oi": 506
+    },
+    {
+      "openTimeUtc": "2027-01-01T03:52:00.000Z",
+      "open": 25017.68,
+      "high": 25021.48,
+      "low": 25012.68,
+      "close": 25018.48,
+      "volume": 1070,
+      "oi": 507
+    },
+    {
+      "openTimeUtc": "2027-01-01T03:53:00.000Z",
+      "open": 25021.49,
+      "high": 25027.79,
+      "low": 25019.49,
+      "close": 25023.79,
+      "volume": 1080,
+      "oi": 508
+    },
+    {
+      "openTimeUtc": "2027-01-01T03:54:00.000Z",
+      "open": 25024.69,
+      "high": 25030.49,
+      "low": 25021.69,
+      "close": 25028.49,
+      "volume": 1090,
+      "oi": 509
+    },
+    {
+      "openTimeUtc": "2027-01-01T03:55:00.000Z",
+      "open": 25027.71,
+      "high": 25030.71,
+      "low": 25021.51,
+      "close": 25025.51,
+      "volume": 1100,
+      "oi": 510
+    },
+    {
+      "openTimeUtc": "2027-01-01T03:56:00.000Z",
+      "open": 25030.98,
+      "high": 25034.98,
+      "low": 25025.28,
+      "close": 25030.28,
+      "volume": 1110,
+      "oi": 511
+    },
+    {
+      "openTimeUtc": "2027-01-01T03:57:00.000Z",
+      "open": 25034.92,
+      "high": 25037.72,
+      "low": 25032.92,
+      "close": 25035.72,
+      "volume": 1120,
+      "oi": 512
+    },
+    {
+      "openTimeUtc": "2027-01-01T03:58:00.000Z",
+      "open": 25039.85,
+      "high": 25045.15,
+      "low": 25036.85,
+      "close": 25042.15,
+      "volume": 1130,
+      "oi": 513
+    },
+    {
+      "openTimeUtc": "2027-01-01T03:59:00.000Z",
+      "open": 25018.01,
+      "high": 25025.81,
+      "low": 25014.01,
+      "close": 25021.81,
+      "volume": 1140,
+      "oi": 514
+    },
+    {
+      "openTimeUtc": "2027-01-01T04:00:00.000Z",
+      "open": 25025.49,
+      "high": 25027.49,
+      "low": 25018.29,
+      "close": 25023.29,
+      "volume": 1150,
+      "oi": 515
+    },
+    {
+      "openTimeUtc": "2027-01-01T04:01:00.000Z",
+      "open": 25034.24,
+      "high": 25037.24,
+      "low": 25031.54,
+      "close": 25033.54,
+      "volume": 1160,
+      "oi": 516
+    },
+    {
+      "openTimeUtc": "2027-01-01T04:02:00.000Z",
+      "open": 25044.06,
+      "high": 25048.86,
+      "low": 25041.06,
+      "close": 25044.86,
+      "volume": 1170,
+      "oi": 517
+    },
+    {
+      "openTimeUtc": "2027-01-01T04:03:00.000Z",
+      "open": 25054.65,
+      "high": 25058.95,
+      "low": 25050.65,
+      "close": 25056.95,
+      "volume": 1180,
+      "oi": 518
+    },
+    {
+      "openTimeUtc": "2027-01-01T04:04:00.000Z",
+      "open": 25065.6,
+      "high": 25072.4,
+      "low": 25060.6,
+      "close": 25069.4,
+      "volume": 1190,
+      "oi": 519
+    },
+    {
+      "openTimeUtc": "2027-01-01T04:05:00.000Z",
+      "open": 25076.49,
+      "high": 25080.49,
+      "low": 25072.29,
+      "close": 25074.29,
+      "volume": 1200,
+      "oi": 520
+    },
+    {
+      "openTimeUtc": "2027-01-01T04:06:00.000Z",
+      "open": 25058.88,
+      "high": 25060.88,
+      "low": 25055.18,
+      "close": 25058.18,
+      "volume": 1210,
+      "oi": 521
+    },
+    {
+      "openTimeUtc": "2027-01-01T04:07:00.000Z",
+      "open": 25068.41,
+      "high": 25072.21,
+      "low": 25064.41,
+      "close": 25069.21,
+      "volume": 1220,
+      "oi": 522
+    },
+    {
+      "openTimeUtc": "2027-01-01T04:08:00.000Z",
+      "open": 25076.79,
+      "high": 25083.09,
+      "low": 25071.79,
+      "close": 25079.09,
+      "volume": 1230,
+      "oi": 523
+    },
+    {
+      "openTimeUtc": "2027-01-01T04:09:00.000Z",
+      "open": 25083.87,
+      "high": 25089.67,
+      "low": 25081.87,
+      "close": 25087.67,
+      "volume": 1240,
+      "oi": 524
+    },
+    {
+      "openTimeUtc": "2027-01-01T04:10:00.000Z",
+      "open": 25089.65,
+      "high": 25092.65,
+      "low": 25084.45,
+      "close": 25087.45,
+      "volume": 1250,
+      "oi": 525
+    },
+    {
+      "openTimeUtc": "2027-01-01T04:11:00.000Z",
+      "open": 25094.25,
+      "high": 25098.25,
+      "low": 25089.55,
+      "close": 25093.55,
+      "volume": 1260,
+      "oi": 526
+    },
+    {
+      "openTimeUtc": "2027-01-01T04:12:00.000Z",
+      "open": 25097.95,
+      "high": 25100.75,
+      "low": 25092.95,
+      "close": 25098.75,
+      "volume": 1270,
+      "oi": 527
+    },
+    {
+      "openTimeUtc": "2027-01-01T04:13:00.000Z",
+      "open": 25073.1,
+      "high": 25078.4,
+      "low": 25071.1,
+      "close": 25075.4,
+      "volume": 1280,
+      "oi": 528
+    },
+    {
+      "openTimeUtc": "2027-01-01T04:14:00.000Z",
+      "open": 25076.13,
+      "high": 25083.93,
+      "low": 25073.13,
+      "close": 25079.93,
+      "volume": 1290,
+      "oi": 529
+    },
+    {
+      "openTimeUtc": "2027-01-01T04:15:00.000Z",
+      "open": 25079.47,
+      "high": 25081.47,
+      "low": 25073.27,
+      "close": 25077.27,
+      "volume": 1300,
+      "oi": 530
+    },
+    {
+      "openTimeUtc": "2027-01-01T04:16:00.000Z",
+      "open": 25083.54,
+      "high": 25086.54,
+      "low": 25077.84,
+      "close": 25082.84,
+      "volume": 1310,
+      "oi": 531
+    },
+    {
+      "openTimeUtc": "2027-01-01T04:17:00.000Z",
+      "open": 25088.64,
+      "high": 25093.44,
+      "low": 25086.64,
+      "close": 25089.44,
+      "volume": 1320,
+      "oi": 532
+    },
+    {
+      "openTimeUtc": "2027-01-01T04:18:00.000Z",
+      "open": 25095,
+      "high": 25099.3,
+      "low": 25092,
+      "close": 25097.3,
+      "volume": 1330,
+      "oi": 533
+    },
+    {
+      "openTimeUtc": "2027-01-01T04:19:00.000Z",
+      "open": 25102.68,
+      "high": 25109.48,
+      "low": 25098.68,
+      "close": 25106.48,
+      "volume": 1340,
+      "oi": 534
+    },
+    {
+      "openTimeUtc": "2027-01-01T04:20:00.000Z",
+      "open": 25083.6,
+      "high": 25087.6,
+      "low": 25076.4,
+      "close": 25081.4,
+      "volume": 1350,
+      "oi": 535
+    },
+    {
+      "openTimeUtc": "2027-01-01T04:21:00.000Z",
+      "open": 25093.56,
+      "high": 25095.56,
+      "low": 25090.86,
+      "close": 25092.86,
+      "volume": 1360,
+      "oi": 536
+    },
+    {
+      "openTimeUtc": "2027-01-01T04:22:00.000Z",
+      "open": 25104.23,
+      "high": 25108.03,
+      "low": 25101.23,
+      "close": 25105.03,
+      "volume": 1370,
+      "oi": 537
+    },
+    {
+      "openTimeUtc": "2027-01-01T04:23:00.000Z",
+      "open": 25115.2,
+      "high": 25121.5,
+      "low": 25111.2,
+      "close": 25117.5,
+      "volume": 1380,
+      "oi": 538
+    },
+    {
+      "openTimeUtc": "2027-01-01T04:24:00.000Z",
+      "open": 25126.04,
+      "high": 25131.84,
+      "low": 25121.04,
+      "close": 25129.84,
+      "volume": 1390,
+      "oi": 539
+    },
+    {
+      "openTimeUtc": "2027-01-01T04:25:00.000Z",
+      "open": 25136.33,
+      "high": 25139.33,
+      "low": 25132.13,
+      "close": 25134.13,
+      "volume": 1400,
+      "oi": 540
+    },
+    {
+      "openTimeUtc": "2027-01-01T04:26:00.000Z",
+      "open": 25145.7,
+      "high": 25149.7,
+      "low": 25142,
+      "close": 25145,
+      "volume": 1410,
+      "oi": 541
+    },
+    {
+      "openTimeUtc": "2027-01-01T04:27:00.000Z",
+      "open": 25125.89,
+      "high": 25128.69,
+      "low": 25121.89,
+      "close": 25126.69,
+      "volume": 1420,
+      "oi": 542
+    },
+    {
+      "openTimeUtc": "2027-01-01T04:28:00.000Z",
+      "open": 25132.77,
+      "high": 25138.07,
+      "low": 25127.77,
+      "close": 25135.07,
+      "volume": 1430,
+      "oi": 543
+    },
+    {
+      "openTimeUtc": "2027-01-01T04:29:00.000Z",
+      "open": 25138.36,
+      "high": 25146.16,
+      "low": 25136.36,
+      "close": 25142.16,
+      "volume": 1440,
+      "oi": 544
+    }
+  ],
+  "expected": {
+    "sma": 25104.9045,
+    "ema": 25106.795059439202,
+    "rsi": 68.41860391630271,
+    "macd": 23.40954393314314,
+    "macd_signal": 22.051252375834448,
+    "macd_histogram": 1.3582915573086929,
+    "bb_upper": 25150.132725910375,
+    "bb_lower": 25059.676274089627,
+    "bb_middle": 25104.9045,
+    "atr": 14.068788046282679,
+    "hv": 0.7095145402838269
+  }
+}
