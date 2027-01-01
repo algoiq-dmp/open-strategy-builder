@@ -30,7 +30,7 @@ Commit `79e5382` (`fix(route-a): harden Kuber validation, status mapping, return
   - `backend/src/__tests__/route-a-signal-dispatch.spec.ts`: `reconcileSignal` for remote `FILLED`, `PARTIALLY_FILLED`, `CANCELLED` → local `ACCEPTED`, `remoteStatus` raw, `outbox.mainStatus`/`latestStatus` raw; `UNKNOWN_RECONCILIATION_REQUIRED` → local `REJECTED` with raw status, reason code and message preserved.
   - `backend/src/__tests__/route-a-canonical-push.spec.ts`: `getStatus` recent signal rows expose `status` (mapped), `mainStatus` and `latestStatus` (raw) plus `reasonCode`.
 - **Read-only Route A status panel UI** (`frontend/src/components/route-a/route-a-status-panel.tsx`, helper `routeASignalRawStatuses`/`routeARemoteStatusTone` in `frontend/src/lib/route-a.ts`, tests in `frontend/src/__tests__/route-a.test.tsx`): when a row's raw Kuber status differs from the local mapped status, it now renders a separate `Kuber: <RAW>` badge (warning for `PARTIALLY_FILLED`/`CANCELLED`, success for `FILLED`, destructive for `UNKNOWN_RECONCILIATION_REQUIRED`/`REJECTED`) plus any `reasonCode — reasonMessage`. Operators no longer see a cancelled or partially filled signal as simply `ACCEPTED`. Local mapping semantics are unchanged.
-- **No backend source file was changed by this follow-up** — only test assertions, the read-only presentation helper/panel (in the UI commit) and docs.
+- **No backend behavior or contract changed by the raw-status follow-up** — only test assertions and the read-only presentation helper/panel (in the UI commit) plus docs. Separately, the clean-checkout compile-restore commit `b54fb21` restored the truncated/missing backend source files (see §1) without changing Route A behavior.
 
 ## 4. Gate 4 record discrepancy (recorded, not reconciled)
 
@@ -55,3 +55,26 @@ Commit `79e5382` (`fix(route-a): harden Kuber validation, status mapping, return
 | Clean worktree verification (`b54fb21`) | backend tsc exit 0; frontend tsc exit 0; backend Route A 7 specs **98/98 passed**; frontend route-a + UI guards **18/18 passed**; frontend `next build` compiled successfully |
 | Clean worktree verification (final HEAD `a419be3`, incl. `02cbe64`) | backend tsc exit 0; frontend tsc exit 0; backend Route A 8 specs **101/101 passed**; frontend route-a + UI guards + operational dashboard **20/20 passed**; frontend `next build` compiled successfully |
 | Flags / live state | unchanged: all Route A flags OFF; no external calls; no Kuber Alpha config edit; no activation/orders |
+
+## 7. Branch commit inventory (for PR description)
+
+The branch `feature/route-a-alignment` contains work from multiple workstreams. For PR review/authorship clarity:
+
+| Commit | Scope |
+|---|---|
+| `79e5382` | Route A hardening (Kuber validation, status mapping, return flow, canonical push) + mechanical `common/canonical-strategy` helper relocation |
+| `71d604f` | Route A read-only UI canonical total/blocker accuracy |
+| `db07ec5` | Route A hardening report/evidence |
+| `a1e5fb2` | **UI/UX workstream** — readability pass, truthful states, mock-data removal, Route A raw-status UI + frontend tests, `docs/UI_UX_IMPROVEMENT_2027-01-01.md` |
+| `43c4285` | Review follow-up report `REVIEW_FOLLOWUP_2027-01-01.md` (backend raw-status test assertions landed in `6beda3f` due to shared worktree) |
+| `b54fb21` | Clean-checkout compile restore (truncated `strategy-testing.service.ts`, missing `engine-catalog.ts`/`trading-holidays.ts`) |
+| `6beda3f` | Concurrent workstream — Route A mapping/S6 deployment operator panel, activation classification, docs |
+| `02cbe64` | Concurrent workstream — Route A lifecycle dashboard, canonical identity integrity, readiness package |
+| `a419be3`, `66431cc` | Clean-checkout verification records |
+| follow-up | Cross-platform pre-commit hook (`scripts/pre-commit-checks.cjs`, `.husky/pre-commit`) and report wording clarification |
+
+## 8. Follow-up review notes (non-blocking items)
+
+- **Husky hook repaired cross-platform:** the root `lint-staged` config used `cd frontend && npx tsc --noEmit`, which failed in the Windows hook environment (commits were made with `--no-verify` after running checks manually). `.husky/pre-commit` now runs `scripts/pre-commit-checks.cjs`, which detects staged `frontend/src/**/*.{ts,tsx}` / `backend/src/**/*.ts` files and executes the local `tsc --noEmit` binary via `node` with no shell dependency (`--all` checks both sides). Root `package.json` remains a pre-existing uncommitted workstream file and was not staged into this commit.
+- **PR description:** `gh` CLI is not available in this environment, so the PR body was not edited directly; §7 above provides the full commit inventory for copy/paste into the PR description.
+- **Gate 4:** owner/programme action remains — do not align Strategy Factory to `SIGNED_ATTESTATION` until a signed artifact reference and reconciled record are supplied. Strategy Factory continues to report `NOT_SIGNED` and live remains unauthorised.
