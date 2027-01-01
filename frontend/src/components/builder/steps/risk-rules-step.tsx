@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { useStrategyStore } from "@/stores/strategy-store";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, Label, Button, Separator, Badge, Input } from "@/components/ui";
@@ -8,6 +8,8 @@ import { StepContainer, StepCard } from "@/components/builder/step-container";
 import { HelpTrigger } from "@/components/help";
 import { AiSuggestPanel } from "@/components/builder/ai-suggest-panel";
 import { RiskPolicySection } from "@/components/builder/risk-policy-section";
+import { buildBuilderSummary } from "@/lib/builder-summary";
+import { BuilderReadinessInline } from "@/components/builder/builder-readiness-section";
 import { MasterRiskGovernanceSection } from "@/components/builder/master-risk-governance-section";
 import { RuleGroupEditor } from "@/components/builder/rule-group-editor";
 import { JsonObjectEditor } from "@/components/builder/json-object-editor";
@@ -44,6 +46,7 @@ export function RiskRulesStep() {
   const { strategy, savedStrategyId, updateStopLoss, updatePosition, updatePortfolio, prevStep, nextStep } = useStrategyStore();
   const { stopLoss, position, portfolio } = strategy;
   const [riskTab, setRiskTab] = useState<"risk-policy" | "kavach">("risk-policy");
+  const builderReadiness = useMemo(() => buildBuilderSummary(strategy).readiness, [strategy]);
 
   return (
     <StepContainer className="space-y-6 max-w-4xl 2xl:max-w-none">
@@ -99,6 +102,8 @@ export function RiskRulesStep() {
           Kavach Adjustment Rules
         </button>
       </div>
+
+      <BuilderReadinessInline readiness={builderReadiness} />
 
       {riskTab === "risk-policy" ? (
         <RiskPolicySection strategyId={strategy.id} />

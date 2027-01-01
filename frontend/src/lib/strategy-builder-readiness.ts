@@ -690,6 +690,91 @@ export function extractBuilderReadinessFacts(
 // Pure scoring (shared conformance vectors)
 // ============================================================
 
+export interface BuilderBlockerAction {
+  code: string;
+  message: string;
+  /** Wizard step to open when actionable (1-10); null for informational/cap blockers. */
+  step: number | null;
+}
+
+const BLOCKER_ACTIONS: Record<string, { message: string; step: number | null }> = {
+  CORE_NAME_MISSING: { message: "Add a strategy name (Step 1)", step: 1 },
+  CORE_FAMILY_MISSING: { message: "Choose a strategy family (Step 1)", step: 1 },
+  CORE_MARKET_MISSING: { message: "Select a market or underlying (Step 1)", step: 1 },
+  CORE_LEGS_MISSING: { message: "Add at least one enabled leg (Step 2)", step: 2 },
+  CORE_LEGS_INVALID: { message: "Fix invalid enabled leg fields (Step 2)", step: 2 },
+  RISK_ENTRY_RULES_MISSING: { message: "Configure entry rules (Step 3)", step: 3 },
+  RISK_EXIT_MISSING: { message: "Configure exit rules (Step 8)", step: 8 },
+  RISK_STOP_LOSS_MISSING: { message: "Enable a stop loss (Step 7)", step: 7 },
+  RISK_POLICY_STOP_MISSING: { message: "Enable the final riskPolicy stop loss with exit-all (Step 7)", step: 7 },
+  RISK_LIMITS_MISSING: { message: "Set max capital/margin or max position (Step 7)", step: 7 },
+  KAVACH_PLAN_MISSING: { message: "Configure the Kavach adjustment plan (Step 7 → Kavach)", step: 7 },
+  KAVACH_PLAN_INVALID: { message: "Fix Kavach adjustment plan validation errors (Step 7 → Kavach)", step: 7 },
+  KAVACH_MONITORING_INVALID: { message: "Fix Kavach monitoring/session config (Step 7 → Kavach)", step: 7 },
+  KAVACH_IDENTITY_INVALID: { message: "Align Kavach underlying/expiry identity with the strategy market (Step 7 → Kavach)", step: 7 },
+  KAVACH_STAGE_TRIGGER_MISSING: { message: "Add an enabled Kavach stage with a delta, price or rule trigger (Step 7 → Kavach)", step: 7 },
+  KAVACH_RISK_POLICY_MISMATCH: { message: "Align Kavach templates and max count with riskPolicy (Step 7)", step: 7 },
+  KAVACH_RULES_DISABLED: { message: "Kavach adjustment rules are disabled; enable them if adjustments are intended (Step 7 → Kavach)", step: 7 },
+  ADJUSTMENT_STAGES_MISSING: { message: "Add at least one enabled Kavach adjustment stage (Step 7 → Kavach)", step: 7 },
+  ADJUSTMENT_TRIGGER_MISSING: { message: "Enable a trigger on every enabled Kavach stage (Step 7 → Kavach)", step: 7 },
+  ADJUSTMENT_CONSTRAINTS_INVALID: { message: "Fix stage dependencies, order constraints or recovery (Step 7 → Kavach)", step: 7 },
+  ADJUSTMENT_LEGACY_INVALID: { message: "Fix legacy adjustment templates (Step 6)", step: 6 },
+  ADJUSTMENT_LIMITS_MISSING: { message: "Configure riskPolicy adjustment limits and threshold (Step 7)", step: 7 },
+  RUNTIME_EVIDENCE_UNAVAILABLE: { message: "Kuber Alpha adjustment-trade evidence unavailable (read-only)", step: null },
+  RUNTIME_NOT_EXERCISED: { message: "No adjustment trades observed yet (Kuber Alpha read-only)", step: null },
+  RUNTIME_ATTENTION: { message: "Adjustment trades need attention: pending execution/alert or stale binding", step: null },
+  RUNTIME_FAILED: { message: "Adjustment trade evidence shows a failed/rejected execution or alert", step: null },
+  RUNTIME_BINDING_INVALID: { message: "Kavach binding is invalid or stale for this strategy version", step: null },
+  CAP_EMERGENCY_STOP: { message: "Emergency stop is active", step: null },
+  CAP_OPEN_CRITICAL_BUGS: { message: "Open critical testing bugs", step: null },
+  CAP_TESTS_BLOCKED: { message: "Test release is blocked", step: null },
+  CAP_TEST_STATUS_UNAVAILABLE: { message: "Test status unavailable", step: null },
+};
+
+export function builderBlockerAction(code: string): BuilderBlockerAction {
+  const known = BLOCKER_ACTIONS[code];
+  if (known) return { code, ...known };
+  return {
+    code,
+    message: code.replace(/^CAP_/, "").replace(/_/g, " ").toLowerCase(),
+    step: null,
+  };
+}
+
+const CAP_REASON_LABELS: Record<string, string> = {
+  CAP_EMERGENCY_STOP: "Emergency stop active",
+  CAP_KAVACH_PLAN_INVALID: "Kavach adjustment plan invalid",
+  CAP_TESTS_BLOCKED: "Tests blocked",
+  CAP_ADJUSTMENT_CONFIG_INCOMPLETE: "Adjustment configuration incomplete",
+  CAP_OPEN_CRITICAL_BUGS: "Open critical bugs",
+  CAP_RUNTIME_EVIDENCE_FAILED: "Adjustment trade evidence failed",
+  CAP_TEST_STATUS_UNAVAILABLE: "Test status unavailable",
+  CAP_KAVACH_PLAN_MISSING: "Kavach adjustment plan missing",
+  CAP_RUNTIME_BINDING_INVALID: "Kavach binding invalid",
+  CAP_RUNTIME_EVIDENCE_ATTENTION: "Adjustment trade evidence needs attention",
+  CAP_RUNTIME_EVIDENCE_UNVERIFIED: "Kuber Alpha adjustment-trade evidence unverified",
+};
+
+export function builderCapReasonLabel(code: string | null | undefined): string | null {
+  if (!code) return null;
+  return CAP_REASON_LABELS[code] ?? code.replace(/^CAP_/, "").replace(/_/g, " ").toLowerCase();
+}
+
+export function builderRuntimeEvidenceLabel(status: BuilderRuntimeEvidenceStatus): string {
+  switch (status) {
+    case "READY":
+      return "Adjustment trades verified";
+    case "NOT_EXERCISED":
+      return "No adjustment trades yet";
+    case "ATTENTION":
+      return "Adjustment trades need attention";
+    case "FAILED":
+      return "Adjustment trade evidence failed";
+    default:
+      return "Adjustment trade evidence unavailable";
+  }
+}
+
 export function builderReadinessBand(score: number): { band: BuilderReadinessBand; label: string } {
   const normalized = Number.isFinite(score) ? Math.max(0, Math.min(100, score)) : 0;
   if (normalized >= 85) return { band: "ready", label: "Ready for handoff" };

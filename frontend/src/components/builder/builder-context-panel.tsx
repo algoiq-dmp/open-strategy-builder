@@ -2,10 +2,14 @@
 
 import React, { useMemo } from "react";
 import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
 import { useStrategyStore } from "@/stores/strategy-store";
 import { wizardSteps } from "@/lib/menu-data";
 import { buildBuilderSummary } from "@/lib/builder-summary";
+import { classifyKavachAdjustmentEvidence } from "@/lib/strategy-builder-readiness";
+import { getKavachAdjustmentStatus } from "@/api/strategies";
 import { Badge } from "@/components/ui";
+import { BuilderReadinessSection } from "@/components/builder/builder-readiness-section";
 import {
   ArrowRight,
   CheckCircle2,
@@ -24,15 +28,36 @@ import {
  * smaller viewports keep the focused single-column builder.
  */
 export function BuilderContextPanel() {
-  const { strategy, currentStep, savedStrategyId, validationErrors } = useStrategyStore();
+  const { strategy, currentStep, savedStrategyId, validationErrors, goToStep } = useStrategyStore();
+
+  // Read-only Kuber Alpha evidence for saved strategies; unsaved drafts never
+  // fetch and show the honest unavailable/not-checked state.
+  const kavachStatusQuery = useQuery({
+    queryKey: ["builder-kavach-adjustment-status", savedStrategyId],
+    queryFn: () => getKavachAdjustmentStatus(savedStrategyId as string),
+    enabled: Boolean(savedStrategyId),
+    staleTime: 60000,
+    retry: 0,
+  });
+  const runtimeStatus = savedStrategyId ? kavachStatusQuery.data ?? null : null;
 
   const summary = useMemo(
     () =>
       buildBuilderSummary(strategy, {
         saved: Boolean(savedStrategyId),
         validationErrorCount: validationErrors.length,
+        runtimeStatus,
       }),
-    [strategy, savedStrategyId, validationErrors.length],
+    [strategy, savedStrategyId, validationErrors.length, runtimeStatus],
+  );
+
+  const runtimeEvidence = useMemo(
+    () =>
+      classifyKavachAdjustmentEvidence(runtimeStatus, {
+        strategyVersion: strategy.info?.version ? String(strategy.info.version) : "",
+        planConfigHash: strategy.adjustmentPlan?.configHash ?? null,
+      }),
+    [runtimeStatus, strategy.info?.version, strategy.adjustmentPlan?.configHash],
   );
 
   const stepMeta = wizardSteps[currentStep - 1];
@@ -107,6 +132,14 @@ export function BuilderContextPanel() {
             {summary.completedChecks}/{summary.totalChecks} readiness checks · {progressPct}%
           </p>
         </section>
+
+        <BuilderReadinessSection
+          readiness={summary.readiness}
+          runtimeEvidence={runtimeEvidence}
+          runtimePending={Boolean(savedStrategyId) && kavachStatusQuery.isLoading}
+          savedStrategyId={savedStrategyId}
+          onNavigateStep={goToStep}
+        />
 
         <section className="rounded-lg border border-border/60 bg-background/40 p-3">
           <div className="flex items-center gap-1.5">
