@@ -24,6 +24,21 @@ import {
 
 const FIXED_TIME = new Date('2026-12-16T00:00:00.000Z');
 
+// Self-contained static knowledgebase fixture: matrix conformance does not
+// depend on the untracked generated historical-failure knowledgebase file, so
+// a clean checkout can run the suite without extra local artifacts. The
+// knowledgebase itself is validated separately in kuber-alpha-compat.spec.ts.
+const MATRIX_KB: any = {
+  name: 'KUBER_ALPHA_FAILURE_KNOWLEDGEBASE',
+  version: 'matrix-static-fixture',
+  preventiveChecks: [],
+  entries: [],
+};
+
+function validateMatrixCompatibility(envelope: unknown) {
+  return validateCanonicalCompatibility(envelope, { knowledgebase: MATRIX_KB });
+}
+
 function leg(overrides: Record<string, any> = {}) {
   return {
     id: 'leg-1',
@@ -186,7 +201,7 @@ function buildMatrixEnvelope(
 
 function expectCompatible(envelope: CanonicalEnvelope | null) {
   expect(envelope).not.toBeNull();
-  const compatibility = validateCanonicalCompatibility(envelope);
+  const compatibility = validateMatrixCompatibility(envelope);
   expect(compatibility.errors).toEqual([]);
   expect(compatibility.ok).toBe(true);
   return compatibility;
@@ -358,7 +373,7 @@ describe('Canonical Strategy Definition compatibility matrix (producer side)', (
       expect(built.envelope!.definition.legs[0].strikePrice).toBeNull();
       // Kuber Alpha static compatibility rejects relative resolution without explicit strikePrice
       // (documented PARTIAL: requires Kuber/Middleware/Vega capability or explicit strike support).
-      const compatibility = validateCanonicalCompatibility(built.envelope);
+      const compatibility = validateMatrixCompatibility(built.envelope);
       expect(compatibility.ok, method).toBe(false);
       expect(
         compatibility.errors.some(
@@ -508,7 +523,7 @@ describe('Canonical Strategy Definition compatibility matrix (producer side)', (
       legs({ action: 'SELL', side: 'CE', strikeMethod: 'ATM' }),
     );
     expect(unsupported.errors).toEqual([]);
-    const compatibility = validateCanonicalCompatibility(unsupported.envelope);
+    const compatibility = validateMatrixCompatibility(unsupported.envelope);
     expect(compatibility.ok).toBe(false);
     expect(
       compatibility.errors.some(
@@ -574,7 +589,7 @@ describe('Canonical Strategy Definition compatibility matrix (producer side)', (
       },
     });
     expect(overCap.errors).toEqual([]);
-    const compatibility = validateCanonicalCompatibility(overCap.envelope);
+    const compatibility = validateMatrixCompatibility(overCap.envelope);
     expect(compatibility.ok).toBe(false);
     expect(compatibility.errors.some((e) => e.includes('QUANTITY_HARD_CAP'))).toBe(true);
   });
