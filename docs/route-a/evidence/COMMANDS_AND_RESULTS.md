@@ -203,3 +203,39 @@ Post-alignment facts:
 - Return callback: synchronously `202`/`200` accepted outbox stays `ACCEPTED` using only Kuber's current `ORDER_*` subset; no `SIGNAL_ACCEPTED`/`TRADE`/`POSITION` callback is required (dedicated test added; full 10-type set remains accepted read-only).
 - Callback secret: dedicated preferred, shared `KUBER_ALPHA_SERVICE_SECRET` PAPER fallback warns instead of blocking preflight; still blocked when no secret exists.
 - All Route A flags remain OFF; contract status TBD; E1–E8 pending/blocked; no findings closed; Gate 4 NOT SIGNED; no external PAPER/live calls made.
+
+---
+
+## 7. Bug-fix / hardening verification (01 Jan 2027, post-audit)
+
+Additional code fixes (Kuber-aligned contract validation, remote status mapping, callback secret precedence, GAP sequence watermark, canonical push retry fail-closed/aggregate status, source owner mismatch, frozen callback path) are recorded in `../BUGFIX_AND_HARDENING_2027-01-01.md`.
+
+```powershell
+cd backend
+npx vitest run src/__tests__/route-a-security-guard.spec.ts src/__tests__/route-a-return-flow.spec.ts `
+  src/__tests__/route-a-canonical-push.spec.ts src/__tests__/route-a-signal-producer.spec.ts `
+  src/__tests__/route-a-signal-dispatch.spec.ts src/__tests__/route-a-source-intake.spec.ts `
+  src/__tests__/route-a-contract-matrix.spec.ts --maxWorkers=1
+# 7 files passed; 95 tests passed (exit 0)
+
+npx vitest run --maxWorkers=2
+# Test Files  73 passed | 13 skipped (86)
+# Tests       802 passed | 66 skipped (868)
+# exit 0
+
+node node_modules/typescript/bin/tsc --noEmit --incremental false --pretty false
+# exit 0
+
+cd ../frontend
+node node_modules/typescript/bin/tsc --noEmit --pretty false
+# exit 0
+npx vitest run src/__tests__/route-a.test.tsx --environment=jsdom --maxWorkers=1 --testTimeout=120000
+# 1 file passed; 6 tests passed
+
+npx vitest run --maxWorkers=2 --testTimeout=120000
+# Test Files  55 passed (55)
+# Tests       501 passed (501)
+# exit 0
+```
+
+Post-fix facts: targeted 7 files/95 tests; backend full 73 passed/13 skipped files, 802 passed/66 skipped tests; frontend full 55 files/501 tests; frontend Route A 6/6; backend+frontend `tsc` exit 0; preflight unchanged (exit 1, 5 blockers + 1 warning); flags OFF; no finding closed; Gate 4 NOT SIGNED; no DB/PAPER/live calls.

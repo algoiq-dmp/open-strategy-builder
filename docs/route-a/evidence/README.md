@@ -20,18 +20,18 @@
 | `route-a-evidence.json` | Machine-readable summary of counts, proofs, migration IDs, finding status and external blockers (Sprint 7 snapshot) |
 | `sprint8-preflight.json` | Actual refreshed entry-gate preflight output (01 Jan 2027 post Kuber-response alignment): `readyForPaperE2E:false`, **5 blockers + 1 warning** (`ROUTE_A_RETURN_CALLBACK_SECRET_SHARED`), no external calls/flags changed by the script (`noExternalCallsMade` refers to the local-only script; separate manual read-only local Gateway probes are documented in `SPRINT8_ENTRY_GATE_PREFLIGHT.md` §2), Gate 4 NOT SIGNED — PAPER E2E not executed |
 | `post-alignment-verification.json` | Machine-readable post Kuber-response alignment verification (numeric token, 404 handling, return-event subset, callback secret fallback; 91 targeted tests; preflight 5 blockers + 1 warning; E1–E8 pending; flags OFF) — internal/mock only, no PAPER evidence |
-| `../KUBER_ALPHA_ROUTE_A_ALIGNMENT_CONFIRMATION_2027-01-01.md` + `../CONTRACT_V1_GAPS.md` | SF response to Kuber Alpha implementation/E1–E8 response and contract gap/E1–E8 tracker |
+| `../KUBER_ALPHA_ROUTE_A_ALIGNMENT_CONFIRMATION_2027-01-01.md` + `../CONTRACT_V1_GAPS.md` + `../BUGFIX_AND_HARDENING_2027-01-01.md` | SF response to Kuber Alpha implementation/E1–E8 response, contract gap/E1–E8 tracker, and post-audit bug-fix/hardening record |
 
 ## 1. Internal verification summary
 
 | Area | Result |
 |---|---|
 | Backend `tsc --noEmit` / `npm run build` | exit 0 |
-| Backend full unit/contract suite | **71 files passed / 13 skipped (84); 787 passed / 66 skipped (853)** (fresh post-alignment run 01 Jan 2027; Sprint 7 snapshot was 69/12 files, 777/65 tests) |
-| Route A targeted suites | **91/91 passed** (post-alignment) — canonical push 19, signal producer 18, signal dispatch 14, source intake 14, return flow 12, security/architecture guard 11, Sprint 7 contract matrix 3 |
+| Backend full unit/contract suite | **73 files passed / 13 skipped (86); 802 passed / 66 skipped (868)** (latest post-fix run 01 Jan 2027 incl. concurrent tests; earlier post-alignment run 71/13, 787/66; Sprint 7 snapshot 69/12, 777/65) |
+| Route A targeted suites | **95/95 passed** (post bug-fix hardening) — canonical push 21, signal producer 18, signal dispatch 14, source intake 15, return flow 13, security/architecture guard 11, Sprint 7 contract matrix 3 |
 | Route A scratch PostgreSQL persistence integration | **2/2 passed** on scratch DB migrated from zero (25 migrations) |
-| Frontend `tsc --noEmit` | exit 0 |
-| Frontend full suite | **54 files passed; 488 passed** (fresh post-alignment run 01 Jan 2027; Sprint 7 snapshot was 53/482) |
+| Frontend `tsc --noEmit` | exit 0 (post-fix; concurrent missing-comma syntax error in strategy-factory page fixed) |
+| Frontend full suite | **55 files passed; 501 passed** (latest post-fix run 01 Jan 2027 incl. concurrent approval-centre work; earlier post-alignment run 54/488; Sprint 7 snapshot 53/482) |
 | Help coverage test | **16/16 passed** |
 | Help PDF | 52 articles / 11 categories / 305 sections / 56 pages (served HTTP 200 `application/pdf`) |
 | Scratch PostgreSQL migration | 25/25 migrations applied from zero; all 5 `RouteA*` tables + 4 feedback columns present |

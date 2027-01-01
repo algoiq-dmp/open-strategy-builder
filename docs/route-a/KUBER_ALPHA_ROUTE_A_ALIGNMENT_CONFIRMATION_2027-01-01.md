@@ -44,7 +44,7 @@ Kuber Alpha `Ka2RouteASignalService.ParseToken` requires a positive Int64 numeri
 - Error code remains `INVALID_SIGNAL_TOKEN`.
 - Source intake (`buildRouteASignalFromEnvelope`) now also enforces the numeric token constraint and normalises numeric strings (e.g. `"00058626"` → `"58626"`); provider events with non-numeric/zero tokens are held at intake (`ROUTE_A_SOURCE_EXECUTION_FIELDS_MISSING` containing `signal.token`) rather than emitting an invalid request.
 - Updated files: `backend/src/modules/route-a/route-a-signal.contract.ts`, `backend/src/modules/route-a/route-a-source-intake.service.ts`, `backend/src/__tests__/route-a-signal-producer.spec.ts`, `backend/src/__tests__/route-a-source-intake.spec.ts`, and `docs/route-a/CONTRACT_V1_RC1_RESPONSE.md`.
-- Verification after change: Route A targeted tests **7 files / 91 tests passed**; backend `tsc --noEmit` exit 0. Selected PAPER instruments must use their numeric exchange/Surya tokens.
+- Verification after change: Route A targeted tests **7 files / 91 tests passed** at initial alignment; after the subsequent bug-fix/hardening pass **7 files / 95 tests passed**; backend `tsc --noEmit` exit 0. Selected PAPER instruments must use their numeric exchange/Surya tokens.
 
 ### 2.2 Unknown status query — HTTP 404 `SIGNAL_NOT_FOUND` (Kuber alignment note 2/§3 item 6)
 
@@ -80,6 +80,10 @@ Confirmed Strategy Factory does **not** wait for `SIGNAL_ACCEPTED`, `TRADE`, or 
 - SF follows S6 push contract: only approved strategies send `approvalStatus=APPROVED`; `approvalEvidenceRef` optional (≤512); `canonicalDefinition` object + 64-hex `definitionSha256`; Kuber fingerprint per existing S6 formula `version|definitionSha256|canonicalDefinition`.
 - Please confirm before PAPER whether `definitionSha256` is over the canonical definition object only (SF will align its S6 mapper/tests if any scope change is required). SF will not self-set `ROUTE_A_CONTRACT_STATUS` to `SIGNED`/`PAPER_APPROVED`.
 
+### 2.5a Post-audit bug-fix / hardening pass (01 Jan 2027)
+
+A follow-up code audit fixed remaining internal Route A bugs without changing external status: Kuber-aligned validation for idempotencyKey/externalStrategyId/sourceId/canonicalStrategyId/quantity/integer/LIMIT-SL price/SL-SL-M triggerPrice; source intake holds missing price/trigger and forwards provider `triggerPrice`; remote status parser handles Kuber `FILLED`/`PARTIALLY_FILLED`/`CANCELLED`/`RECEIVED`/`VALIDATED`/`UNKNOWN_RECONCILIATION_REQUIRED`; dedicated callback secret takes precedence exclusively; GAP no longer poisons sequence watermark; `retryOutbox` fails closed when flag OFF; canonical status summary/reconcile candidates use aggregate counts; source binding owner mismatch blocked; frozen callback path validated. Full details and verification: `BUGFIX_AND_HARDENING_2027-01-01.md`. E1–E8 remain pending; findings unchanged; Gate 4 NOT SIGNED.
+
 ### 2.6 Strict PAPER prerequisites (Kuber alignment note 4)
 
 - SF has updated its handover/runbook references to reflect that all listed Kuber prerequisites must be satisfied before PAPER signal acceptance; SF will not activate strategies, self-map owner/source/strategy, or assert another customer's identity.
@@ -91,7 +95,7 @@ Confirmed Strategy Factory does **not** wait for `SIGNAL_ACCEPTED`, `TRADE`, or 
 
 | Check | Result |
 |---|---|
-| Route A targeted tests (7 spec files) | **91/91 passed** |
+| Route A targeted tests (7 spec files) | **95/95 passed** (post bug-fix hardening) |
 | Backend `tsc --noEmit` | **exit 0** |
 | Route A flags in local env | **OFF** (no `ROUTE_A_*` keys in `backend/.env` / `backend/.env.local`; defaults in `.env.example` are OFF/TBD) |
 | Contract status | **TBD** (unchanged; owner sign-off pending) |
