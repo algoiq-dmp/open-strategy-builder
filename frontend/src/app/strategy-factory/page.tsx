@@ -103,7 +103,7 @@ export default function StrategyFactoryPage() {
             <p className="text-lg text-gray-600 max-w-3xl mx-auto leading-relaxed">
               Strategy Factory is the <strong>Enterprise Algorithmic Strategy Development Platform</strong> of the
               Algo IQ Ecosystem. It provides a complete lifecycle for professional strategy development — from
-              AI-assisted creation through backtesting, optimization, paper trading, and live deployment.
+              AI-assisted creation, backtesting and validation, and preparation for handoff to Kuber Alpha. Execution and any paper or live trading remain in Kuber Alpha.
               Strategy Factory bridges quantitative research with institutional execution.
             </p>
           </motion.div>
@@ -147,8 +147,8 @@ export default function StrategyFactoryPage() {
               </h2>
               <p className="text-lg text-gray-600 max-w-3xl mx-auto">
                 Every strategy must pass 6 rigorous testing phases before certification. 
-                Historical backtesting, walk-forward analysis, Monte Carlo simulation, scenario testing, 
-                paper trading, and 102 UAT test cases.
+                Historical backtesting, walk-forward analysis, Monte Carlo simulation, scenario testing 
+                and UAT test cases. Trading validation (paper/live) and execution belong to Kuber Alpha.
               </p>
             </motion.div>
 
@@ -158,7 +158,7 @@ export default function StrategyFactoryPage() {
                 { step: 2, label: "Walk-Forward", sub: "3 Windows", icon: TrendingUp },
                 { step: 3, label: "Monte Carlo", sub: "1000 Runs", icon: Zap },
                 { step: 4, label: "Scenarios", sub: "15 Markets", icon: Globe },
-                { step: 5, label: "Paper Trade", sub: "30 Days", icon: FileText },
+                { step: 5, label: "Kuber Alpha Handoff", sub: "Readiness", icon: FileText },
                 { step: 6, label: "UAT", sub: "102 Tests", icon: CheckSquare },
               ].map((item, i) => (
                 <motion.div
@@ -230,7 +230,7 @@ export default function StrategyFactoryPage() {
                       {link.label}
                       <ArrowRight className="w-4 h-4 opacity-0 group-hover:opacity-100 -translate-x-2 group-hover:translate-x-0 transition-all" />
                     </h3>
-                    <p className="text-sm text-gray-500">{link.desc}</p>
+                    <p className="text-base text-gray-600">{link.desc}</p>
                   </Link>
                 </motion.div>
               ))}
@@ -257,7 +257,7 @@ export default function StrategyFactoryPage() {
               </p>
               <div className="flex flex-wrap gap-2 mb-6">
                 {["2% Risk Rule", "3 Exit Types", "Walk-Forward", "No Martingale", "Greeks Limits", "Kill Switch"].map((tag) => (
-                  <span key={tag} className="text-xs font-medium px-3 py-1 rounded-lg bg-white/80 text-blue-700 border border-blue-200">{tag}</span>
+                  <span key={tag} className="text-sm font-medium px-3 py-1 rounded-lg bg-white/80 text-blue-700 border border-blue-200">{tag}</span>
                 ))}
               </div>
               <Link href="/strategy-factory/guidelines" className="inline-flex items-center gap-2 text-blue-600 font-semibold hover:text-blue-700">
@@ -281,7 +281,7 @@ export default function StrategyFactoryPage() {
               </p>
               <div className="flex flex-wrap gap-2 mb-6">
                 {["Certify", "Compile", "Allocate", "Route", "Monitor"].map((tag) => (
-                  <span key={tag} className="text-xs font-medium px-3 py-1 rounded-lg bg-white/80 text-emerald-700 border border-emerald-200">{tag}</span>
+                  <span key={tag} className="text-sm font-medium px-3 py-1 rounded-lg bg-white/80 text-emerald-700 border border-emerald-200">{tag}</span>
                 ))}
               </div>
               <Link href="/strategy-factory/execution" className="inline-flex items-center gap-2 text-emerald-600 font-semibold hover:text-emerald-700">
@@ -331,7 +331,7 @@ export default function StrategyFactoryPage() {
                     {product.name}
                   </h4>
                 </div>
-                <p className="text-xs text-gray-500 leading-relaxed">{product.tagline}</p>
+                <p className="text-sm text-gray-500 leading-relaxed">{product.tagline}</p>
               </motion.div>
             ))}
           </div>
@@ -390,8 +390,8 @@ export default function StrategyFactoryPage() {
               },
               {
                 icon: FileText,
-                title: "Paper Trading",
-                desc: "30-day live simulation with virtual capital across all market conditions",
+                title: "Kuber Alpha Validation",
+                desc: "Validation guidance only — paper/live trading validation is owned by Kuber Alpha",
                 href: "/strategy-factory/testing/paper-trading",
                 grad: "from-rose-50 to-pink-50",
                 iconClr: "text-rose-600",
@@ -499,7 +499,7 @@ export default function StrategyFactoryPage() {
                   <item.icon className={`w-5 h-5 ${item.iconClr}`} />
                 </div>
                 <h3 className="text-sm font-semibold text-gray-900 mb-1.5">{item.title}</h3>
-                <p className="text-xs text-gray-500 leading-relaxed mb-4 flex-1">{item.desc}</p>
+                <p className="text-sm text-gray-500 leading-relaxed mb-4 flex-1">{item.desc}</p>
                 <Link
                   href={item.href}
                   className="text-sm font-medium text-blue-600 hover:text-blue-700 flex items-center gap-1 group/link"

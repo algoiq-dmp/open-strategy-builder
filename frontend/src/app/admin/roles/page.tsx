@@ -210,7 +210,7 @@ export default function AdminRolesPage() {
                 {formOpen ? (
                   <SlideUp className="space-y-3">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                         {editId ? "Edit role" : "Create role"}
                       </p>
                       <Button size="sm" variant="ghost" onClick={closeForm}>Close</Button>
@@ -221,23 +221,23 @@ export default function AdminRolesPage() {
                           value={form.name}
                           onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
                           placeholder="Role name (snake_case)"
-                          className="h-8 rounded-md border border-border/50 bg-background px-2.5 text-xs outline-none focus:border-primary/50"
+                          className="h-8 rounded-md border border-border/50 bg-background px-2.5 text-sm outline-none focus:border-primary/50"
                         />
                       )}
                       <input
                         value={form.displayName}
                         onChange={(e) => setForm((p) => ({ ...p, displayName: e.target.value }))}
                         placeholder="Display name"
-                        className="h-8 rounded-md border border-border/50 bg-background px-2.5 text-xs outline-none focus:border-primary/50"
+                        className="h-8 rounded-md border border-border/50 bg-background px-2.5 text-sm outline-none focus:border-primary/50"
                       />
                       <input
                         value={form.description}
                         onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
                         placeholder="Description"
-                        className="h-8 rounded-md border border-border/50 bg-background px-2.5 text-xs outline-none focus:border-primary/50 sm:col-span-2"
+                        className="h-8 rounded-md border border-border/50 bg-background px-2.5 text-sm outline-none focus:border-primary/50 sm:col-span-2"
                       />
                       <div className="flex items-center gap-1.5">
-                        <label className="text-xs text-muted-foreground" htmlFor="role-level">Level:</label>
+                        <label className="text-sm text-muted-foreground" htmlFor="role-level">Level:</label>
                         <input
                           id="role-level"
                           type="number"
@@ -245,19 +245,19 @@ export default function AdminRolesPage() {
                           onChange={(e) => setForm((p) => ({ ...p, level: parseInt(e.target.value) || 0 }))}
                           min={0}
                           max={100}
-                          className="h-8 w-20 rounded-md border border-border/50 bg-background px-2.5 text-xs outline-none focus:border-primary/50"
+                          className="h-8 w-20 rounded-md border border-border/50 bg-background px-2.5 text-sm outline-none focus:border-primary/50"
                         />
                       </div>
                     </div>
                     <div>
-                      <label className="mb-1 block text-xs text-muted-foreground">Permissions:</label>
+                      <label className="mb-1 block text-sm text-muted-foreground">Permissions:</label>
                       <div className="flex flex-wrap gap-1">
                         {ALL_PERMISSIONS.map((perm) => (
                           <button
                             key={perm}
                             type="button"
                             onClick={() => togglePermission(perm)}
-                            className={`rounded-full px-1.5 py-0.5 text-xs font-medium transition-colors ${
+                            className={`rounded-full px-1.5 py-0.5 text-sm font-medium transition-colors ${
                               form.permissions.includes(perm)
                                 ? "bg-primary text-primary-foreground"
                                 : "bg-muted text-muted-foreground hover:text-foreground"
@@ -282,7 +282,7 @@ export default function AdminRolesPage() {
                 ) : selectedRole ? (
                   <div className="space-y-4">
                     <div>
-                      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                         Selected role
                       </p>
                       <h2 className="mt-1 text-base font-semibold text-foreground">{selectedRole.displayName}</h2>
@@ -294,10 +294,10 @@ export default function AdminRolesPage() {
                       </div>
                     </div>
                     {selectedRole.description && (
-                      <p className="text-xs leading-5 text-muted-foreground">{selectedRole.description}</p>
+                      <p className="text-sm leading-6 text-muted-foreground">{selectedRole.description}</p>
                     )}
                     <div>
-                      <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      <p className="mb-1 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                         Permissions
                       </p>
                       <div className="flex flex-wrap gap-1">

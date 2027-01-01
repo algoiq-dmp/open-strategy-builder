@@ -27,7 +27,7 @@ export default function ValidationGuidancePage() {
           <FlaskConical className="h-6 w-6 text-blue-600" />
           <h1 className="text-3xl font-bold text-gray-900">Validation &amp; Testing Guidance</h1>
         </div>
-        <p className="mb-8 text-sm leading-6 text-gray-600">
+        <p className="mb-8 text-base leading-7 text-gray-600">
           Strategy Factory validates strategy configuration and documentation. It does not run a paper-trading or virtual-execution
           engine — trading validation and execution are handled by <strong>Kuber Alpha</strong>.
         </p>
@@ -38,12 +38,12 @@ export default function ValidationGuidancePage() {
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-green-600" />
               <div>
                 <p className="text-sm font-medium text-gray-900">{c.label}</p>
-                <p className="mt-1 text-xs leading-5 text-gray-600">{c.detail}</p>
+                <p className="mt-1 text-sm leading-6 text-gray-600">{c.detail}</p>
               </div>
             </div>
           ))}
         </div>
-        <p className="mt-8 rounded-xl border border-gray-100 bg-gray-50 p-4 text-xs leading-5 text-gray-600">
+        <p className="mt-8 rounded-xl border border-gray-100 bg-gray-50 p-4 text-sm leading-6 text-gray-600">
           Backtesting in Strategy Factory uses deterministic synthetic paths with an explicit disclaimer and is a design aid,
           not historical performance evidence. Reference backtest methodology and acceptance records remain available in the
           project documentation.

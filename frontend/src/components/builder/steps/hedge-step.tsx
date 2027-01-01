@@ -85,7 +85,7 @@ export function HedgeStep() {
                   >
                     {hedge.type === opt.value && <div className="h-1.5 w-1.5 rounded-full bg-primary" />}
                   </div>
-                  <span className="text-xs font-medium text-foreground">{opt.label}</span>
+                  <span className="text-sm font-medium text-foreground">{opt.label}</span>
                 </div>
                 <p className="text-xs text-muted-foreground ml-5">{opt.description}</p>
               </button>
@@ -187,7 +187,7 @@ export function HedgeStep() {
                 {(hedge.rehedgeRules ?? []).map((group, groupIndex) => (
                   <div key={group.id || groupIndex} className="rounded-md border border-border/60 bg-muted/10 p-3">
                     <div className="mb-2 flex items-center justify-between">
-                      <span className="text-xs font-medium text-muted-foreground">
+                      <span className="text-sm font-medium text-muted-foreground">
                         Re-hedge group {groupIndex + 1}
                       </span>
                       <button

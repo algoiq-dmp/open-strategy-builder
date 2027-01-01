@@ -182,7 +182,7 @@ export function KnowledgeDashboard({ entries, onSelect, onSearchFocus }: Knowled
                 <span className={cn("text-muted-foreground/80 group-hover:text-current transition-colors", stat.color)}>
                   {stat.icon}
                 </span>
-                <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                <span className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
                   {stat.label}
                 </span>
               </div>
@@ -252,7 +252,7 @@ export function KnowledgeDashboard({ entries, onSelect, onSearchFocus }: Knowled
                   {cat.icon}
                 </motion.span>
                 <div>
-                  <div className="text-xs font-medium text-foreground">{cat.label}</div>
+                  <div className="text-sm font-medium text-foreground">{cat.label}</div>
                   <div className="text-xs text-muted-foreground">{cat.count} entries</div>
                 </div>
               </motion.button>
@@ -311,7 +311,7 @@ export function KnowledgeDashboard({ entries, onSelect, onSearchFocus }: Knowled
                 </span>
                 <span
                   className={cn(
-                    "shrink-0 rounded px-1.5 py-0.5 text-xs font-medium border",
+                    "shrink-0 rounded px-1.5 py-0.5 text-sm font-medium border",
                     entry.category === "STRATEGY" && "bg-primary/10 text-primary border-primary/20",
                     entry.category === "ARCHITECTURE" && "bg-cyan-500/10 text-cyan-500 border-cyan-500/20",
                     entry.category === "PATTERN" && "bg-purple-500/10 text-purple-500 border-purple-500/20",

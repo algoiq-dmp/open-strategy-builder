@@ -19,7 +19,7 @@ const lifecycleSteps: LifecycleStep[] = [
   { id: "backtesting", label: "Backtesting", phase: "validation" },
   { id: "optimisation", label: "Optimisation", phase: "validation" },
   { id: "walk-forward", label: "Walk Forward", phase: "validation" },
-  { id: "paper-trading", label: "Paper Trading", phase: "validation" },
+  { id: "paper-trading", label: "Kuber Alpha Validation", phase: "validation" },
   { id: "dxcc", label: "DXCC Validation", phase: "deployment" },
   { id: "kuber-alpha", label: "Kuber Alpha Allocation", phase: "deployment" },
   { id: "vega-oms", label: "Vega OMS", phase: "deployment" },

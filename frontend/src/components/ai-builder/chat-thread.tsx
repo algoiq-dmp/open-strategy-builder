@@ -103,10 +103,10 @@ export function AiChatThread({
       <div className="flex items-center justify-between border-b border-border/60 px-3 py-2">
         <div className="flex items-center gap-2">
           <Bot className="h-4 w-4 text-primary" />
-          <span className="text-xs font-semibold text-foreground">AI Strategy Builder</span>
+          <span className="text-sm font-semibold text-foreground">AI Strategy Builder</span>
           <Badge variant="outline" size="sm">{session.language.toUpperCase()}</Badge>
         </div>
-        <span className="text-xs text-muted-foreground">
+        <span className="text-meta text-muted-foreground">
           {readOnly
             ? "This conversation is read-only"
             : uploading
@@ -121,7 +121,7 @@ export function AiChatThread({
             <span
               key={attachment.id}
               title={`${attachment.filename} · ${attachment.kind} · ${attachment.charCount} chars extracted`}
-              className="inline-flex items-center gap-1 rounded-md border border-border/70 bg-muted/40 px-2 py-0.5 text-xs text-muted-foreground"
+              className="inline-flex items-center gap-1 rounded-md border border-border/70 bg-muted/40 px-2 py-0.5 text-meta text-muted-foreground"
             >
               <Paperclip className="h-3 w-3" />
               <span className="max-w-[240px] truncate text-foreground 2xl:max-w-[360px]">{attachment.filename}</span>
@@ -169,7 +169,7 @@ export function AiChatThread({
               )}
               <div
                 className={cn(
-                  "max-w-[85%] rounded-lg px-3 py-2 text-xs leading-5",
+                  "max-w-[85%] rounded-lg px-3 py-2 text-sm leading-6",
                   isUser
                     ? message.kind === "attachment"
                       ? "border border-primary/40 bg-primary/10 text-foreground"
@@ -203,7 +203,7 @@ export function AiChatThread({
         })}
 
         {(sending || uploading) && (
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <div className="flex items-center gap-2 text-meta text-muted-foreground">
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
             {uploading
               ? "Reading the attached file/image and checking what details are still pending…"
@@ -213,7 +213,7 @@ export function AiChatThread({
 
         {session.messages.length <= 1 && !busy && (
           <div className="mt-2 space-y-1.5">
-            <p className="text-xs font-medium text-muted-foreground">Try an example:</p>
+            <p className="text-sm font-medium text-muted-foreground">Try an example:</p>
             {EXAMPLES.map((example) => (
               <button
                 key={example}
@@ -222,7 +222,7 @@ export function AiChatThread({
                   setInput(example);
                   inputRef.current?.focus();
                 }}
-                className="block w-full rounded-md border border-border/60 px-2.5 py-1.5 text-left text-xs text-foreground transition-colors hover:bg-muted"
+                className="block w-full rounded-md border border-border/60 px-2.5 py-1.5 text-left text-sm text-foreground transition-colors hover:bg-muted"
               >
                 {example}
               </button>
@@ -234,10 +234,10 @@ export function AiChatThread({
 
       {pendingQuestions.length > 0 && !readOnly && (
         <div className="border-t border-accent/40 bg-accent/5 px-3 py-2">
-          <p className="text-xs font-medium text-foreground">
+          <p className="text-sm font-medium text-foreground">
             Before I build the strategy, the AI needs these pending details:
           </p>
-          <ol className="mt-1 list-inside list-decimal space-y-0.5 text-xs text-muted-foreground">
+          <ol className="mt-1 list-inside list-decimal space-y-0.5 text-meta text-muted-foreground">
             {pendingQuestions.map((question) => (
               <li key={question.field}>{question.text}</li>
             ))}
@@ -290,7 +290,7 @@ export function AiChatThread({
                   : "Describe your trading idea, or attach a file/image with the strategy details…"
             }
             aria-label="Message the AI strategy builder"
-            className="min-h-[56px] flex-1 resize-y rounded-md border border-input bg-background px-3 py-2 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+            className="min-h-[56px] flex-1 resize-y rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
           />
           <Button
             size="sm"
@@ -302,7 +302,7 @@ export function AiChatThread({
             Send
           </Button>
         </div>
-        <p className="mt-1.5 text-xs text-muted-foreground">
+        <p className="mt-1.5 text-meta text-muted-foreground">
           Enter to send · Shift+Enter for a new line · Attach .txt/.md/.csv/.json/.yaml/PDF/DOCX or
           image (PNG/JPG/WEBP/BMP/TIFF, OCR) up to 8 MB · Drag-and-drop supported. The assistant
           must ask any pending details before building, configures fields only, and cannot place

@@ -31,7 +31,7 @@ const architectureLayers = [
       { label: "Backtesting", desc: "Historical replay, tick/OHLC data, Monte Carlo simulation" },
       { label: "Optimization", desc: "Parameter sweeps, genetic algorithms, AI optimization" },
       { label: "Validation", desc: "Walk-forward analysis, out-of-sample testing" },
-      { label: "Paper Trading", desc: "Live simulation with virtual capital" },
+      { label: "Kuber Alpha Validation", desc: "Trading validation is owned by Kuber Alpha — not Strategy Factory" },
       { label: "DXCC Compilation", desc: "Strategy DNA integrity, execution object generation" },
       { label: "Allocation", desc: "Kuber Alpha portfolio allocation and capital management" },
       { label: "Execution", desc: "Vega OMS order routing to broker APIs" },
@@ -91,7 +91,7 @@ export default function ArchitecturePage() {
                     className="bg-white border border-gray-100 rounded-xl p-5 hover:border-blue-200 hover:shadow-md transition-all"
                   >
                     <h3 className="font-semibold text-gray-900 text-sm mb-1">{item.label}</h3>
-                    <p className="text-sm text-gray-500 leading-relaxed">{item.desc}</p>
+                    <p className="text-base text-gray-600 leading-relaxed">{item.desc}</p>
                   </div>
                 ))}
               </div>
@@ -107,7 +107,7 @@ export default function ArchitecturePage() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="bg-white border border-gray-100 rounded-xl p-5">
                 <h3 className="font-semibold text-gray-900 mb-2">Backup Strategy</h3>
-                <ul className="text-sm text-gray-500 space-y-1">
+                <ul className="text-base text-gray-600 space-y-1">
                   <li>• Daily database backups at 2 AM</li>
                   <li>• 30-day retention policy</li>
                   <li>• S3 remote storage (optional)</li>
@@ -116,7 +116,7 @@ export default function ArchitecturePage() {
               </div>
               <div className="bg-white border border-gray-100 rounded-xl p-5">
                 <h3 className="font-semibold text-gray-900 mb-2">Recovery Objectives</h3>
-                <ul className="text-sm text-gray-500 space-y-1">
+                <ul className="text-base text-gray-600 space-y-1">
                   <li>• RTO: 1 hour (manual deploy from backup)</li>
                   <li>• RPO: 24 hours (daily backup cadence)</li>
                   <li>• Restore tested monthly</li>
@@ -124,7 +124,7 @@ export default function ArchitecturePage() {
               </div>
               <div className="bg-white border border-gray-100 rounded-xl p-5">
                 <h3 className="font-semibold text-gray-900 mb-2">High Availability</h3>
-                <ul className="text-sm text-gray-500 space-y-1">
+                <ul className="text-base text-gray-600 space-y-1">
                   <li>• PM2 cluster mode (2+ instances)</li>
                   <li>• Docker restart: unless-stopped</li>
                   <li>• Health checks on all services</li>

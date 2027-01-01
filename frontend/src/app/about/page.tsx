@@ -166,16 +166,16 @@ export default function AboutPage() {
         </div>
         <div className="ml-auto flex items-center gap-3">
           <Link href="/">
-            <span className="text-xs text-muted-foreground hover:text-foreground transition-colors">Home</span>
+            <span className="text-sm text-muted-foreground hover:text-foreground transition-colors">Home</span>
           </Link>
           <Link href="/guidelines">
-            <span className="text-xs text-muted-foreground hover:text-foreground transition-colors">Guidelines</span>
+            <span className="text-sm text-muted-foreground hover:text-foreground transition-colors">Guidelines</span>
           </Link>
           <Link href="/dashboard">
-            <span className="ml-2 text-xs text-muted-foreground hover:text-foreground transition-colors">Dashboard</span>
+            <span className="ml-2 text-sm text-muted-foreground hover:text-foreground transition-colors">Dashboard</span>
           </Link>
           <Link href="/login">
-            <span className="ml-2 text-xs text-muted-foreground hover:text-foreground transition-colors">Sign In</span>
+            <span className="ml-2 text-sm text-muted-foreground hover:text-foreground transition-colors">Sign In</span>
           </Link>
         </div>
       </nav>
@@ -237,7 +237,7 @@ export default function AboutPage() {
             <div className="grid gap-3 sm:grid-cols-2">
               <GlowCard color="primary">
                 <div className="p-4">
-                  <h3 className="text-xs font-semibold mb-1.5">No-Code Strategy Design</h3>
+                  <h3 className="text-base font-semibold mb-1.5">No-Code Strategy Design</h3>
                   <p className="text-xs text-muted-foreground leading-relaxed">
                     Design complex multi-leg options strategies through a visual 10-step wizard.
                     No programming required — configure every parameter through intuitive forms,
@@ -248,7 +248,7 @@ export default function AboutPage() {
               </GlowCard>
               <GlowCard color="green">
                 <div className="p-4">
-                  <h3 className="text-xs font-semibold mb-1.5">Portable Strategy Packages</h3>
+                  <h3 className="text-base font-semibold mb-1.5">Portable Strategy Packages</h3>
                   <p className="text-xs text-muted-foreground leading-relaxed">
                     Every strategy is a self-contained folder of 17 files (Markdown + JSON + DNA).
                     Copy it between environments, share it with colleagues, or archive it for
@@ -259,7 +259,7 @@ export default function AboutPage() {
               </GlowCard>
               <GlowCard color="primary">
                 <div className="p-4">
-                  <h3 className="text-xs font-semibold mb-1.5">AI-Powered Assistance</h3>
+                  <h3 className="text-base font-semibold mb-1.5">AI-Powered Assistance</h3>
                   <p className="text-xs text-muted-foreground leading-relaxed">
                     Built-in LLM integration suggests strategy names, descriptions, risk profiles,
                     leg configurations, entry rules, and risk rules. The AI analyzes your family
@@ -270,7 +270,7 @@ export default function AboutPage() {
               </GlowCard>
               <GlowCard color="gold">
                 <div className="p-4">
-                  <h3 className="text-xs font-semibold mb-1.5">Institutional-Grade Documentation</h3>
+                  <h3 className="text-base font-semibold mb-1.5">Institutional-Grade Documentation</h3>
                   <p className="text-xs text-muted-foreground leading-relaxed">
                     Every strategy generates 13 Markdown documents written for both humans and AI.
                     Strategy definitions, developer logic (pseudocode), trade plans, state machines,
@@ -281,7 +281,7 @@ export default function AboutPage() {
               </GlowCard>
               <GlowCard color="primary">
                 <div className="p-4">
-                  <h3 className="text-xs font-semibold mb-1.5">Cryptographic Integrity</h3>
+                  <h3 className="text-base font-semibold mb-1.5">Cryptographic Integrity</h3>
                   <p className="text-xs text-muted-foreground leading-relaxed">
                     Every strategy generates a unique DNA signature with a cryptographic hash of
                     all configuration parameters. When a package is imported or compiled, the hash
@@ -292,7 +292,7 @@ export default function AboutPage() {
               </GlowCard>
               <GlowCard color="green">
                 <div className="p-4">
-                  <h3 className="text-xs font-semibold mb-1.5">Full Audit Trail</h3>
+                  <h3 className="text-base font-semibold mb-1.5">Full Audit Trail</h3>
                   <p className="text-xs text-muted-foreground leading-relaxed">
                     Every save appends a version entry to the Knowledge Base with timestamp,
                     changes, and the complete strategy snapshot. The version history supports
@@ -363,7 +363,7 @@ export default function AboutPage() {
             <div className="grid gap-3 sm:grid-cols-3">
               <GlowCard color="primary">
                 <div className="p-4">
-                  <h3 className="text-xs font-semibold mb-1.5">Frontend</h3>
+                  <h3 className="text-base font-semibold mb-1.5">Frontend</h3>
                   <p className="text-xs text-muted-foreground leading-relaxed">
                     Next.js 15 + React 19 + TypeScript. Zustand stores with persist middleware.
                     Framer Motion animations. DnD Kit for drag-and-drop. Responsive design with
@@ -373,17 +373,17 @@ export default function AboutPage() {
               </GlowCard>
               <GlowCard color="green">
                 <div className="p-4">
-                  <h3 className="text-xs font-semibold mb-1.5">Backend</h3>
+                  <h3 className="text-base font-semibold mb-1.5">Backend</h3>
                   <p className="text-xs text-muted-foreground leading-relaxed">
                     NestJS + Prisma ORM + PostgreSQL. JWT authentication with passport. 6 modules
                     covering strategies, templates, library, versions, adjustments, and validation.
-                    RESTful API with class-validator DTOs. Service layer with graceful mock fallback.
+                    Backend services expose DTO-validated API endpoints; unavailable data renders an explicit unavailable state instead of placeholder values.
                   </p>
                 </div>
               </GlowCard>
               <GlowCard color="gold">
                 <div className="p-4">
-                  <h3 className="text-xs font-semibold mb-1.5">Package System</h3>
+                  <h3 className="text-base font-semibold mb-1.5">Package System</h3>
                   <p className="text-xs text-muted-foreground leading-relaxed">
                     18-file strategy package generator producing 13 Markdown documents + 3 JSON
                     configs + 1 README + 1 Knowledge Base. ZIP export with 4 variants. Import

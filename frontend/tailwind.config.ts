@@ -20,6 +20,23 @@ const config: Config = {
         // 1920×1080 desktop workspace breakpoint (2xl = 1536px by default).
         "3xl": "1920px",
       },
+      /**
+       * Readable typography scale (UI/UX improvement 2027-01-01):
+       *   body 15–16px · controls/labels/tables/nav ≥14px · meta/helper ≥13px.
+       * `xs` is lifted to 13px so legacy `text-xs` metadata never renders as
+       * 12px squint text; semantic aliases (`meta`, `label`, `body`, `section`,
+       * `kpi`) are the preferred classes in new work.
+       */
+      fontSize: {
+        xs: ["0.8125rem", { lineHeight: "1.25rem" }],
+        sm: ["0.875rem", { lineHeight: "1.375rem" }],
+        base: ["0.9375rem", { lineHeight: "1.5rem" }],
+        meta: ["0.8125rem", { lineHeight: "1.25rem" }],
+        label: ["0.875rem", { lineHeight: "1.25rem" }],
+        body: ["0.9375rem", { lineHeight: "1.5rem" }],
+        section: ["1.0625rem", { lineHeight: "1.5rem" }],
+        kpi: ["1.75rem", { lineHeight: "2.125rem" }],
+      },
       colors: {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",

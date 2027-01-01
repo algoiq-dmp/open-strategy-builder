@@ -327,11 +327,12 @@ export default function KnowledgePage() {
                 onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
                 className="rounded-md p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
                 title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+                aria-label={sidebarCollapsed ? "Expand knowledge sidebar" : "Collapse knowledge sidebar"}
               >
                 {sidebarCollapsed ? (
-                  <PanelLeft className="h-4 w-4" />
+                  <PanelLeft className="h-4 w-4" aria-hidden="true" />
                 ) : (
-                  <PanelLeftClose className="h-4 w-4" />
+                  <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
                 )}
               </button>
 
@@ -359,7 +360,7 @@ export default function KnowledgePage() {
                 onClick={() => setShowNewForm(!showNewForm)}
                 whileHover={{ scale: 1.03 }}
                 whileTap={{ scale: 0.97 }}
-                className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
               >
                 <Plus className="h-3.5 w-3.5" />
                 New Entry
@@ -369,7 +370,7 @@ export default function KnowledgePage() {
                 disabled={seeding}
                 whileHover={!seeding ? { scale: 1.03 } : {}}
                 whileTap={!seeding ? { scale: 0.97 } : {}}
-                className="inline-flex items-center gap-1.5 rounded-md border border-border/50 bg-muted/30 px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-md border border-border/50 bg-muted/30 px-3 py-1.5 text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors disabled:opacity-50"
               >
                 <RefreshCw className={seeding ? "animate-spin h-3.5 w-3.5" : "h-3.5 w-3.5"} />
                 Seed
@@ -388,12 +389,14 @@ export default function KnowledgePage() {
                 >
                   <div className="space-y-3 rounded-lg border border-border/50 bg-muted/30 p-4 mb-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-medium text-foreground">Create New Knowledge Entry</span>
+                    <span className="text-sm font-medium text-foreground">Create New Knowledge Entry</span>
                     <button
                       onClick={() => setShowNewForm(false)}
                       className="rounded p-0.5 text-muted-foreground hover:text-foreground transition-colors"
+                      aria-label="Close new knowledge entry form"
+                      title="Close"
                     >
-                      <X className="h-3.5 w-3.5" />
+                      <X className="h-4 w-4" aria-hidden="true" />
                     </button>
                   </div>
                   <input
@@ -429,14 +432,14 @@ export default function KnowledgePage() {
                   <div className="flex justify-end gap-2">
                     <button
                       onClick={() => setShowNewForm(false)}
-                      className="rounded-md px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
+                      className="rounded-md px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
                     >
                       Cancel
                     </button>
                     <button
                       onClick={handleCreate}
                       disabled={!newEntry.title.trim() || !newEntry.content.trim()}
-                      className="rounded-md bg-primary px-4 py-1.5 text-xs font-medium text-primary-foreground disabled:opacity-50 hover:bg-primary/90 transition-all"
+                      className="rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-primary-foreground disabled:opacity-50 hover:bg-primary/90 transition-all"
                     >
                       Save Entry
                     </button>
@@ -541,7 +544,7 @@ export default function KnowledgePage() {
             {viewMode === "document" && selectedEntry ? (
               <div className="space-y-4">
                 <div>
-                  <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  <p className="flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                     <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
                     Entry details
                   </p>
@@ -552,7 +555,7 @@ export default function KnowledgePage() {
                 </div>
                 {selectedEntry.tags && selectedEntry.tags.length > 0 && (
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Tags</p>
+                    <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Tags</p>
                     <div className="mt-1.5 flex flex-wrap gap-1">
                       {(Array.isArray(selectedEntry.tags) ? selectedEntry.tags : String(selectedEntry.tags).split(","))
                         .filter(Boolean)
@@ -570,7 +573,7 @@ export default function KnowledgePage() {
                     .slice(0, 6);
                   return related.length > 0 ? (
                     <div>
-                      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                         Related entries
                       </p>
                       <div className="mt-1.5 space-y-1">
@@ -579,7 +582,7 @@ export default function KnowledgePage() {
                             key={item.id}
                             type="button"
                             onClick={() => handleSelectEntry(item)}
-                            className="block w-full rounded px-1.5 py-1 text-left text-xs leading-5 text-foreground transition-colors hover:bg-muted/50 hover:text-primary"
+                            className="block w-full rounded px-1.5 py-1 text-left text-sm leading-5 text-foreground transition-colors hover:bg-muted/50 hover:text-primary"
                           >
                             {item.title}
                           </button>
@@ -592,7 +595,7 @@ export default function KnowledgePage() {
             ) : (
               <div className="space-y-4">
                 <div>
-                  <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  <p className="flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                     <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
                     Knowledge overview
                   </p>
@@ -602,7 +605,7 @@ export default function KnowledgePage() {
                   <p className="text-xs text-muted-foreground">entries in the knowledge base</p>
                 </div>
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                     By category
                   </p>
                   <div className="mt-1.5 space-y-1">
@@ -619,7 +622,7 @@ export default function KnowledgePage() {
                   </div>
                 </div>
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                     Recent entries
                   </p>
                   <div className="mt-1.5 space-y-1">
@@ -628,7 +631,7 @@ export default function KnowledgePage() {
                         key={item.id}
                         type="button"
                         onClick={() => handleSelectEntry(item)}
-                        className="block w-full rounded px-1.5 py-1 text-left text-xs leading-5 text-foreground transition-colors hover:bg-muted/50 hover:text-primary"
+                        className="block w-full rounded px-1.5 py-1 text-left text-sm leading-5 text-foreground transition-colors hover:bg-muted/50 hover:text-primary"
                       >
                         {item.title}
                       </button>

@@ -23,7 +23,7 @@ const workflowSteps: WorkflowStep[] = [
   { label: "AI Builder", color: "bg-violet-500" },
   { label: "Backtesting", color: "bg-amber-500" },
   { label: "Optimisation", color: "bg-orange-500" },
-  { label: "Paper Trading", color: "bg-cyan-500" },
+  { label: "Kuber Alpha Validation", color: "bg-cyan-500" },
   { label: "DXCC", color: "bg-rose-500" },
   { label: "Kuber Alpha", color: "bg-indigo-500" },
   { label: "Vega OMS", color: "bg-teal-500" },
@@ -99,7 +99,7 @@ function WorkflowBox({
     >
       <div className="flex items-center gap-2 flex-shrink-0">
         <div className={`h-2.5 w-2.5 rounded-full ${step.color} shadow-md shadow-current/25`} />
-        <span className="text-xs font-medium text-gray-700 whitespace-nowrap">{step.label}</span>
+        <span className="text-sm font-medium text-gray-700 whitespace-nowrap">{step.label}</span>
       </div>
       {index < workflowSteps.length - 1 && (
         <motion.div
@@ -162,7 +162,7 @@ export function HeroSection() {
             className="space-y-8"
           >
             <motion.div variants={itemVariants} className="space-y-3">
-              <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3.5 py-1.5 text-xs font-medium text-blue-700">
+              <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3.5 py-1.5 text-sm font-medium text-blue-700">
                 <span className="h-1.5 w-1.5 rounded-full bg-blue-500 animate-pulse" />
                 Part of the Algo IQ Ecosystem
               </div>
@@ -237,7 +237,7 @@ export function HeroSection() {
                       {String.fromCharCode(65 + i)}
                     </div>
                   ))}
-                  <div className="h-8 w-8 rounded-full border-2 border-white bg-gray-100 flex items-center justify-center text-xs font-medium text-gray-500 shadow-sm">
+                  <div className="h-8 w-8 rounded-full border-2 border-white bg-gray-100 flex items-center justify-center text-sm font-medium text-gray-500 shadow-sm">
                     +2K
                   </div>
                 </div>

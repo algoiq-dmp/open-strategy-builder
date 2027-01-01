@@ -77,7 +77,7 @@ function TabsTrigger({ value, children, className, icon, badge, disabled }: Tabs
       {icon}
       {children}
       {badge !== undefined && (
-        <span className="rounded-full bg-primary/20 px-1.5 py-0.5 text-xs font-medium text-primary">
+        <span className="rounded-full bg-primary/20 px-1.5 py-0.5 text-sm font-medium text-primary">
           {badge}
         </span>
       )}

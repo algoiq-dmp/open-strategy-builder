@@ -73,7 +73,7 @@ export function AiSuggestPanel<T>({
           <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-xs font-medium text-foreground">{title}</span>
+              <span className="text-sm font-medium text-foreground">{title}</span>
               <Badge variant="info" size="sm">AI</Badge>
             </div>
             <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>

@@ -214,7 +214,7 @@ export function SourceDialog({ open, source, onClose, onSaved }: SourceDialogPro
         <div className="max-h-[70vh] space-y-4 overflow-y-auto px-4 py-4">
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label htmlFor="source-name" className="text-xs font-medium text-foreground">
+              <label htmlFor="source-name" className="text-sm font-medium text-foreground">
                 Source name
               </label>
               <input
@@ -226,7 +226,7 @@ export function SourceDialog({ open, source, onClose, onSaved }: SourceDialogPro
               />
             </div>
             <div>
-              <label htmlFor="source-provider" className="text-xs font-medium text-foreground">
+              <label htmlFor="source-provider" className="text-sm font-medium text-foreground">
                 Provider
               </label>
               <input
@@ -238,7 +238,7 @@ export function SourceDialog({ open, source, onClose, onSaved }: SourceDialogPro
               />
             </div>
             <div className="sm:col-span-2">
-              <label htmlFor="source-url" className="text-xs font-medium text-foreground">
+              <label htmlFor="source-url" className="text-sm font-medium text-foreground">
                 API base URL
               </label>
               <input
@@ -253,7 +253,7 @@ export function SourceDialog({ open, source, onClose, onSaved }: SourceDialogPro
               </p>
             </div>
             <div>
-              <label htmlFor="source-auth" className="text-xs font-medium text-foreground">
+              <label htmlFor="source-auth" className="text-sm font-medium text-foreground">
                 Authentication
               </label>
               <select
@@ -279,7 +279,7 @@ export function SourceDialog({ open, source, onClose, onSaved }: SourceDialogPro
               )}
             </div>
             <div>
-              <label htmlFor="source-client" className="text-xs font-medium text-foreground">
+              <label htmlFor="source-client" className="text-sm font-medium text-foreground">
                 Client ID / username {authType === "OAUTH2_CLIENT_CREDENTIALS" ? "" : "(optional)"}
               </label>
               <input
@@ -291,7 +291,7 @@ export function SourceDialog({ open, source, onClose, onSaved }: SourceDialogPro
               />
             </div>
             <div>
-              <label htmlFor="source-username" className="text-xs font-medium text-foreground">
+              <label htmlFor="source-username" className="text-sm font-medium text-foreground">
                 Login username (optional)
               </label>
               <input
@@ -316,14 +316,14 @@ export function SourceDialog({ open, source, onClose, onSaved }: SourceDialogPro
 
           {!editing && credentialFields.length > 0 && (
             <div className="rounded-lg border border-border/60 p-3">
-              <h3 className="text-xs font-semibold text-foreground">Credentials</h3>
+              <h3 className="text-base font-semibold text-foreground">Credentials</h3>
               <p className="mt-0.5 text-xs text-muted-foreground">
                 Sealed with AES-256-GCM immediately and never returned by the API or written to logs.
               </p>
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 {credentialFields.map((f) => (
                   <div key={f.key}>
-                    <label htmlFor={`cred-${f.key}`} className="text-xs font-medium text-foreground">
+                    <label htmlFor={`cred-${f.key}`} className="text-sm font-medium text-foreground">
                       {f.label}
                     </label>
                     <input
@@ -356,7 +356,7 @@ export function SourceDialog({ open, source, onClose, onSaved }: SourceDialogPro
           )}
 
           <div className="rounded-lg border border-border/60 p-3">
-            <h3 className="text-xs font-semibold text-foreground">Connector profile</h3>
+            <h3 className="text-base font-semibold text-foreground">Connector profile</h3>
             <p className="mt-0.5 text-xs text-muted-foreground">
               The Aalap profile uses the documented Aalap endpoints, login and STRATEGY_ENTRY webhook
               automatically. Any other provider uses the declarative endpoints below.
@@ -392,7 +392,7 @@ export function SourceDialog({ open, source, onClose, onSaved }: SourceDialogPro
           </div>
 
           <div className="rounded-lg border border-border/60 p-3">
-            <h3 className="text-xs font-semibold text-foreground">Provider endpoints</h3>
+            <h3 className="text-base font-semibold text-foreground">Provider endpoints</h3>
             <p className="mt-0.5 text-xs text-muted-foreground">
               {settingsForm.providerProfile === "AALAP"
                 ? "Optional overrides only. Leave empty for the documented Aalap endpoints."
@@ -400,7 +400,7 @@ export function SourceDialog({ open, source, onClose, onSaved }: SourceDialogPro
             </p>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <div>
-                <label htmlFor="ep-test" className="text-xs font-medium text-foreground">
+                <label htmlFor="ep-test" className="text-sm font-medium text-foreground">
                   Connection test path
                 </label>
                 <input
@@ -408,11 +408,11 @@ export function SourceDialog({ open, source, onClose, onSaved }: SourceDialogPro
                   value={settingsForm.testPath}
                   onChange={(e) => setSetting("testPath", e.target.value)}
                   placeholder="/health"
-                  className={`${field} font-mono text-xs`}
+                  className={`${field} font-mono text-sm`}
                 />
               </div>
               <div>
-                <label htmlFor="ep-auth" className="text-xs font-medium text-foreground">
+                <label htmlFor="ep-auth" className="text-sm font-medium text-foreground">
                   Token endpoint path (JWT / OAuth2)
                 </label>
                 <input
@@ -420,11 +420,11 @@ export function SourceDialog({ open, source, onClose, onSaved }: SourceDialogPro
                   value={settingsForm.authPath}
                   onChange={(e) => setSetting("authPath", e.target.value)}
                   placeholder="/auth/login"
-                  className={`${field} font-mono text-xs`}
+                  className={`${field} font-mono text-sm`}
                 />
               </div>
               <div>
-                <label htmlFor="ep-strategies" className="text-xs font-medium text-foreground">
+                <label htmlFor="ep-strategies" className="text-sm font-medium text-foreground">
                   Strategy catalog path
                 </label>
                 <input
@@ -432,11 +432,11 @@ export function SourceDialog({ open, source, onClose, onSaved }: SourceDialogPro
                   value={settingsForm.strategiesPath}
                   onChange={(e) => setSetting("strategiesPath", e.target.value)}
                   placeholder="/api/strategies"
-                  className={`${field} font-mono text-xs`}
+                  className={`${field} font-mono text-sm`}
                 />
               </div>
               <div>
-                <label htmlFor="ep-strategies-items" className="text-xs font-medium text-foreground">
+                <label htmlFor="ep-strategies-items" className="text-sm font-medium text-foreground">
                   Catalog array path (optional)
                 </label>
                 <input
@@ -444,11 +444,11 @@ export function SourceDialog({ open, source, onClose, onSaved }: SourceDialogPro
                   value={settingsForm.strategiesItemsPath}
                   onChange={(e) => setSetting("strategiesItemsPath", e.target.value)}
                   placeholder="data.strategies"
-                  className={`${field} font-mono text-xs`}
+                  className={`${field} font-mono text-sm`}
                 />
               </div>
               <div>
-                <label htmlFor="ep-timeout" className="text-xs font-medium text-foreground">
+                <label htmlFor="ep-timeout" className="text-sm font-medium text-foreground">
                   Request timeout (ms)
                 </label>
                 <input
@@ -474,7 +474,7 @@ export function SourceDialog({ open, source, onClose, onSaved }: SourceDialogPro
             </div>
 
             <details className="mt-3">
-              <summary className="cursor-pointer text-xs font-medium text-foreground">
+              <summary className="cursor-pointer text-sm font-medium text-foreground">
                 Advanced: field mappings, webhook and allow-list (JSON)
               </summary>
               <p className="mt-1 text-xs text-muted-foreground">
@@ -486,7 +486,7 @@ export function SourceDialog({ open, source, onClose, onSaved }: SourceDialogPro
                 rows={5}
                 spellCheck={false}
                 placeholder="{}"
-                className={`${field} font-mono text-xs`}
+                className={`${field} font-mono text-sm`}
               />
             </details>
           </div>

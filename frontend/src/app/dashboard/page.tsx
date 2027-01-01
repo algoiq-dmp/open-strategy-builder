@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { AppShell } from "@/components/layout/app-shell";
 import { PageHeader } from "@/components/layout";
-import { Badge, Button } from "@/components/ui";
+import { ErrorState, StatusBadge, type StatusTone } from "@/components/ui";
 import {
   strategiesQueryOptions,
   testingOverviewQueryOptions,
@@ -18,33 +18,44 @@ import {
   type ReadinessStageKey,
 } from "@/lib/strategy-readiness";
 import { formatCompactDateTime } from "@/lib/utils";
+import { useBackendHealth } from "@/hooks/use-backend-health";
 import {
+  Activity,
   ArrowRight,
   CheckCircle2,
+  Clock,
   Gauge,
   LibraryBig,
   Plus,
-  RefreshCw,
   Send,
+  Server,
   ShieldCheck,
   Wand2,
 } from "lucide-react";
 
 const BANK_PREVIEW_LIMIT = 12;
 
-const STAGE_VARIANT: Record<
-  ReadinessStageKey,
-  "success" | "info" | "warning" | "destructive" | "neutral"
-> = {
+const STAGE_TONE: Record<ReadinessStageKey, StatusTone> = {
   synced: "success",
   ready_for_kuber_alpha: "info",
-  syncing: "info",
-  sync_issue: "destructive",
-  blocked: "destructive",
+  syncing: "pending",
+  sync_issue: "danger",
+  blocked: "danger",
   testing: "warning",
   ready: "info",
   draft: "neutral",
 };
+
+function formatUptime(seconds: number | null): string {
+  if (seconds === null || !Number.isFinite(seconds)) return "—";
+  const s = Math.max(0, Math.floor(seconds));
+  if (s < 60) return `${s}s`;
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m}m ${s % 60}s`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h}h ${m % 60}m`;
+  return `${Math.floor(h / 24)}d ${h % 24}h`;
+}
 
 const SCORE_TONE: Record<ReadinessScoreBand, string> = {
   ready: "text-market-bullish",
@@ -80,38 +91,38 @@ function WorkflowCard({
   return (
     <section className="flex flex-col rounded-lg border border-border/60 bg-card p-4">
       <div className="flex items-center gap-2">
-        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
           {icon}
         </span>
-        <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        <span className="text-meta font-semibold uppercase tracking-wider text-muted-foreground">
           {step}
         </span>
       </div>
-      <h2 className="mt-2 text-sm font-semibold text-foreground">{title}</h2>
-      <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
+      <h2 className="mt-2 text-base font-semibold text-foreground">{title}</h2>
+      <p className="mt-1 text-sm leading-6 text-muted-foreground">
         {description}
       </p>
       <div className="mt-3">
-        <p className="font-mono text-lg font-semibold tabular-nums text-foreground">
+        <p className="font-mono text-xl font-semibold tabular-nums text-foreground">
           {value}
         </p>
-        <p className="mt-0.5 text-xs leading-4 text-muted-foreground">
+        <p className="mt-0.5 text-meta leading-5 text-muted-foreground">
           {detail}
         </p>
       </div>
       <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-3">
         <Link
           href={href}
-          className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+          className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
         >
           {cta}
-          <ArrowRight className="h-3 w-3" aria-hidden="true" />
+          <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Link>
         {secondary?.map((link) => (
           <Link
             key={link.href}
             href={link.href}
-            className="text-xs text-muted-foreground transition-colors hover:text-foreground"
+            className="text-sm text-muted-foreground transition-colors hover:text-foreground"
           >
             {link.label}
           </Link>
@@ -131,6 +142,7 @@ export default function DashboardPage() {
   const strategiesQuery = useQuery(strategiesQueryOptions);
   const testingQuery = useQuery(testingOverviewQueryOptions);
   const syncQuery = useQuery(syncStatusQueryOptions);
+  const backend = useBackendHealth();
 
   const strategies = strategiesQuery.data ?? [];
 
@@ -214,9 +226,9 @@ export default function DashboardPage() {
           actions={
             <Link
               href="/builder?new=1"
-              className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+              className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
             >
-              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              <Plus className="h-4 w-4" aria-hidden="true" />
               New Strategy
             </Link>
           }
@@ -344,19 +356,19 @@ export default function DashboardPage() {
           >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/40 px-4 py-3">
               <div className="min-w-0">
-                <h2 className="text-sm font-semibold text-foreground">
+                <h2 className="text-base font-semibold text-foreground">
                   Strategy Bank
                 </h2>
-                <p className="mt-0.5 text-xs text-muted-foreground">
+                <p className="mt-0.5 text-meta text-muted-foreground">
                   Saved strategies — edit, test and prepare them for Kuber Alpha.
                 </p>
               </div>
               <Link
                 href="/strategies"
-                className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
               >
                 Open bank
-                <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </div>
 
@@ -370,20 +382,12 @@ export default function DashboardPage() {
                 ))}
               </div>
             ) : strategiesQuery.isError ? (
-              <div className="flex flex-col items-start gap-2 p-6 text-xs text-muted-foreground">
-                <p className="font-medium text-foreground">
-                  Strategy Bank is unavailable
-                </p>
-                <p>{errorText(strategiesQuery.error)}</p>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => void strategiesQuery.refetch()}
-                >
-                  <RefreshCw className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-                  Retry
-                </Button>
-              </div>
+              <ErrorState
+                className="m-4 border-0 bg-transparent p-0"
+                title="Strategy Bank is unavailable"
+                message={errorText(strategiesQuery.error)}
+                onRetry={() => void strategiesQuery.refetch()}
+              />
             ) : bankPreview.length === 0 ? (
               <div className="flex flex-col items-center justify-center px-4 py-12 text-center">
                 <LibraryBig
@@ -393,27 +397,27 @@ export default function DashboardPage() {
                 <p className="text-sm font-medium text-foreground">
                   Your Strategy Bank is empty
                 </p>
-                <p className="mt-1 max-w-sm text-xs leading-5 text-muted-foreground">
+                <p className="mt-1 max-w-sm text-sm leading-6 text-muted-foreground">
                   Build your first strategy and it will stay here so you can
                   test it, prepare it for Kuber Alpha and reuse it later.
                 </p>
                 <div className="mt-3 flex flex-wrap items-center justify-center gap-3">
                   <Link
                     href="/builder?new=1"
-                    className="inline-flex h-7 items-center gap-1 rounded-md bg-primary px-2.5 text-xs font-medium text-primary-foreground hover:bg-primary/90"
+                    className="inline-flex h-8 items-center gap-1 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground hover:bg-primary/90"
                   >
-                    <Plus className="h-3 w-3" aria-hidden="true" />
+                    <Plus className="h-4 w-4" aria-hidden="true" />
                     Build a Strategy
                   </Link>
                   <Link
                     href="/ai-builder"
-                    className="text-xs text-muted-foreground hover:text-foreground"
+                    className="text-sm text-muted-foreground hover:text-foreground"
                   >
                     Try AI Builder
                   </Link>
                   <Link
                     href="/external-sources"
-                    className="text-xs text-muted-foreground hover:text-foreground"
+                    className="text-sm text-muted-foreground hover:text-foreground"
                   >
                     External Sources
                   </Link>
@@ -431,11 +435,11 @@ export default function DashboardPage() {
                       <div className="min-w-0">
                         <Link
                           href={`/strategies/${row.strategy.id}/docs`}
-                          className="block truncate text-xs font-medium text-foreground hover:underline"
+                          className="block truncate text-sm font-medium text-foreground hover:underline"
                         >
                           {row.strategy.name}
                         </Link>
-                        <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                        <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-meta text-muted-foreground">
                           <span>{row.strategy.family || "CUSTOM"}</span>
                           <span aria-hidden="true">·</span>
                           <span>v{row.strategy.version}</span>
@@ -449,28 +453,30 @@ export default function DashboardPage() {
                       </div>
                       {overallScoreReady ? (
                         <span
-                          className={`text-right font-mono text-xs tabular-nums ${SCORE_TONE[row.scoreBand]}`}
+                          className={`text-right font-mono text-meta tabular-nums ${SCORE_TONE[row.scoreBand]}`}
                           title={`Readiness ${row.score}/100 — ${row.scoreLabel}`}
                           aria-label={`Readiness score ${row.score} out of 100, ${row.scoreLabel}`}
                         >
                           {row.score}/100
                         </span>
                       ) : (
-                        <span className="text-right text-xs text-muted-foreground">—</span>
+                        <span className="text-right text-meta text-muted-foreground">—</span>
                       )}
                       <span className="sm:justify-self-start">
-                        <Badge variant={STAGE_VARIANT[row.stageKey]} size="sm">
-                          {row.stageLabel}
-                        </Badge>
+                        <StatusBadge
+                          tone={STAGE_TONE[row.stageKey]}
+                          label={row.stageLabel}
+                          tooltip={`Readiness stage: ${row.stageLabel}`}
+                        />
                       </span>
-                      <span className="hidden text-right text-xs text-muted-foreground sm:inline">
+                      <span className="hidden text-right text-meta text-muted-foreground sm:inline">
                         {row.strategy.updatedAt
                           ? formatCompactDateTime(row.strategy.updatedAt)
                           : "—"}
                       </span>
                       <Link
                         href={`/builder?id=${encodeURIComponent(row.strategy.id)}`}
-                        className="inline-flex justify-center rounded border border-border px-2 py-0.5 text-xs font-medium text-foreground transition-colors hover:border-primary/60 hover:bg-muted sm:justify-self-end"
+                        className="inline-flex min-h-8 items-center justify-center rounded border border-border px-2.5 text-sm font-medium text-foreground transition-colors hover:border-primary/60 hover:bg-muted sm:justify-self-end"
                       >
                         Edit
                       </Link>
@@ -478,7 +484,7 @@ export default function DashboardPage() {
                   ))}
                 </ul>
                 {bankRows.length > BANK_PREVIEW_LIMIT ? (
-                  <div className="border-t border-border/40 px-4 py-2 text-xs text-muted-foreground">
+                  <div className="border-t border-border/40 px-4 py-2.5 text-meta text-muted-foreground">
                     Showing {BANK_PREVIEW_LIMIT} most recently updated ·{" "}
                     <Link
                       href="/strategies"
@@ -497,12 +503,12 @@ export default function DashboardPage() {
             className="flex h-full flex-col rounded-lg border border-border/60 bg-card p-4 2xl:p-5 xl:col-span-5 2xl:col-span-4"
           >
             <div className="flex items-center gap-2">
-              <Send className="h-4 w-4 text-primary" aria-hidden="true" />
-              <h2 className="text-sm font-semibold text-foreground">
+              <Send className="h-5 w-5 text-primary" aria-hidden="true" />
+              <h2 className="text-base font-semibold text-foreground">
                 Kuber Alpha readiness
               </h2>
             </div>
-            <p className="mt-1 text-xs leading-5 text-muted-foreground">
+            <p className="mt-1 text-sm leading-6 text-muted-foreground">
               Canonical definitions are imported into Kuber Alpha. Importing
               never activates a strategy or sends orders.
             </p>
@@ -513,31 +519,23 @@ export default function DashboardPage() {
                 <div className="h-16 animate-pulse rounded bg-muted/20" />
               </div>
             ) : syncQuery.isError ? (
-              <div className="mt-3 rounded-md border border-border/50 bg-muted/20 p-3 text-xs text-muted-foreground">
-                <p className="font-medium text-foreground">
-                  Sync status unavailable
-                </p>
-                <p className="mt-0.5">{errorText(syncQuery.error)}</p>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="mt-2"
-                  onClick={() => void syncQuery.refetch()}
-                >
-                  <RefreshCw className="mr-1.5 h-3 w-3" aria-hidden="true" />
-                  Retry
-                </Button>
-              </div>
+              <ErrorState
+                className="mt-3"
+                compact
+                title="Sync status unavailable"
+                message={errorText(syncQuery.error)}
+                onRetry={() => void syncQuery.refetch()}
+              />
             ) : (
               <>
                 <div className="mt-3 rounded-md border border-border/50 bg-muted/20 p-3">
                   <div className="flex items-baseline justify-between gap-2">
-                    <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    <span className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                       Overall readiness
                     </span>
                     {overallScoreReady ? (
                       <span
-                        className={`text-xs font-medium ${SCORE_TONE[readinessSummary.averageScoreBand]}`}
+                        className={`text-sm font-medium ${SCORE_TONE[readinessSummary.averageScoreBand]}`}
                       >
                         {readinessSummary.averageScoreLabel}
                       </span>
@@ -594,7 +592,7 @@ export default function DashboardPage() {
                 </div>
 
                 <div className="mt-4 min-h-0 flex-1">
-                  <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                  <p className="text-sm font-medium uppercase tracking-wider text-muted-foreground">
                     Not yet synced
                   </p>
                   {strategies.length === 0 ? (
@@ -602,8 +600,8 @@ export default function DashboardPage() {
                       No strategies yet. Build one and it will appear here.
                     </p>
                   ) : unsyncedPreview.length === 0 ? (
-                    <p className="mt-2 flex items-center gap-1.5 text-xs text-market-bullish">
-                      <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <p className="mt-2 flex items-center gap-1.5 text-sm text-market-bullish">
+                      <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                       Every strategy has been imported by Kuber Alpha.
                     </p>
                   ) : (
@@ -611,7 +609,7 @@ export default function DashboardPage() {
                       {unsyncedPreview.map((row) => (
                         <li
                           key={row.strategy.id}
-                          className="flex items-center justify-between gap-2 text-xs"
+                          className="flex items-center justify-between gap-2 text-sm"
                         >
                           <Link
                             href="/readiness"
@@ -639,13 +637,88 @@ export default function DashboardPage() {
 
             <Link
               href="/readiness"
-              className="mt-4 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+              className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
             >
               Open Kuber Alpha readiness
-              <ArrowRight className="h-3 w-3" aria-hidden="true" />
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </section>
         </div>
+
+        {/* System status — real API health only (no invented telemetry). */}
+        <section
+          aria-label="System status"
+          data-testid="dashboard-system-status"
+          className="rounded-lg border border-border/60 bg-card p-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Server className="h-5 w-5 text-primary" aria-hidden="true" />
+              <h2 className="text-base font-semibold text-foreground">
+                System status
+              </h2>
+            </div>
+            <StatusBadge
+              tone={
+                backend.state === "online"
+                  ? "success"
+                  : backend.state === "checking"
+                    ? "pending"
+                    : "danger"
+              }
+              label={
+                backend.state === "online"
+                  ? "API online"
+                  : backend.state === "checking"
+                    ? "Checking API"
+                    : "API offline"
+              }
+              tooltip="Measured from GET /api/health (not a trading-readiness indicator)"
+            />
+          </div>
+          <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="rounded-md border border-border/50 bg-muted/20 px-3 py-2">
+              <dt className="text-meta uppercase tracking-wide text-muted-foreground">
+                API latency
+              </dt>
+              <dd className="mt-0.5 font-mono text-base font-semibold tabular-nums text-foreground">
+                {backend.latencyMs === null ? "Unavailable" : `${backend.latencyMs} ms`}
+              </dd>
+            </div>
+            <div className="rounded-md border border-border/50 bg-muted/20 px-3 py-2">
+              <dt className="text-meta uppercase tracking-wide text-muted-foreground">
+                Uptime
+              </dt>
+              <dd className="mt-0.5 font-mono text-base font-semibold tabular-nums text-foreground">
+                {formatUptime(backend.uptimeSeconds)}
+              </dd>
+            </div>
+            <div className="rounded-md border border-border/50 bg-muted/20 px-3 py-2">
+              <dt className="text-meta uppercase tracking-wide text-muted-foreground">
+                Environment
+              </dt>
+              <dd className="mt-0.5 text-base font-semibold text-foreground">
+                {backend.environment || "Not reported"}
+              </dd>
+            </div>
+            <div className="rounded-md border border-border/50 bg-muted/20 px-3 py-2">
+              <dt className="text-meta uppercase tracking-wide text-muted-foreground">
+                Last checked
+              </dt>
+              <dd className="mt-0.5 flex items-center gap-1.5 text-sm font-medium text-foreground">
+                <Clock className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                {backend.checkedAt
+                  ? backend.checkedAt.toLocaleTimeString()
+                  : "Not yet"}
+              </dd>
+            </div>
+          </dl>
+          <p className="mt-2 flex items-center gap-1.5 text-meta text-muted-foreground">
+            <Activity className="h-4 w-4" aria-hidden="true" />
+            Strategy Factory never routes orders; API health is not trading readiness.
+            Execution and validation live in Kuber Alpha.
+          </p>
+        </section>
 
         {/* The four things you do in Strategy Factory — bottom workflow strip. */}
         <section

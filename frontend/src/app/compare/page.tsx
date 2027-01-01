@@ -200,7 +200,7 @@ function CompareContent() {
             {slots.map((slot) => (
               <Card key={slot.id} className="p-4">
                 <div className="flex items-center justify-between mb-3">
-                  <span className="text-xs font-medium text-muted-foreground">
+                  <span className="text-sm font-medium text-muted-foreground">
                     Strategy {slot.id}
                   </span>
                   {slots.length > 2 && (

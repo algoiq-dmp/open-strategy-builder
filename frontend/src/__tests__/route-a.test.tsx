@@ -11,7 +11,9 @@ import {
   routeAFlagEntries,
   routeAHealthLabel,
   routeAHealthTone,
+  routeARemoteStatusTone,
   routeAReturnStatusTone,
+  routeASignalRawStatuses,
   routeASignalStatusTone,
   summarizeRouteAStatus,
 } from "@/lib/route-a";
@@ -206,6 +208,35 @@ describe("Route A pure helpers (Sprint 6)", () => {
     expect(routeAReturnStatusTone("APPLIED")).toBe("success");
   });
 
+  it("surfaces raw Kuber progress/terminal statuses distinct from local ACCEPTED", () => {
+    expect(
+      routeASignalRawStatuses({
+        status: "ACCEPTED",
+        mainStatus: "FILLED",
+        latestStatus: "PARTIALLY_FILLED",
+      }),
+    ).toEqual(["PARTIALLY_FILLED", "FILLED"]);
+    expect(
+      routeASignalRawStatuses({ status: "ACCEPTED", mainStatus: "CANCELLED", latestStatus: null }),
+    ).toEqual(["CANCELLED"]);
+    expect(
+      routeASignalRawStatuses({
+        status: "REJECTED",
+        mainStatus: "UNKNOWN_RECONCILIATION_REQUIRED",
+        latestStatus: "UNKNOWN_RECONCILIATION_REQUIRED",
+      }),
+    ).toEqual(["UNKNOWN_RECONCILIATION_REQUIRED"]);
+    // Same as local status is not duplicated as a second badge.
+    expect(
+      routeASignalRawStatuses({ status: "ACCEPTED", mainStatus: "ACCEPTED", latestStatus: "ACCEPTED" }),
+    ).toEqual([]);
+    expect(routeARemoteStatusTone("FILLED")).toBe("success");
+    expect(routeARemoteStatusTone("PARTIALLY_FILLED")).toBe("warning");
+    expect(routeARemoteStatusTone("CANCELLED")).toBe("warning");
+    expect(routeARemoteStatusTone("UNKNOWN_RECONCILIATION_REQUIRED")).toBe("destructive");
+    expect(routeARemoteStatusTone("VALIDATED")).toBe("warning");
+  });
+
   it("summarizes Route A status counts and blockers", () => {
     const view = summarizeRouteAStatus(sampleStatus());
     expect(view).toMatchObject({
@@ -309,6 +340,65 @@ describe("Route A read-only status panel (Sprint 6)", () => {
     expect(buttons).toHaveLength(1);
     expect(buttons[0]).toHaveAccessibleName("Refresh Route A status");
     expect(screen.queryByRole("button", { name: /activate|deploy|order|buy|sell|square/i })).toBeNull();
+  });
+
+  it("shows raw Kuber status badges so CANCELLED / PARTIALLY_FILLED are not shown as simply ACCEPTED", async () => {
+    const base = sampleStatus();
+    mockedStatus.mockResolvedValue(
+      sampleStatus({
+        routeA: {
+          ...base.routeA,
+          signals: {
+            summary: { ...base.routeA.signals.summary, total: 2, accepted: 2, pendingMain: 0 },
+            recent: [
+              {
+                id: "sig-raw-1",
+                signalId: "SF-SIG-CANCELLED1",
+                strategyId: "strategy-1",
+                externalStrategyId: "SF-STRAT-strategy-1",
+                canonicalStrategyId: "STR-000001-K01-01",
+                ownerSubLogin: "K01-01",
+                sourceId: "SRC-1",
+                sourceType: "AALAP_CALL",
+                signalType: "ENTRY",
+                status: "ACCEPTED",
+                mainStatus: "FILLED",
+                latestStatus: "PARTIALLY_FILLED",
+                reasonCode: null,
+                strategy: { name: "Master Iron Condor" },
+              },
+              {
+                id: "sig-raw-2",
+                signalId: "SF-SIG-UNKNOWN01",
+                strategyId: "strategy-1",
+                externalStrategyId: "SF-STRAT-strategy-1",
+                canonicalStrategyId: "STR-000001-K01-01",
+                ownerSubLogin: "K01-01",
+                sourceId: "SRC-1",
+                sourceType: "AALAP_CALL",
+                signalType: "ENTRY",
+                status: "REJECTED",
+                mainStatus: "UNKNOWN_RECONCILIATION_REQUIRED",
+                latestStatus: "UNKNOWN_RECONCILIATION_REQUIRED",
+                reasonCode: "VEGA_TIMEOUT",
+                reasonMessage: "ambiguous venue state",
+                strategy: { name: "Master Iron Condor" },
+              },
+            ],
+          },
+        },
+      }),
+    );
+    renderPanel();
+    await waitFor(() => expect(screen.getByText("Kuber: PARTIALLY_FILLED")).toBeInTheDocument(), {
+      timeout: 3000,
+    });
+    expect(screen.getByText("Kuber: FILLED")).toBeInTheDocument();
+    expect(screen.getByText("Kuber: UNKNOWN_RECONCILIATION_REQUIRED")).toBeInTheDocument();
+    expect(screen.getByText(/VEGA_TIMEOUT — ambiguous venue state/)).toBeInTheDocument();
+    // Local mapped badges remain for both rows.
+    expect(screen.getAllByText("ACCEPTED").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText("REJECTED").length).toBeGreaterThanOrEqual(1);
   });
 
   it("shows an honest unavailable state with retry when the API fails", async () => {

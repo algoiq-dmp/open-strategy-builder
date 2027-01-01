@@ -149,7 +149,7 @@ export function KnowledgeSidebar({
                 value={searchQuery}
                 onChange={(e) => onSearchChange(e.target.value)}
                 placeholder="Search documents..."
-                className="w-full rounded-md border border-border/50 bg-background px-2.5 py-1.5 pl-8 text-xs outline-none focus:border-primary/40 transition-all duration-200 focus:ring-1 focus:ring-primary/20"
+                className="w-full rounded-md border border-border/50 bg-background px-2.5 py-1.5 pl-8 text-sm outline-none focus:border-primary/40 transition-all duration-200 focus:ring-1 focus:ring-primary/20"
               />
             </div>
           </motion.div>
@@ -172,7 +172,7 @@ export function KnowledgeSidebar({
                       onClick={() => toggleCategory(group.name)}
                       whileHover={{ x: 2, backgroundColor: "rgba(var(--muted), 0.3)" }}
                       whileTap={{ scale: 0.98 }}
-                      className="flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors group"
+                      className="flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors group"
                     >
                       <motion.span
                         animate={{ rotate: isExpanded ? 0 : -90 }}

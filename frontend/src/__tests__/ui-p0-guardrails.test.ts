@@ -110,8 +110,10 @@ describe("P0 UI layout guardrails (1920×1080)", () => {
     expect(offenders, `Capped operational pages found:\n${offenders.join("\n")}`).toEqual([]);
   });
 
-  it("PageHeader title uses the large-desktop scale", () => {
+  it("PageHeader title uses the readable page-title scale", () => {
     const header = read(path.resolve(root, "src/components/layout/page-header.tsx"));
-    expect(header).toMatch(/<h1[^>]*text-lg[^>]*2xl:text-xl/);
+    // 2027-01-01 UI/UX pass: page title 22–24px / 600 with a 14px subtitle.
+    expect(header).toMatch(/<h1[^>]*text-\[22px\][^>]*2xl:text-2xl/);
+    expect(header).toContain("text-sm leading-6 text-muted-foreground");
   });
 });

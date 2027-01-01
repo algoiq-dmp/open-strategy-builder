@@ -105,14 +105,14 @@ export default function AdminPage() {
               <StaggerItem>
                 <Card className="border border-border/50 bg-[hsl(var(--surface))]">
                   <CardHeader>
-                    <CardTitle className="text-xs font-medium">System Metrics</CardTitle>
-                    <CardDescription className="text-xs">Real-time platform health</CardDescription>
+                    <CardTitle className="text-sm font-medium">System Metrics</CardTitle>
+                    <CardDescription className="text-sm">Real-time platform health</CardDescription>
                   </CardHeader>
                   <CardContent>
                     {loadError ? (
                       <p className="text-xs text-amber-500">{loadError}</p>
                     ) : systemStats.length === 0 ? (
-                      <p className="text-xs text-muted-foreground">Loading metrics…</p>
+                      <p className="text-sm text-muted-foreground">Loading metrics…</p>
                     ) : (
                       <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                         {systemStats.map((stat) => (
@@ -136,8 +136,8 @@ export default function AdminPage() {
               <StaggerItem>
                 <Card className="border border-border/50 bg-[hsl(var(--surface))]">
                   <CardHeader>
-                    <CardTitle className="text-xs font-medium">System Terminal</CardTitle>
-                    <CardDescription className="text-xs">Service status overview</CardDescription>
+                    <CardTitle className="text-sm font-medium">System Terminal</CardTitle>
+                    <CardDescription className="text-sm">Service status overview</CardDescription>
                   </CardHeader>
                   <CardContent>
                     <div className="bg-terminal-bg rounded-lg p-4 font-mono text-xs space-y-1">

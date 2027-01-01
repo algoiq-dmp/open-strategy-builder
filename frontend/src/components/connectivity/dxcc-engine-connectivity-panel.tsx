@@ -41,8 +41,8 @@ function safeHttpUrl(value: string | null | undefined): string | null {
   }
 }
 
-const inputCls = "rounded border border-input bg-background px-2 py-1.5 text-xs";
-const btnXs = "h-7 px-2 text-xs";
+const inputCls = "rounded border border-input bg-background px-2 py-1.5 text-sm";
+const btnXs = "h-7 px-2 text-sm";
 
 export function DxccEngineConnectivityPanel({ compact = false }: { compact?: boolean }) {
   const { user } = useAuth();
@@ -109,7 +109,7 @@ export function DxccEngineConnectivityPanel({ compact = false }: { compact?: boo
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <h2 className="text-sm font-semibold text-foreground">DXCC Engine Information &amp; Live Status (read-only)</h2>
-            <p className="mt-0.5 max-w-3xl text-xs leading-5 text-muted-foreground">
+            <p className="mt-0.5 max-w-3xl text-sm leading-6 text-muted-foreground">
               DXCC is the single source of truth for registered engine information and live connectivity status
               (LIVE / DEGRADED / STALE / DISCONNECTED / UNAVAILABLE / NOT_CONFIGURED), heartbeat age, latency, connections
               and connectivity alerts. Strategy Factory reads DXCC read-only (consolidated v1 API when deployed, otherwise
@@ -137,8 +137,8 @@ export function DxccEngineConnectivityPanel({ compact = false }: { compact?: boo
           </div>
         </div>
 
-        {error ? <div className="mt-3 rounded border border-destructive/40 bg-destructive/10 p-2 text-xs text-destructive">{error}</div> : null}
-        {loading && !snapshot ? <div className="mt-3 text-xs text-muted-foreground">Loading DXCC engine information…</div> : null}
+        {error ? <div className="mt-3 rounded border border-destructive/40 bg-destructive/10 p-2 text-sm text-destructive">{error}</div> : null}
+        {loading && !snapshot ? <div className="mt-3 text-sm text-muted-foreground">Loading DXCC engine information…</div> : null}
 
         {snapshot ? (
           <div className="mt-3 space-y-3">
@@ -178,13 +178,13 @@ export function DxccEngineConnectivityPanel({ compact = false }: { compact?: boo
               ].map(([label, value]) => (
                 <div key={String(label)} className="rounded-md border border-border/50 bg-muted/20 px-2.5 py-2">
                   <div className="text-xs uppercase tracking-wide text-muted-foreground">{label}</div>
-                  <div className="mt-0.5 truncate font-mono text-xs text-foreground" title={String(value)}>{value}</div>
+                  <div className="mt-0.5 truncate font-mono text-sm text-foreground" title={String(value)}>{value}</div>
                 </div>
               ))}
             </div>
 
             {snapshot.warnings && snapshot.warnings.length > 0 ? (
-              <div className="rounded border border-warning/40 bg-warning/10 p-2 text-xs text-warning">
+              <div className="rounded border border-warning/40 bg-warning/10 p-2 text-sm text-warning">
                 {snapshot.warnings.map((w, i) => <div key={i}>{w}</div>)}
               </div>
             ) : null}
@@ -244,7 +244,7 @@ export function DxccEngineConnectivityPanel({ compact = false }: { compact?: boo
             ) : null}
 
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[1100px] text-left text-xs">
+              <table className="w-full min-w-[1100px] text-left text-sm">
                 <thead>
                   <tr className="border-b border-border/50 text-muted-foreground">
                     <th className="py-1.5 pr-2">Engine</th>
@@ -275,8 +275,8 @@ export function DxccEngineConnectivityPanel({ compact = false }: { compact?: boo
                               disabled={!hasDetails}
                             >
                               <div className="font-medium text-foreground">{engine.engineName}</div>
-                              <div className="font-mono text-xs text-muted-foreground">{engine.engineId}</div>
-                              <div className="text-xs text-muted-foreground">{engine.dxccIdentityKey}</div>
+                              <div className="font-mono text-sm text-muted-foreground">{engine.engineId}</div>
+                              <div className="text-sm text-muted-foreground">{engine.dxccIdentityKey}</div>
                             </button>
                           </td>
                           <td className="py-2 pr-2 text-muted-foreground">
@@ -285,17 +285,17 @@ export function DxccEngineConnectivityPanel({ compact = false }: { compact?: boo
                           </td>
                           <td className="py-2 pr-2">
                             <div className="font-mono">{engine.mappedEngineId || "—"}</div>
-                            <div className="text-xs text-muted-foreground">{engine.engineMappingStatus}</div>
+                            <div className="text-sm text-muted-foreground">{engine.engineMappingStatus}</div>
                           </td>
                           <td className="py-2 pr-2">
                             <Badge variant={STATUS_TONE(engine.status)} size="sm">{engine.status}</Badge>
                             {engine.dxccStatus && engine.dxccStatus !== engine.status ? (
-                              <div className="mt-0.5 text-xs text-muted-foreground">DXCC raw: {engine.dxccStatus}</div>
+                              <div className="mt-0.5 text-sm text-muted-foreground">DXCC raw: {engine.dxccStatus}</div>
                             ) : null}
                           </td>
                           <td className="py-2 pr-2">
                             <div>{fmtTime(engine.lastHeartbeatUtc)}</div>
-                            <div className="text-xs text-muted-foreground">
+                            <div className="text-sm text-muted-foreground">
                               {engine.heartbeatAgeSeconds != null ? `age ${fmtNum(engine.heartbeatAgeSeconds, 1)}s` : "age —"}
                               {engine.heartbeatSource ? ` · ${engine.heartbeatSource}` : ""}
                             </div>
@@ -304,7 +304,7 @@ export function DxccEngineConnectivityPanel({ compact = false }: { compact?: boo
                             {engine.averageLatencyMs != null || engine.connectionLatencyMs != null
                               ? `${fmtNum(engine.averageLatencyMs ?? engine.connectionLatencyMs)} ms`
                               : "—"}
-                            {engine.latencySource ? <div className="text-xs text-muted-foreground">{engine.latencySource}</div> : null}
+                            {engine.latencySource ? <div className="text-sm text-muted-foreground">{engine.latencySource}</div> : null}
                           </td>
                           <td className="py-2 pr-2 text-muted-foreground">
                             <div>API: {engine.apiStatus || "—"}</div>
@@ -314,7 +314,7 @@ export function DxccEngineConnectivityPanel({ compact = false }: { compact?: boo
                           </td>
                           <td className="py-2 pr-2">
                             <div>{engine.connectionsTotal ?? engine.connections?.length ?? 0} total</div>
-                            {engine.worstConnectionStatus ? <div className="text-xs text-muted-foreground">worst {engine.worstConnectionStatus}</div> : null}
+                            {engine.worstConnectionStatus ? <div className="text-sm text-muted-foreground">worst {engine.worstConnectionStatus}</div> : null}
                           </td>
                           <td className="py-2 pr-2">
                             <Badge variant={engine.activeAlerts > 0 ? "destructive" : "neutral"} size="sm">{engine.activeAlerts}</Badge>
@@ -346,7 +346,7 @@ export function DxccEngineConnectivityPanel({ compact = false }: { compact?: boo
                                 <div className="mt-1 space-y-1">
                                   <div className="font-semibold">DXCC connections ({engine.connections.length})</div>
                                   {engine.connections.map((c) => (
-                                    <div key={c.connectionId} className="font-mono text-xs text-muted-foreground">
+                                    <div key={c.connectionId} className="font-mono text-sm text-muted-foreground">
                                       {c.connectionId} · {c.name || "—"} · role {c.role || "—"} · {c.protocol || "—"}/{c.mode || "—"} · status {c.dxccStatus || "—"} · auth {c.authStatus || "—"} · latency {c.averageLatencyMs != null ? `${fmtNum(c.averageLatencyMs)} ms` : "—"} · last heartbeat {fmtTime(c.lastHeartbeatUtc)}
                                     </div>
                                   ))}

@@ -132,7 +132,7 @@ export default function SettingsPage() {
                 aria-label="Settings sections"
               >
                 <div className="mb-2 border-b border-border/40 pb-2">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                     Settings
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">
@@ -170,14 +170,14 @@ export default function SettingsPage() {
                   className="scroll-mt-[calc(var(--header-h)+var(--content-py))] border border-border/50 bg-[hsl(var(--surface))]"
                 >
                   <CardHeader className="pb-2">
-                    <CardTitle className="text-xs font-semibold">Appearance</CardTitle>
-                    <CardDescription className="text-xs">Theme and display preferences</CardDescription>
+                    <CardTitle className="text-base font-semibold">Appearance</CardTitle>
+                    <CardDescription className="text-sm">Theme and display preferences</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-3">
                     <div className="flex items-center justify-between gap-3">
                       <div>
                         <Label className="text-xs">Dark Mode</Label>
-                        <p className="text-xs text-muted-foreground">Switch the whole application theme</p>
+                        <p className="text-sm text-muted-foreground">Switch the whole application theme</p>
                       </div>
                       <Switch
                         checked={mounted ? resolvedTheme === "dark" : settings.darkMode}
@@ -187,7 +187,7 @@ export default function SettingsPage() {
                     </div>
                     <div className="space-y-1.5 border-t border-border/40 pt-3">
                       <Label htmlFor="density-select" className="text-xs">Interface density</Label>
-                      <p className="text-xs text-muted-foreground">
+                      <p className="text-sm text-muted-foreground">
                         Compact fits more rows; Presentation scales spacing and type for wall-screen review.
                       </p>
                       <select
@@ -195,7 +195,7 @@ export default function SettingsPage() {
                         data-testid="density-select"
                         value={density}
                         onChange={(e) => setDensity(e.target.value as "compact" | "comfortable" | "presentation")}
-                        className="h-8 w-full rounded-md border border-border/60 bg-background px-2.5 text-xs text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-56"
+                        className="h-8 w-full rounded-md border border-border/60 bg-background px-2.5 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-56"
                       >
                         <option value="compact">Compact</option>
                         <option value="comfortable">Comfortable (default)</option>
@@ -205,7 +205,7 @@ export default function SettingsPage() {
                     <div className="flex items-center justify-between gap-3 border-t border-border/40 pt-3">
                       <div>
                         <Label className="text-xs">Focus mode</Label>
-                        <p className="text-xs text-muted-foreground">
+                        <p className="text-sm text-muted-foreground">
                           Hide the navigation rail and top bar for a full 1920×1080 workspace.
                         </p>
                       </div>
@@ -227,26 +227,26 @@ export default function SettingsPage() {
                   className="scroll-mt-[calc(var(--header-h)+var(--content-py))] border border-border/50 bg-[hsl(var(--surface))]"
                 >
                   <CardHeader className="pb-3">
-                    <CardTitle className="text-xs font-semibold">Validation Defaults</CardTitle>
-                    <CardDescription className="text-xs">Default validation behavior</CardDescription>
+                    <CardTitle className="text-base font-semibold">Validation Defaults</CardTitle>
+                    <CardDescription className="text-sm">Default validation behavior</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-3">
                     <div className="flex items-center justify-between gap-3">
                       <div>
                         <Label className="text-xs">Auto-validate on save</Label>
-                        <p className="text-xs text-muted-foreground">Run validation when saving strategy</p>
+                        <p className="text-sm text-muted-foreground">Run validation when saving strategy</p>
                       </div>
                       <Switch aria-label="Auto-validate on save" checked={settings.autoValidate} onCheckedChange={(v) => setSettings((s) => { const n = { ...s, autoValidate: v }; saveSettings(n); return n; })} />
                     </div>
                     <div className="flex items-center justify-between gap-3">
                       <div>
                         <Label className="text-xs">Require exit rules</Label>
-                        <p className="text-xs text-muted-foreground">Exit rules must be configured</p>
+                        <p className="text-sm text-muted-foreground">Exit rules must be configured</p>
                       </div>
                       <Switch aria-label="Require exit rules" checked={settings.requireExit} onCheckedChange={(v) => setSettings((s) => { const n = { ...s, requireExit: v }; saveSettings(n); return n; })} />
                     </div>
                     <div className="pt-1">
-                      <Button size="sm" className="text-xs h-7" onClick={() => { saveSettings(settings); addToast({ type: "success", title: "Settings saved" }); }}>
+                      <Button size="sm" className="text-sm h-7" onClick={() => { saveSettings(settings); addToast({ type: "success", title: "Settings saved" }); }}>
                         Save Preferences
                       </Button>
                     </div>
@@ -258,8 +258,8 @@ export default function SettingsPage() {
                   className="scroll-mt-[calc(var(--header-h)+var(--content-py))] border border-border/50 bg-[hsl(var(--surface))] xl:col-span-2"
                 >
                   <CardHeader className="pb-2">
-                    <CardTitle className="text-xs font-semibold">Engine Connectivity &amp; Documentation</CardTitle>
-                    <CardDescription className="text-xs">
+                    <CardTitle className="text-base font-semibold">Engine Connectivity &amp; Documentation</CardTitle>
+                    <CardDescription className="text-sm">
                       Read-only Lakshmi feed status, engine registry, preserved Vega documentation and integration contracts
                     </CardDescription>
                   </CardHeader>
@@ -271,7 +271,7 @@ export default function SettingsPage() {
                     </p>
                     <Link
                       href="/connectivity"
-                      className="inline-flex h-7 shrink-0 items-center rounded-md border border-border px-2.5 text-xs font-medium text-foreground hover:bg-muted"
+                      className="inline-flex h-7 shrink-0 items-center rounded-md border border-border px-2.5 text-sm font-medium text-foreground hover:bg-muted"
                     >
                       Open Engine Connectivity
                     </Link>
@@ -283,8 +283,8 @@ export default function SettingsPage() {
                   className="scroll-mt-[calc(var(--header-h)+var(--content-py))] border border-border/50 bg-[hsl(var(--surface))] xl:col-span-2"
                 >
                   <CardHeader className="pb-2">
-                    <CardTitle className="text-xs font-semibold">API &amp; Connectivity</CardTitle>
-                    <CardDescription className="text-xs">
+                    <CardTitle className="text-base font-semibold">API &amp; Connectivity</CardTitle>
+                    <CardDescription className="text-sm">
                       API key lifecycle, Screener Master API keys, DXCC engine information/live status, Kuber Alpha &amp; DXCC connections, heartbeat/recovery and docs — no live trading, no positions, no trade imports
                     </CardDescription>
                   </CardHeader>
@@ -298,14 +298,14 @@ export default function SettingsPage() {
                   className="scroll-mt-[calc(var(--header-h)+var(--content-py))] h-full border border-border/50 bg-[hsl(var(--surface))]"
                 >
                   <CardHeader className="pb-3">
-                    <CardTitle className="text-xs font-semibold flex items-center gap-1.5">
+                    <CardTitle className="text-base font-semibold flex items-center gap-1.5">
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 2a10 10 0 1010 10M12 2v4m0 12v4m-8-8H2m20 0h-4"/><circle cx="12" cy="12" r="4"/></svg>
                       AI / LLM Provider
                     </CardTitle>
-                    <CardDescription className="text-xs">Server-managed provider configuration</CardDescription>
+                    <CardDescription className="text-sm">Server-managed provider configuration</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-2">
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-sm text-muted-foreground">
                       The AI provider, base URL, model and API key are configured on the backend server
                       environment (<span className="font-mono text-foreground">LLM_API_KEY</span>,{" "}
                       <span className="font-mono text-foreground">LLM_BASE_URL</span>,{" "}
@@ -313,7 +313,7 @@ export default function SettingsPage() {
                       They are intentionally not editable or stored in this browser, and no API key is kept
                       in local storage.
                     </p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-sm text-muted-foreground">
                       If AI requests fail with a configuration error, ask an administrator to set the
                       server environment variables and restart the API. AI builder / knowledge features
                       continue to use the deterministic local fallback when the server has no key.
@@ -330,12 +330,12 @@ export default function SettingsPage() {
                     className="h-full scroll-mt-[calc(var(--header-h)+var(--content-py))] border-yellow-500/20 bg-[hsl(var(--surface))]"
                   >
                     <CardHeader className="pb-2">
-                      <CardTitle className="text-xs font-semibold flex items-center gap-1.5">
+                      <CardTitle className="text-base font-semibold flex items-center gap-1.5">
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-accent"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /></svg>
                         Admin Settings
                         <span className="text-xs text-muted-foreground font-normal">(Admins only)</span>
                       </CardTitle>
-                      <CardDescription className="text-xs">Global platform configuration</CardDescription>
+                      <CardDescription className="text-sm">Global platform configuration</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-2">
                       <div className="rounded-md border border-border/50 p-2 text-xs">

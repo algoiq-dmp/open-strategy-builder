@@ -78,14 +78,14 @@ function LoginForm() {
               />
             </motion.h1>
             <motion.p
-              className="mt-0.5 text-xs text-muted-foreground"
+              className="mt-0.5 text-sm text-muted-foreground"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 0.3 }}
             >
               Sign in to your account
             </motion.p>
-            <div className="mt-1 flex items-center justify-center gap-1 text-xs text-muted-foreground">
+            <div className="mt-1 flex items-center justify-center gap-1 text-sm text-muted-foreground">
               <span>Sign-in help</span>
               <HelpTrigger topicId="login" />
             </div>
@@ -105,7 +105,7 @@ function LoginForm() {
                     <svg className="h-3.5 w-3.5 shrink-0 text-destructive" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                       <circle cx="12" cy="12" r="10" /><line x1="15" y1="9" x2="9" y2="15" /><line x1="9" y1="9" x2="15" y2="15" />
                     </svg>
-                    <p className="text-xs text-destructive">{error}</p>
+                    <p className="text-sm text-destructive">{error}</p>
                   </div>
                 </motion.div>
               )}
@@ -117,7 +117,7 @@ function LoginForm() {
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: 0.33 }}
             >
-              <label htmlFor="loginRole" className="text-xs font-medium text-muted-foreground">
+              <label htmlFor="loginRole" className="text-sm font-medium text-muted-foreground">
                 Login as role <span className="font-normal">(optional — fills Login ID)</span>
               </label>
               <select
@@ -144,7 +144,7 @@ function LoginForm() {
                   </option>
                 ))}
               </select>
-              <p id="loginRoleHint" className="text-xs leading-snug text-muted-foreground">
+              <p id="loginRoleHint" className="text-meta leading-5 text-muted-foreground">
                 Role is bound to the account on the server; selecting a role only fills the Login ID. Permissions always come from the account&apos;s actual role.
               </p>
             </motion.div>
@@ -155,7 +155,7 @@ function LoginForm() {
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: 0.35 }}
             >
-              <label htmlFor="loginId" className="text-xs font-medium text-muted-foreground">
+              <label htmlFor="loginId" className="text-sm font-medium text-muted-foreground">
                 Login ID
               </label>
               <input
@@ -182,7 +182,7 @@ function LoginForm() {
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: 0.4 }}
             >
-              <label htmlFor="password" className="text-xs font-medium text-muted-foreground">
+              <label htmlFor="password" className="text-sm font-medium text-muted-foreground">
                 Password
               </label>
               <input
@@ -223,7 +223,7 @@ function LoginForm() {
           </form>
 
           <motion.p
-            className="mt-4 text-center text-xs text-muted-foreground"
+            className="mt-4 text-center text-meta text-muted-foreground"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.6 }}

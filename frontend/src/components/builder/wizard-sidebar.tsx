@@ -31,7 +31,7 @@ export function WizardSidebar() {
     <div className="w-72 shrink-0 border-r border-border bg-card overflow-y-auto">
       <div className="p-4 border-b border-border">
         <h2 className="text-sm font-semibold text-foreground">Strategy Builder</h2>
-        <p className="text-xs text-muted-foreground mt-1">Step {currentStep} of 10</p>
+        <p className="mt-1 text-meta text-muted-foreground">Step {currentStep} of 10</p>
       </div>
       <nav className="p-2 space-y-0.5">
         {wizardSteps.map((step) => {
@@ -62,19 +62,19 @@ export function WizardSidebar() {
                 {isCompleted ? (
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12" /></svg>
                 ) : (
-                  <span className="text-xs font-medium">{step.id}</span>
+                  <span className="text-sm font-medium">{step.id}</span>
                 )}
               </div>
               <div className="flex-1 min-w-0">
                 <div className={cn(
-                  "text-xs font-medium",
+                  "text-sm font-medium",
                   isActive ? "text-primary" : "text-foreground",
                   isFuture && "text-muted-foreground"
                 )}>
                   {step.title}
                 </div>
                 <div className={cn(
-                  "text-xs mt-0.5",
+                  "text-meta mt-0.5",
                   isActive ? "text-primary" : "text-muted-foreground",
                   isFuture && "text-muted-foreground"
                 )}>

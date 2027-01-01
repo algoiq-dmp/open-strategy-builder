@@ -153,8 +153,8 @@ export function DataTable<T>({
     });
   }, [rows, columns, sortKey, sortDir]);
 
-  const cellPad = rowDensity === "compact" ? "px-3 py-2" : "px-3 py-3";
-  const rowHeight = rowDensity === "compact" ? 33 : 45;
+  const cellPad = rowDensity === "compact" ? "px-3 py-2.5" : "px-3 py-3.5";
+  const rowHeight = rowDensity === "compact" ? 44 : 52;
   const rowCount = loading ? skeletonRows : sorted.length;
   const virtualize = Boolean(maxHeight) && !loading && rowCount > VIRTUALIZE_AFTER;
   const visibleCount = virtualize ? Math.ceil((maxHeight as number) / rowHeight) + 6 : rowCount;
@@ -196,7 +196,7 @@ export function DataTable<T>({
             onClick={() =>
               setRowDensity((d) => (d === "compact" ? "comfortable" : "compact"))
             }
-            className="inline-flex items-center gap-1.5 rounded px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="inline-flex items-center gap-1.5 rounded px-2 py-1 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             {rowDensity === "compact" ? "Compact rows" : "Comfortable rows"}
           </button>
@@ -204,7 +204,7 @@ export function DataTable<T>({
             type="button"
             onClick={() => setColumnsOpen((v) => !v)}
             aria-expanded={columnsOpen}
-            className="inline-flex items-center gap-1.5 rounded px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="inline-flex items-center gap-1.5 rounded px-2 py-1 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             <Columns3 className="h-3.5 w-3.5" />
             Columns
@@ -251,7 +251,7 @@ export function DataTable<T>({
         style={scrollStyle}
         onScroll={virtualize ? (e) => setScrollTop(e.currentTarget.scrollTop) : undefined}
       >
-        <table className="w-full border-collapse text-sm">
+        <table className="ds-table w-full border-collapse text-sm">
           {caption ? <caption className="sr-only">{caption}</caption> : null}
           <thead>
             <tr className="border-b border-border/60">
@@ -272,7 +272,7 @@ export function DataTable<T>({
                       active ? (sortDir === "asc" ? "ascending" : "descending") : "none"
                     }
                     className={cn(
-                      "whitespace-nowrap bg-card px-3 py-2 text-xs font-medium uppercase tracking-wide text-muted-foreground",
+                      "whitespace-nowrap bg-card px-3 py-2.5 text-meta font-medium uppercase tracking-wide text-muted-foreground",
                       stickyHeader && "sticky top-0 z-[var(--z-sticky)]",
                       pinFirst &&
                         "left-0 z-[calc(var(--z-sticky)+1)] shadow-[inset_-1px_0_0_hsl(var(--border))]",
@@ -347,7 +347,7 @@ export function DataTable<T>({
                           key={col.key}
                           className={cn(
                             cellPad,
-                            "align-middle text-xs text-foreground",
+                            "align-middle text-sm text-foreground",
                             pinFirst &&
                               "sticky left-0 z-[1] bg-card group-hover:bg-muted/40 shadow-[inset_-1px_0_0_hsl(var(--border))]",
                             col.align === "right" && "text-right",

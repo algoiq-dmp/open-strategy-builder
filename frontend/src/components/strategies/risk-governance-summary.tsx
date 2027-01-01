@@ -286,7 +286,7 @@ export function RiskGovernanceSummaryCard({ strategyId }: { strategyId: string }
 
       {view.history?.length ? (
         <details className="mt-3 text-xs text-muted-foreground">
-          <summary className="cursor-pointer text-xs font-medium text-foreground">
+          <summary className="cursor-pointer text-sm font-medium text-foreground">
             Policy version &amp; approval history ({view.history.length})
           </summary>
           <ul className="mt-1 space-y-1">

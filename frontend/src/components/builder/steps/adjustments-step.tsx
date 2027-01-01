@@ -163,7 +163,7 @@ function SortableAdjustmentCard({
                   onChange({ ...adjustment, action: e.target.value });
                 }
               }}
-              className="w-full rounded border border-input bg-background px-2 py-1.5 text-xs"
+              className="w-full rounded border border-input bg-background px-2 py-1.5 text-sm"
             >
               {ADJUSTMENT_ACTIONS.map((action) => (
                 <option key={action.value} value={action.value}>
@@ -190,7 +190,7 @@ function SortableAdjustmentCard({
             <Label htmlFor={`adj-desc-${adjustment.id}`} className="text-xs">Description</Label>
             <textarea
               id={`adj-desc-${adjustment.id}`}
-              className="flex min-h-[64px] w-full rounded-md border border-input bg-background px-3 py-2 text-xs ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex min-h-[64px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               placeholder="Describe what this adjustment does..."
               value={adjustment.description}
               onChange={(e) => onChange({ ...adjustment, description: e.target.value })}
@@ -202,7 +202,7 @@ function SortableAdjustmentCard({
           <div className="space-y-2">
             <Label className="text-xs">Target</Label>
             <select value={adjustment.target} onChange={(e) => onChange({ ...adjustment, target: e.target.value as AdjustmentTarget })}
-              className="w-full rounded border border-input bg-background px-2 py-1.5 text-xs">
+              className="w-full rounded border border-input bg-background px-2 py-1.5 text-sm">
               {adjustmentTargets.map((t) => (<option key={t.value} value={t.value}>{t.label}</option>))}
             </select>
           </div>

@@ -148,6 +148,44 @@ export function signalNeedsAttention(row: Pick<RouteASignalRow, "status">): bool
   );
 }
 
+/**
+ * Raw Main Kuber Alpha statuses stored on a Route A signal row that differ from
+ * the local mapped status. Local `ACCEPTED` alone hides Kuber's terminal
+ * detail (`CANCELLED`, `PARTIALLY_FILLED`, `FILLED`) and the reconciliation
+ * outcome, so the read-only UI renders these as separate badges.
+ */
+export function routeASignalRawStatuses(
+  row: Pick<RouteASignalRow, "status" | "mainStatus" | "latestStatus">,
+): string[] {
+  const local = String(row.status ?? "").trim().toUpperCase();
+  const raw = [row.latestStatus, row.mainStatus]
+    .map((value) => String(value ?? "").trim().toUpperCase())
+    .filter((value) => value.length > 0 && value !== local);
+  return Array.from(new Set(raw));
+}
+
+export function routeARemoteStatusTone(status: string | null | undefined): RouteABadgeTone {
+  switch (String(status ?? "").trim().toUpperCase()) {
+    case "ACCEPTED":
+    case "FILLED":
+      return "success";
+    case "PARTIALLY_FILLED":
+    case "CANCELLED":
+    case "PENDING":
+    case "QUEUED":
+    case "RECEIVED":
+    case "VALIDATED":
+      return "warning";
+    case "REJECTED":
+    case "DENIED":
+    case "FAILED":
+    case "UNKNOWN_RECONCILIATION_REQUIRED":
+      return "destructive";
+    default:
+      return "neutral";
+  }
+}
+
 export interface RouteASummaryView {
   healthStatus: "DISABLED" | "READY" | "CONFIG_INVALID";
   healthLabel: string;

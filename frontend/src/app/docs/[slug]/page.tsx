@@ -67,7 +67,7 @@ export default function DocArticlePage() {
                 if (articles.length === 0) return null;
                 return (
                   <div key={cat.id}>
-                    <p className="px-2.5 pb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    <p className="px-2.5 pb-1 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                       {cat.label}
                     </p>
                     <div className="space-y-0.5">
@@ -102,7 +102,7 @@ export default function DocArticlePage() {
               <Button variant="ghost" size="sm" onClick={() => router.push("/docs")}>
                 <ArrowLeft className="h-4 w-4 mr-1" /> Back
               </Button>
-              <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+              <span className="text-sm font-medium uppercase tracking-wider text-muted-foreground">
                 {getCategoryLabel(article.category)}
               </span>
             </div>
@@ -142,7 +142,7 @@ export default function DocArticlePage() {
             aria-label="On this page"
           >
             <div className="rounded-lg border border-border/60 bg-card p-3">
-              <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <p className="flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                 <List className="h-3.5 w-3.5" aria-hidden="true" />
                 On this page
               </p>
@@ -160,7 +160,7 @@ export default function DocArticlePage() {
             </div>
 
             <div className="rounded-lg border border-border/60 bg-card p-3">
-              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                 Article info
               </p>
               <dl className="mt-2 space-y-1.5 text-xs">
@@ -177,7 +177,7 @@ export default function DocArticlePage() {
 
             {related.length > 0 && (
               <div className="rounded-lg border border-border/60 bg-card p-3">
-                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                   Related articles
                 </p>
                 <div className="mt-2 space-y-1">

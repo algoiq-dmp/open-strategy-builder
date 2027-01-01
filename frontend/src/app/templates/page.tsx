@@ -51,7 +51,7 @@ export default function TemplatesPage() {
                 <div className="flex flex-wrap items-center gap-2">
                   <Link
                     href="/rule-templates"
-                    className="inline-flex h-8 items-center rounded-md border border-primary/40 bg-primary/10 px-3 text-xs font-medium text-primary hover:bg-primary/20"
+                    className="inline-flex h-8 items-center rounded-md border border-primary/40 bg-primary/10 px-3 text-sm font-medium text-primary hover:bg-primary/20"
                   >
                     Manage Rule Templates
                   </Link>
@@ -59,11 +59,11 @@ export default function TemplatesPage() {
                     placeholder="Search templates..."
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    className="w-52 h-8 text-xs"
+                    className="w-52 h-9"
                     aria-label="Search templates"
                   />
                   <Select
-                    className="w-36 h-8 text-xs"
+                    className="w-36 h-9"
                     value={typeFilter}
                     onChange={(e) => setTypeFilter(e.target.value)}
                     aria-label="Filter by type"
@@ -114,7 +114,7 @@ export default function TemplatesPage() {
                           {t.enabled === false ? "Disabled" : "Legacy row"}
                         </Badge>
                       </div>
-                      <h3 className="text-xs font-medium text-foreground">{t.name}</h3>
+                      <h3 className="text-sm font-medium text-foreground">{t.name}</h3>
                       {t.description ? (
                         <p className="mt-1 text-xs text-muted-foreground">{t.description}</p>
                       ) : null}

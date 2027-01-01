@@ -234,7 +234,7 @@ export default function ExternalSourceDetailPage() {
           <div>
             <Link
               href="/external-sources"
-              className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+              className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
             >
               <ArrowLeft className="h-3 w-3" /> External Sources
             </Link>
@@ -380,7 +380,7 @@ export default function ExternalSourceDetailPage() {
                 role="tab"
                 aria-selected={tab === item.id}
                 onClick={() => setTab(item.id)}
-                className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+                className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
                   tab === item.id
                     ? "bg-primary/15 text-primary"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -414,7 +414,7 @@ export default function ExternalSourceDetailPage() {
                     sortValue: (row) => row.name,
                     render: (row) => (
                       <div className="min-w-0">
-                        <div className="text-xs font-medium text-foreground">{row.name}</div>
+                        <div className="text-sm font-medium text-foreground">{row.name}</div>
                         <div className="mt-0.5 font-mono text-xs text-muted-foreground">{row.externalStrategyId}</div>
                         {row.description && (
                           <div className="mt-0.5 line-clamp-2 break-words text-xs text-muted-foreground" title={row.description}>
@@ -563,7 +563,7 @@ export default function ExternalSourceDetailPage() {
                     sortValue: (row) => row.catalog.name,
                     render: (row) => (
                       <div>
-                        <div className="text-xs font-medium text-foreground">{row.catalog.name}</div>
+                        <div className="text-sm font-medium text-foreground">{row.catalog.name}</div>
                         <div className="font-mono text-xs text-muted-foreground">
                           {row.externalStrategyId}
                         </div>

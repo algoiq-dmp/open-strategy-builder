@@ -59,7 +59,7 @@ export default function GuidelinesPage() {
                 >
                   <div>
                     <h2 className="text-lg font-semibold text-gray-900">{section.title}</h2>
-                    <p className="text-sm text-gray-500 mt-1">{section.description}</p>
+                    <p className="text-base text-gray-600 mt-1">{section.description}</p>
                   </div>
                   <ChevronDown className={`w-5 h-5 text-gray-400 transition-transform ${isExpanded ? "rotate-180" : ""}`} />
                 </button>
@@ -85,7 +85,7 @@ export default function GuidelinesPage() {
                                     <h3 className="font-semibold text-gray-900">{rule.title}</h3>
                                   </div>
                                   <p className="text-sm text-gray-700 mb-2">{rule.description}</p>
-                                  <p className="text-xs text-gray-500 leading-relaxed">{rule.detail}</p>
+                                  <p className="text-sm text-gray-500 leading-relaxed">{rule.detail}</p>
                                 </div>
                               </div>
                             </div>
@@ -110,7 +110,7 @@ export default function GuidelinesPage() {
                   <AlertTriangle className="w-5 h-5 text-amber-500" />
                   Common Mistakes to Avoid
                 </h2>
-                <p className="text-sm text-gray-500 mt-1">7 critical errors that cause strategies to fail in live trading</p>
+                <p className="text-base text-gray-600 mt-1">7 critical errors that cause strategies to fail in live trading</p>
               </div>
               <ChevronDown className={`w-5 h-5 text-gray-400 transition-transform ${expandedMistakes ? "rotate-180" : ""}`} />
             </button>
@@ -125,7 +125,10 @@ export default function GuidelinesPage() {
                   <div className="px-6 pb-6 space-y-4 border-t border-gray-50 pt-4">
                     {commonMistakes.map((cm) => (
                       <div key={cm.id} className="p-4 rounded-xl bg-amber-50 border border-amber-200">
-                        <h3 className="font-semibold text-gray-900 mb-1">❌ {cm.title}</h3>
+                        <h3 className="font-semibold text-gray-900 mb-1 flex items-center gap-2">
+                          <XCircle className="w-4 h-4 text-red-600 shrink-0" aria-hidden="true" />
+                          {cm.title}
+                        </h3>
                         <p className="text-sm text-gray-700 mb-2"><strong>Problem:</strong> {cm.problem}</p>
                         <p className="text-sm text-green-700"><strong>Solution:</strong> {cm.solution}</p>
                       </div>

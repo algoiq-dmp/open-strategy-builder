@@ -106,13 +106,13 @@ export function StrategyFactoryFooter() {
               <div className="flex flex-wrap items-center gap-2">
                 <a
                   href="/about"
-                  className="inline-flex items-center gap-1 rounded-md bg-gray-800 px-2.5 py-1.5 text-xs font-medium text-gray-300 transition-colors hover:bg-gray-700 hover:text-white"
+                  className="inline-flex items-center gap-1 rounded-md bg-gray-800 px-2.5 py-1.5 text-sm font-medium text-gray-300 transition-colors hover:bg-gray-700 hover:text-white"
                 >
                   About Strategy Factory
                 </a>
                 <a
                   href="/guidelines"
-                  className="inline-flex items-center gap-1 rounded-md bg-gray-800 px-2.5 py-1.5 text-xs font-medium text-gray-300 transition-colors hover:bg-gray-700 hover:text-white"
+                  className="inline-flex items-center gap-1 rounded-md bg-gray-800 px-2.5 py-1.5 text-sm font-medium text-gray-300 transition-colors hover:bg-gray-700 hover:text-white"
                 >
                   Trading Guidelines
                 </a>
@@ -205,7 +205,7 @@ export function StrategyFactoryFooter() {
           className="border-t border-gray-800 py-6 flex flex-col sm:flex-row items-center justify-between gap-3"
         >
           <div className="flex items-center gap-1.5">
-            <span className="text-xs text-gray-500">
+            <span className="text-sm text-gray-500">
               Part of the
             </span>
             <span className="text-xs font-semibold text-blue-400 inline-flex items-center gap-1">
@@ -213,7 +213,7 @@ export function StrategyFactoryFooter() {
               <ExternalLink className="h-3 w-3" />
             </span>
           </div>
-          <p className="text-xs text-gray-600">
+          <p className="text-sm text-gray-600">
             &copy; {new Date().getFullYear()} ALGO Strategy Factory by ALGO IQ. All rights reserved.
           </p>
         </motion.div>

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AppShell } from "@/components/layout/app-shell";
 import { PageHeader } from "@/components/layout";
-import { Badge, Button, Input, Select, useToast } from "@/components/ui";
+import { Badge, Button, ErrorState, Input, Select, StatusBadge, useToast, type StatusTone } from "@/components/ui";
 import { StrategySyncService } from "@/api/strategy-sync";
 import {
   strategiesQueryOptions,
@@ -27,6 +27,7 @@ import {
 } from "@/lib/strategy-testing-ui";
 import { governanceStatusLabel, governanceStatusTone } from "@/lib/risk-governance";
 import { RouteAStatusPanel } from "@/components/route-a/route-a-status-panel";
+import { RouteAOperatorPanel } from "@/components/route-a/route-a-operator-panel";
 import {
   CheckCircle2,
   Loader2,
@@ -44,17 +45,14 @@ const FILTER_OPTIONS: Array<{ value: ReadinessFilter; label: string }> = [
   { value: "synced", label: "Synced to Kuber Alpha" },
 ];
 
-const SYNC_BADGE: Record<
-  ReadinessSyncState,
-  "success" | "info" | "warning" | "destructive" | "neutral"
-> = {
+const SYNC_TONE: Record<ReadinessSyncState, StatusTone> = {
   SYNCED: "success",
   QUEUED: "info",
   RETRYING: "warning",
-  REJECTED: "destructive",
+  REJECTED: "danger",
   NOT_QUEUED: "neutral",
-  UNKNOWN: "neutral",
-  UNAVAILABLE: "neutral",
+  UNKNOWN: "pending",
+  UNAVAILABLE: "danger",
 };
 
 const SYNC_SHORT_LABEL: Record<ReadinessSyncState, string> = {
@@ -316,13 +314,13 @@ export default function KuberAlphaReadinessPage() {
               </Button>
               <Link
                 href="/testing"
-                className="inline-flex h-8 items-center rounded-md border border-border px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                className="inline-flex h-8 items-center rounded-md border border-border px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted"
               >
                 Test &amp; Validate
               </Link>
               <Link
                 href="/strategies"
-                className="inline-flex h-8 items-center rounded-md border border-border px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                className="inline-flex h-8 items-center rounded-md border border-border px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted"
               >
                 Strategy Bank
               </Link>
@@ -330,13 +328,13 @@ export default function KuberAlphaReadinessPage() {
           }
         />
 
-        <div className="flex items-start gap-2.5 rounded-lg border border-primary/20 bg-primary/5 p-3 text-xs leading-5 text-muted-foreground">
+        <div className="flex items-start gap-2.5 rounded-lg border border-primary/20 bg-primary/5 p-4 text-sm leading-6 text-muted-foreground">
           <ShieldCheck
-            className="mt-0.5 h-4 w-4 shrink-0 text-primary"
+            className="mt-1 h-5 w-5 shrink-0 text-primary"
             aria-hidden="true"
           />
           <p>
-            <span className="font-medium text-foreground">
+            <span className="font-semibold text-foreground">
               Import never activates.
             </span>{" "}
             Queueing sends the canonical definition to Kuber Alpha&apos;s import
@@ -348,31 +346,19 @@ export default function KuberAlphaReadinessPage() {
         </div>
 
         {strategiesQuery.isError ? (
-          <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-5 text-xs">
-            <p className="font-medium text-destructive">
-              Could not load strategies
-            </p>
-            <p className="mt-1 text-muted-foreground">
-              {describeError(strategiesQuery.error)}
-            </p>
-            <Button
-              size="sm"
-              variant="outline"
-              className="mt-3"
-              onClick={() => void strategiesQuery.refetch()}
-            >
-              <RefreshCw className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-              Retry
-            </Button>
-          </div>
+          <ErrorState
+            title="Could not load strategies"
+            message={describeError(strategiesQuery.error)}
+            onRetry={() => void strategiesQuery.refetch()}
+          />
         ) : (
           <>
             <div className="kpi-strip" data-testid="readiness-kpi-strip">
               <div className="kpi-tile border-primary/30 bg-primary/5" data-testid="readiness-kpi-tile">
-                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <p className="kpi-tile__label">
                   Overall readiness
                 </p>
-                <p className="mt-1 font-mono text-lg font-semibold tabular-nums text-foreground">
+                <p className="kpi-tile__value">
                   {scoresLoading
                     ? "…"
                     : scoresReady
@@ -387,7 +373,7 @@ export default function KuberAlphaReadinessPage() {
                 <p
                   className={
                     scoresReady
-                      ? `text-xs font-medium ${SCORE_TONE[summary.averageScoreBand]}`
+                      ? `text-sm font-medium ${SCORE_TONE[summary.averageScoreBand]}`
                       : "text-xs text-muted-foreground"
                   }
                 >
@@ -399,10 +385,10 @@ export default function KuberAlphaReadinessPage() {
                 </p>
               </div>
               <div className="kpi-tile" data-testid="readiness-kpi-tile">
-                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <p className="kpi-tile__label">
                   In Strategy Bank
                 </p>
-                <p className="mt-1 font-mono text-lg font-semibold tabular-nums text-foreground">
+                <p className="kpi-tile__value">
                   {strategiesQuery.isLoading ? "…" : summary.total}
                 </p>
                 <p className="text-xs text-muted-foreground">
@@ -410,10 +396,10 @@ export default function KuberAlphaReadinessPage() {
                 </p>
               </div>
               <div className="kpi-tile" data-testid="readiness-kpi-tile">
-                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <p className="kpi-tile__label">
                   Test approved
                 </p>
-                <p className="mt-1 font-mono text-lg font-semibold tabular-nums text-foreground">
+                <p className="kpi-tile__value">
                   {testingQuery.isError
                     ? "Unavailable"
                     : testingQuery.isLoading
@@ -427,10 +413,10 @@ export default function KuberAlphaReadinessPage() {
                 </p>
               </div>
               <div className="kpi-tile" data-testid="readiness-kpi-tile">
-                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <p className="kpi-tile__label">
                   Synced to Kuber Alpha
                 </p>
-                <p className="mt-1 font-mono text-lg font-semibold tabular-nums text-foreground">
+                <p className="kpi-tile__value">
                   {syncQuery.isError
                     ? "Unavailable"
                     : syncQuery.isLoading
@@ -444,10 +430,10 @@ export default function KuberAlphaReadinessPage() {
                 </p>
               </div>
               <div className="kpi-tile" data-testid="readiness-kpi-tile">
-                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <p className="kpi-tile__label">
                   Queued
                 </p>
-                <p className="mt-1 font-mono text-lg font-semibold tabular-nums text-foreground 2xl:text-xl">
+                <p className="kpi-tile__value">
                   {syncQuery.isError
                     ? "Unavailable"
                     : syncQuery.isLoading
@@ -459,10 +445,10 @@ export default function KuberAlphaReadinessPage() {
                 </p>
               </div>
               <div className="kpi-tile" data-testid="readiness-kpi-tile">
-                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <p className="kpi-tile__label">
                   Needs action
                 </p>
-                <p className="mt-1 font-mono text-lg font-semibold tabular-nums text-foreground">
+                <p className="kpi-tile__value">
                   {syncQuery.isError || testingQuery.isError
                     ? "…"
                     : syncQuery.isLoading || testingQuery.isLoading
@@ -548,7 +534,7 @@ export default function KuberAlphaReadinessPage() {
                   </p>
                   <Link
                     href="/builder?new=1"
-                    className="mt-3 inline-flex h-7 items-center rounded-md bg-primary px-2.5 text-xs font-medium text-primary-foreground hover:bg-primary/90"
+                    className="mt-3 inline-flex h-7 items-center rounded-md bg-primary px-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
                   >
                     Open Strategy Builder
                   </Link>
@@ -564,7 +550,7 @@ export default function KuberAlphaReadinessPage() {
                   data-table-scroll="viewport"
                   style={{ maxHeight: "max(480px, calc(100dvh - 380px))" }}
                 >
-                  <table className="w-full min-w-[1080px] text-left text-xs">
+                  <table className="w-full min-w-[1080px] text-left text-sm">
                     <thead className="sticky top-0 z-[var(--z-sticky)] bg-card">
                       <tr className="border-b border-border/40 text-xs uppercase tracking-wider text-muted-foreground">
                         <th className="sticky left-0 z-[calc(var(--z-sticky)+1)] bg-card px-3 py-2 font-medium shadow-[inset_-1px_0_0_hsl(var(--border))]">Strategy</th>
@@ -611,7 +597,7 @@ export default function KuberAlphaReadinessPage() {
                               </div>
                               <Link
                                 href={`/builder?id=${encodeURIComponent(row.strategy.id)}`}
-                                className="mt-0.5 inline-block text-xs text-muted-foreground hover:text-foreground"
+                                className="mt-0.5 inline-block text-sm text-muted-foreground hover:text-foreground"
                               >
                                 Edit in Builder
                               </Link>
@@ -663,7 +649,7 @@ export default function KuberAlphaReadinessPage() {
                                   <div className="mt-1">
                                     <Link
                                       href={`/testing/${row.strategy.id}`}
-                                      className="text-xs text-primary hover:underline"
+                                      className="text-sm text-primary hover:underline"
                                     >
                                       Run tests
                                     </Link>
@@ -693,7 +679,7 @@ export default function KuberAlphaReadinessPage() {
                                   </p>
                                   <Link
                                     href={`/testing/${row.strategy.id}`}
-                                    className="text-xs text-primary hover:underline"
+                                    className="text-sm text-primary hover:underline"
                                   >
                                     Open test dashboard
                                   </Link>
@@ -703,12 +689,11 @@ export default function KuberAlphaReadinessPage() {
 
                             <td className="px-3 py-2.5">
                               <div className="flex flex-wrap items-center gap-1.5">
-                                <Badge
-                                  variant={SYNC_BADGE[row.syncState]}
-                                  size="sm"
-                                >
-                                  {SYNC_SHORT_LABEL[row.syncState]}
-                                </Badge>
+                                <StatusBadge
+                                  tone={SYNC_TONE[row.syncState]}
+                                  label={SYNC_SHORT_LABEL[row.syncState]}
+                                  tooltip="Sync status reported by the Strategy Factory sync outbox"
+                                />
                                 {row.latestOutbox?.definitionVersion ? (
                                   <span className="font-mono text-xs text-muted-foreground">
                                     v{row.latestOutbox.definitionVersion}
@@ -809,8 +794,8 @@ export default function KuberAlphaReadinessPage() {
               <Link href="/testing" className="text-primary underline underline-offset-2 hover:text-primary/80">
                 Run Test &amp; Validate
               </Link>{" "}
-              first, then queue the definition here. Live/paper instances,
-              execution, positions and relay operations are handled in{" "}
+              first, then queue the definition here. Execution, validation runs,
+              positions and relay operations are handled in{" "}
               <span className="font-medium text-foreground">Kuber Alpha</span>
               {" "}— Strategy Factory only prepares and publishes the strategy
               definition.
@@ -818,6 +803,7 @@ export default function KuberAlphaReadinessPage() {
           </>
         )}
 
+        <RouteAOperatorPanel strategies={strategies} />
         <RouteAStatusPanel />
       </div>
     </AppShell>

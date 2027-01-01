@@ -147,7 +147,7 @@ export default function StrategyTestingMasterPage() {
     { label: "Failed Strategies", value: totals?.failedStrategies ?? 0, sub: `${totals?.openCriticalBugs ?? 0} critical bugs`, icon: <AlertTriangle className="h-4 w-4" />, tone: (totals?.failedStrategies ?? 0) > 0 ? "text-market-bearish" : "text-market-bullish" },
     { label: "Blocked", value: totals?.blocked ?? 0, sub: `${totals?.emergencyStopped ?? 0} emergency stopped`, icon: <ShieldAlert className="h-4 w-4" />, tone: (totals?.blocked ?? 0) > 0 ? "text-market-bearish" : "text-foreground" },
     { label: "Testing", value: totals?.testing ?? 0, sub: `${totals?.notTested ?? 0} not tested`, icon: <Timer className="h-4 w-4" />, tone: "text-accent" },
-    { label: "Paper Approved", value: totals?.paperApproved ?? 0, sub: "Ready for paper validation", icon: <ShieldCheck className="h-4 w-4" />, tone: "text-primary" },
+    { label: "Validation approved", value: totals?.paperApproved ?? 0, sub: "PAPER stage recorded (not run in SF)", icon: <ShieldCheck className="h-4 w-4" />, tone: "text-primary" },
     { label: "Live Approved", value: totals?.liveApproved ?? 0, sub: "All release gates signed", icon: <CheckCircle2 className="h-4 w-4" />, tone: "text-market-bullish" },
     { label: "Open Bugs", value: totals?.openBugs ?? 0, sub: `${totals?.openCriticalBugs ?? 0} critical`, icon: <Bug className="h-4 w-4" />, tone: (totals?.openBugs ?? 0) > 0 ? "text-market-bearish" : "text-foreground" },
   ];
@@ -179,7 +179,7 @@ export default function StrategyTestingMasterPage() {
 
           {overviewQuery.isError && (
             <StaggerItem>
-              <Card className="border-destructive/40 bg-destructive/5 p-3 text-xs text-destructive">
+              <Card className="border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
                 Failed to load overview: {errText(overviewQuery.error)}
               </Card>
             </StaggerItem>
@@ -204,15 +204,15 @@ export default function StrategyTestingMasterPage() {
             <Card className="p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="flex items-center gap-2 text-sm font-semibold">
+                  <h2 className="flex items-center gap-2 text-base font-semibold">
                     <ShieldCheck className="h-4 w-4 text-primary" /> Master Control
                   </h2>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-sm text-muted-foreground">
                     Test All · Morning Check All · Failed Strategies · Loop Detection · Bug Monitor · Report Centre · Approval Centre · Emergency Stop
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <label className="flex items-center gap-1 text-xs text-muted-foreground">
+                  <label className="flex items-center gap-1.5 text-sm text-muted-foreground">
                     Parallel
                     <Input
                       type="number"
@@ -256,7 +256,7 @@ export default function StrategyTestingMasterPage() {
           <StaggerItem>
             <div className="grid gap-3 lg:grid-cols-2">
               <Card className="p-4">
-                <h3 className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                   <AlertTriangle className="h-3.5 w-3.5 text-market-bearish" /> Failed Strategies ({data?.masterControl.failedStrategies.length ?? 0})
                 </h3>
                 {(data?.masterControl.failedStrategies.length ?? 0) === 0 ? (
@@ -276,7 +276,7 @@ export default function StrategyTestingMasterPage() {
                 )}
               </Card>
               <Card className="p-4">
-                <h3 className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                   <ShieldAlert className="h-3.5 w-3.5 text-accent" /> Loop Detection ({data?.masterControl.loopAnomalies.length ?? 0})
                 </h3>
                 {(data?.loopDetection.length ?? 0) === 0 ? (
@@ -300,7 +300,7 @@ export default function StrategyTestingMasterPage() {
           <StaggerItem>
             <Card className="p-4">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-sm font-semibold">Strategy Health, Testing & Release Status</h2>
+                <h2 className="text-base font-semibold">Strategy Health, Testing &amp; Release Status</h2>
                 <Input placeholder="Search strategy…" value={search} onChange={(e) => setSearch(e.target.value)} className="h-8 w-64 text-xs" />
               </div>
               <div
@@ -311,7 +311,7 @@ export default function StrategyTestingMasterPage() {
                 data-table-scroll="viewport"
                 style={{ maxHeight: "max(480px, calc(100dvh - 460px))" }}
               >
-                <table className="w-full min-w-[1020px] text-left text-xs">
+                <table className="w-full min-w-[1020px] text-left text-sm">
                   <thead className="sticky top-0 z-[var(--z-sticky)] bg-card">
                     <tr className="border-b border-border/50 text-xs uppercase tracking-wider text-muted-foreground">
                       <th className="py-2 pr-2">Strategy</th>
@@ -341,9 +341,9 @@ export default function StrategyTestingMasterPage() {
                           <Badge variant={releaseBadgeVariant(s.releaseStatus)} size="sm">{releaseLabel(s.releaseStatus)}</Badge>
                           {!s.latestRunId && <p className="mt-1 text-xs text-muted-foreground">not tested</p>}
                         </td>
-                        <td className="py-2 pr-2 font-mono text-xs tabular-nums">
+                        <td className="py-2 pr-2 font-mono text-sm tabular-nums">
                           <span className="text-market-bullish">{s.counts.passed}</span> / <span className={s.counts.failed > 0 ? "text-market-bearish" : ""}>{s.counts.failed}</span> / {s.counts.total}
-                          <p className="text-xs text-muted-foreground">pass / fail / total</p>
+                          <p className="text-meta text-muted-foreground">pass / fail / total</p>
                         </td>
                         <td className="py-2 pr-2">
                           <div className="flex flex-wrap gap-1">
@@ -415,7 +415,7 @@ export default function StrategyTestingMasterPage() {
           <StaggerItem>
             <div className="grid gap-3 lg:grid-cols-2">
               <Card className="p-4">
-                <h3 className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                   <Bug className="h-3.5 w-3.5" /> Bug Monitor ({openBugs.length} open)
                 </h3>
                 {openBugs.length === 0 ? (
@@ -433,7 +433,7 @@ export default function StrategyTestingMasterPage() {
               </Card>
 
               <Card className="p-4">
-                <h3 className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                   <FileText className="h-3.5 w-3.5" /> Report Centre ({reportCentre.length})
                 </h3>
                 {reportCentre.length === 0 ? (

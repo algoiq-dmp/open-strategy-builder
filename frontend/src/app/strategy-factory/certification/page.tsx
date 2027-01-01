@@ -67,7 +67,7 @@ const phaseMeta: Record<CertificationPhase, { label: string; icon: typeof Shield
   api: { label: "API Testing", icon: Activity, description: "Validate API connectivity and resilience" },
   broker: { label: "Broker Testing", icon: Users, description: "Test broker-specific integrations" },
   uat: { label: "UAT Testing", icon: FileSpreadsheet, description: "100+ test scenarios across 12 categories" },
-  "paper-trading": { label: "Paper Trading", icon: TrendingUp, description: "30-day paper trading certification" },
+  "paper-trading": { label: "Trading Validation (Kuber Alpha)", icon: TrendingUp, description: "External — paper/live validation is owned by Kuber Alpha" },
   "live-pilot": { label: "Live Pilot", icon: Play, description: "Limited capital deployment" },
   production: { label: "Go-Live & Certificate", icon: Gauge, description: "Final approval and release certificate" },
 };
@@ -138,7 +138,7 @@ export default function CertificationPage() {
             </div>
             <div>
               <h1 className="text-2xl md:text-3xl font-bold text-gray-900">Strategy Certification</h1>
-              <p className="text-sm text-gray-500">Institutional-grade strategy release lifecycle</p>
+              <p className="text-base text-gray-600">Institutional-grade strategy release lifecycle</p>
             </div>
           </div>
           <div className="flex items-center gap-4 mt-4">
@@ -213,15 +213,15 @@ export default function CertificationPage() {
                 <div className="bg-white border border-gray-100 rounded-2xl p-6 mb-6">
                   <div className="flex items-center justify-between mb-4">
                     <h2 className="text-xl font-bold text-gray-900">{phaseMeta[activePhase].label}</h2>
-                    <span className={`px-3 py-1 rounded-lg text-xs font-medium ${
+                    <span className={`px-3 py-1 rounded-lg text-sm font-medium ${
                       phase.status === "completed" ? "bg-green-50 text-green-700" :
                       phase.status === "in-progress" ? "bg-blue-50 text-blue-700" : "bg-gray-50 text-gray-500"
                     }`}>
-                      {phase.status === "completed" ? "✓ COMPLETED" : phase.status === "in-progress" ? "IN PROGRESS" : "LOCKED"}
+                      {phase.status === "completed" ? "COMPLETED" : phase.status === "in-progress" ? "IN PROGRESS" : "LOCKED"}
                     </span>
                   </div>
                   <p className="text-gray-600 text-sm">{phaseMeta[activePhase].description}</p>
-                  <div className="flex items-center gap-4 mt-4 text-sm text-gray-500">
+                  <div className="flex items-center gap-4 mt-4 text-base text-gray-600">
                     <span className="flex items-center gap-1"><CheckCircle2 className="w-4 h-4 text-green-500" /> {progress.passed} passed</span>
                     <span className="flex items-center gap-1"><XCircle className="w-4 h-4 text-red-500" /> {progress.failed} failed</span>
                     <span className="flex items-center gap-1"><Clock className="w-4 h-4 text-gray-400" /> {progress.total - progress.passed - progress.failed} pending</span>
@@ -352,7 +352,7 @@ function DocumentationPhase() {
           { label: "Max Drawdown (%)", field: "maxDrawdown" as const, type: "number" },
         ].map((f) => (
           <div key={f.field}>
-            <label className="block text-xs font-medium text-gray-700 mb-1">{f.label}</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">{f.label}</label>
             {f.type === "select" ? (
               <select
                 value={String(form[f.field])}
@@ -374,7 +374,7 @@ function DocumentationPhase() {
       </div>
       {["businessObjective", "entryLogic", "exitLogic", "riskLogic", "hedgingLogic", "knownLimitations"].map((field) => (
         <div key={field} className="mt-4">
-          <label className="block text-xs font-medium text-gray-700 mb-1 capitalize">{field.replace(/([A-Z])/g, " $1")}</label>
+          <label className="block text-sm font-medium text-gray-700 mb-1 capitalize">{field.replace(/([A-Z])/g, " $1")}</label>
           <textarea
             value={String(form[field as keyof StrategyDocumentation] || "")}
             onChange={(e) => handleChange(field as keyof StrategyDocumentation, e.target.value)}
@@ -414,7 +414,7 @@ function ChecklistPhase({ phase, items, onUpdate, expanded, onToggle }: {
               <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform ${expanded ? "rotate-180" : ""}`} />
               <span className="font-medium text-gray-900 text-sm">{cat}</span>
             </div>
-            <span className="text-xs text-gray-500">
+            <span className="text-sm text-gray-500">
               {catItems.filter((i) => i.status === "pass").length}/{catItems.length}
             </span>
           </button>
@@ -429,18 +429,18 @@ function ChecklistPhase({ phase, items, onUpdate, expanded, onToggle }: {
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium text-gray-900">{item.label}</p>
-                      <p className="text-xs text-gray-500">{item.description}</p>
+                      <p className="text-sm text-gray-500">{item.description}</p>
                     </div>
                     <select
                       value={item.status}
                       onChange={(e) => onUpdate(item.id, e.target.value as TestStatus)}
-                      className="text-xs border border-gray-200 rounded-lg px-2 py-1 bg-white focus:ring-2 focus:ring-blue-500"
+                      className="text-sm border border-gray-200 rounded-lg px-2 py-1 bg-white focus:ring-2 focus:ring-blue-500"
                     >
                       <option value="pending">Pending</option>
-                      <option value="pass">✓ Pass</option>
-                      <option value="fail">✗ Fail</option>
-                      <option value="warning">⚠ Warning</option>
-                      <option value="blocked">🔒 Blocked</option>
+                      <option value="pass">Pass</option>
+                      <option value="fail">Fail</option>
+                      <option value="warning">Warning</option>
+                      <option value="blocked">Blocked</option>
                     </select>
                   </div>
                 );
@@ -466,7 +466,7 @@ function TriggerPhase({ items, onUpdate, expanded, onToggle }: {
       <button onClick={onToggle} className="w-full px-6 py-4 flex items-center justify-between hover:bg-gray-50">
         <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform ${expanded ? "rotate-180" : ""}`} />
         <span className="font-medium text-gray-900 text-sm">Trigger Validation Matrix</span>
-        <span className="text-xs text-gray-500">{items.length} triggers</span>
+        <span className="text-sm text-gray-500">{items.length} triggers</span>
       </button>
       {expanded && (
         <div className="px-6 pb-4 overflow-x-auto">
@@ -474,7 +474,7 @@ function TriggerPhase({ items, onUpdate, expanded, onToggle }: {
             <thead>
               <tr className="border-b border-gray-100">
                 <th className="text-left py-2 font-medium text-gray-700">Trigger</th>
-                {fields.map((f) => <th key={f} className="text-center py-2 px-1 text-xs text-gray-500 w-16">{f.replace(/([A-Z])/g, " $1")}</th>)}
+                {fields.map((f) => <th key={f} className="text-center py-2 px-1 text-sm text-gray-500 w-16">{f.replace(/([A-Z])/g, " $1")}</th>)}
               </tr>
             </thead>
             <tbody>
@@ -488,12 +488,12 @@ function TriggerPhase({ items, onUpdate, expanded, onToggle }: {
                         <select
                           value={val}
                           onChange={(e) => onUpdate(t.triggerName, f, e.target.value as TestStatus)}
-                          className="text-xs border border-gray-200 rounded px-1 py-0.5 bg-white w-14"
+                          className="text-sm border border-gray-200 rounded px-1 py-0.5 bg-white w-14"
                         >
                           <option value="pending">-</option>
-                          <option value="pass">✓</option>
-                          <option value="fail">✗</option>
-                          <option value="warning">⚠</option>
+                          <option value="pass">Yes</option>
+                          <option value="fail">No</option>
+                          <option value="warning">Warning</option>
                         </select>
                       </td>
                     );
@@ -529,7 +529,7 @@ function TestCasePhase({ items, title, onUpdate, expanded, onToggle }: {
               <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform ${expanded ? "rotate-180" : ""}`} />
               <span className="font-medium text-gray-900 text-sm">{cat}</span>
             </div>
-            <span className="text-xs text-gray-500">
+            <span className="text-sm text-gray-500">
               {catTests.filter((t) => t.status === "pass").length}/{catTests.length} tests
             </span>
           </button>
@@ -550,18 +550,18 @@ function TestCasePhase({ items, title, onUpdate, expanded, onToggle }: {
                       <select
                         value={tc.status}
                         onChange={(e) => onUpdate(tc.id, e.target.value as TestStatus, tc.actualResult, tc.evidence)}
-                        className="text-xs border border-gray-200 rounded-lg px-2 py-1 bg-white"
+                        className="text-sm border border-gray-200 rounded-lg px-2 py-1 bg-white"
                       >
                         <option value="pending">Pending</option>
-                        <option value="pass">✓ Pass</option>
-                        <option value="fail">✗ Fail</option>
-                        <option value="warning">⚠ Warning</option>
-                        <option value="blocked">🔒 Blocked</option>
+                        <option value="pass">Pass</option>
+                        <option value="fail">Fail</option>
+                        <option value="warning">Warning</option>
+                        <option value="blocked">Blocked</option>
                       </select>
                     </div>
                     <p className="text-sm font-medium text-gray-900 mb-1">{tc.description}</p>
-                    <p className="text-xs text-gray-500">Expected: {tc.expectedResult}</p>
-                    {tc.actualResult && <p className="text-xs text-gray-500 mt-1">Actual: {tc.actualResult}</p>}
+                    <p className="text-sm text-gray-500">Expected: {tc.expectedResult}</p>
+                    {tc.actualResult && <p className="text-sm text-gray-500 mt-1">Actual: {tc.actualResult}</p>}
                   </div>
                 );
               })}
@@ -584,11 +584,11 @@ function PaperTradingPhase() {
 
   return (
     <div className="bg-white border border-gray-100 rounded-2xl p-6">
-      <h3 className="font-semibold text-gray-900 mb-4">Paper Trading Certification (30 Trading Days)</h3>
+      <h3 className="font-semibold text-gray-900 mb-4">Trading Validation Record (Kuber Alpha — not run in Strategy Factory)</h3>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         {Object.entries(form).map(([key, val]) => (
           <div key={key}>
-            <label className="block text-xs text-gray-500 mb-1 capitalize">{key.replace(/([A-Z])/g, " $1")}</label>
+            <label className="block text-sm text-gray-500 mb-1 capitalize">{key.replace(/([A-Z])/g, " $1")}</label>
             <input
               type="number"
               value={val}
@@ -602,7 +602,7 @@ function PaperTradingPhase() {
         onClick={() => store.setPaperTrading(form)}
         className="px-6 py-2 bg-blue-600 text-white text-sm font-medium rounded-xl hover:bg-blue-700"
       >
-        Submit Paper Trading Results
+        Record External Validation Results
       </button>
     </div>
   );
@@ -618,11 +618,11 @@ function LivePilotPhase() {
       <h3 className="font-semibold text-gray-900 mb-4">Live Pilot — Limited Capital Deployment</h3>
       <div className="space-y-4 max-w-md">
         <div>
-          <label className="block text-xs text-gray-500 mb-1">Trading Days Completed</label>
+          <label className="block text-sm text-gray-500 mb-1">Trading Days Completed</label>
           <input type="number" value={days} onChange={(e) => setDays(Number(e.target.value))} className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm" />
         </div>
         <div>
-          <label className="block text-xs text-gray-500 mb-1">Notes</label>
+          <label className="block text-sm text-gray-500 mb-1">Notes</label>
           <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={4} className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm" />
         </div>
         <div className="flex gap-3">
@@ -651,7 +651,7 @@ function CertificatePhase() {
     { label: "Trigger Validation 100%", passed: gate.triggerValidation.passed >= gate.triggerValidation.required, detail: `${gate.triggerValidation.passed}/${gate.triggerValidation.required}` },
     { label: "Alert Validation 100%", passed: gate.alertValidation.passed >= gate.alertValidation.required, detail: `${gate.alertValidation.passed}/${gate.alertValidation.required}` },
     { label: "UAT ≥ 98%", passed: gate.uat.passed >= 98, detail: `${gate.uat.passed}/${gate.uat.required}` },
-    { label: "Paper Trading Completed", passed: gate.paperTrading },
+    { label: "Validation record captured (external)", passed: gate.paperTrading },
     { label: "Live Pilot Completed", passed: gate.livePilot },
     { label: "Risk Team Approval", passed: gate.riskTeamApproval },
     { label: "QA Approval", passed: gate.qaApproval },
@@ -777,7 +777,7 @@ function CertificatePhase() {
               {gate.passed ? <CheckCircle2 className="w-5 h-5 text-green-600" /> : <XCircle className="w-5 h-5 text-red-600" />}
               <div className="flex-1">
                 <span className="text-sm font-medium text-gray-900">{gate.label}</span>
-                {gate.detail && <span className="text-xs text-gray-500 ml-2">({gate.detail})</span>}
+                {gate.detail && <span className="text-sm text-gray-500 ml-2">({gate.detail})</span>}
               </div>
             </div>
           ))}
@@ -788,7 +788,7 @@ function CertificatePhase() {
         <h3 className="font-semibold text-gray-900 mb-1 flex items-center gap-2">
           <Users className="w-5 h-5 text-blue-600" /> Approval Sign-offs
         </h3>
-        <p className="text-xs text-gray-500 mb-4">
+        <p className="text-sm text-gray-500 mb-4">
           Record each required approval sign-off to satisfy the Go-Live gate checklist. Checking a box is an operator
           attestation for this local certification workspace; it does not activate live trading in Kuber Alpha.
         </p>
@@ -807,7 +807,7 @@ function CertificatePhase() {
               />
               <span>
                 <span className="block text-sm font-medium text-gray-900">{approval.label}</span>
-                <span className="block text-xs text-gray-500">{approval.description}</span>
+                <span className="block text-sm text-gray-500">{approval.description}</span>
               </span>
             </label>
           ))}

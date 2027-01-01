@@ -125,7 +125,7 @@ export default function RuleTemplatesPage() {
             actions={
               <Link
                 href="/external-sources"
-                className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
               >
                 Configure from a source
               </Link>
@@ -137,11 +137,11 @@ export default function RuleTemplatesPage() {
             <Card className="workbench-pane p-4" data-zone="rail">
               <div className="space-y-4">
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                     Filters
                   </p>
                   <Select
-                    className="mt-2 h-8 w-full text-xs"
+                    className="mt-2 h-9 w-full"
                     value={modeFilter}
                     onChange={(e) => setModeFilter(e.target.value as "all" | CreationMode)}
                     aria-label="Filter by creation mode"
@@ -159,7 +159,7 @@ export default function RuleTemplatesPage() {
                       aria-label="Search rule templates"
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
-                      className="h-8 w-full pl-8 text-xs"
+                      className="h-9 w-full pl-8"
                     />
                   </div>
                   <p className="mt-2 text-xs text-muted-foreground">
@@ -186,7 +186,7 @@ export default function RuleTemplatesPage() {
                   </div>
                 </div>
 
-                <p className="text-xs leading-5 text-muted-foreground">
+                <p className="text-sm leading-6 text-muted-foreground">
                   Select a template row to inspect its risk rules, scope and version in the
                   context pane.
                 </p>
@@ -232,7 +232,7 @@ export default function RuleTemplatesPage() {
                     render: (template) => (
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                          <span className="text-xs font-medium text-foreground">{template.name}</span>
+                          <span className="text-sm font-medium text-foreground">{template.name}</span>
                           <Badge
                             variant={CREATION_MODE_META[template.creationMode]?.variant ?? "neutral"}
                             size="sm"
@@ -367,7 +367,7 @@ export default function RuleTemplatesPage() {
               {selectedTemplate ? (
                 <div className="space-y-4">
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                       Selected template
                     </p>
                     <h2 className="mt-1 text-base font-semibold text-foreground">
@@ -391,15 +391,15 @@ export default function RuleTemplatesPage() {
                   </div>
 
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                       Risk rules
                     </p>
-                    <p className="mt-1 text-xs leading-5 text-foreground">
+                    <p className="mt-1 text-sm leading-5 text-foreground">
                       {describeRiskConfig(selectedTemplate.riskConfig)}
                     </p>
                   </div>
 
-                  <dl className="space-y-2 text-xs">
+                  <dl className="space-y-2 text-sm">
                     <div>
                       <dt className="text-muted-foreground">Applies to</dt>
                       <dd className="mt-0.5 text-foreground">

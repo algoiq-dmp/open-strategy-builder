@@ -52,7 +52,7 @@ function EligibilityParamsEditor({
       <Label className="text-xs text-muted-foreground">Parameters (JSON object)</Label>
       <textarea
         aria-label="Eligibility parameters JSON"
-        className="flex min-h-[48px] w-full rounded-md border border-input bg-background px-2 py-1.5 font-mono text-xs ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex min-h-[48px] w-full rounded-md border border-input bg-background px-2 py-1.5 font-mono text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         placeholder='{"minAdx": 20}'
         value={text}
         onChange={(e) => handleChange(e.target.value)}
@@ -159,7 +159,7 @@ export function MarketEligibilitySection() {
                     type="button"
                     aria-pressed={selected}
                     onClick={() => toggleIndex(index)}
-                    className={`rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
+                    className={`rounded-md border px-2.5 py-1 text-sm font-medium transition-colors ${
                       selected
                         ? "border-primary bg-primary/10 text-primary"
                         : "border-border text-muted-foreground hover:border-muted-foreground"
@@ -183,7 +183,7 @@ export function MarketEligibilitySection() {
                     type="button"
                     aria-pressed={selected}
                     onClick={() => toggleExpiry(expiry)}
-                    className={`rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
+                    className={`rounded-md border px-2.5 py-1 text-sm font-medium transition-colors ${
                       selected
                         ? "border-primary bg-primary/10 text-primary"
                         : "border-border text-muted-foreground hover:border-muted-foreground"
@@ -353,7 +353,7 @@ export function MarketEligibilitySection() {
                         onChange={(e) =>
                           updateRule(rule.id, { condition: e.target.value as MarketEligibilityRule["condition"] })
                         }
-                        className="w-full rounded-md border border-input bg-background px-2 py-1.5 text-xs"
+                        className="w-full rounded-md border border-input bg-background px-2 py-1.5 text-sm"
                       >
                         {MARKET_CONDITIONS.map((condition) => (
                           <option key={condition.value} value={condition.value}>

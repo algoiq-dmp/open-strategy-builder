@@ -144,7 +144,7 @@ function HelpFeedback({ articleId }: { articleId: string }) {
           onClick={() => handleFeedback("yes")}
           disabled={feedback !== null}
           className={cn(
-            "text-xs rounded-md border px-3 py-1 transition-colors",
+            "text-sm rounded-md border px-3 py-1 transition-colors",
             feedback === "yes"
               ? "border-green-500/50 bg-green-500/10 text-green-600"
               : "border-border hover:border-green-500/40 hover:text-green-600",
@@ -156,7 +156,7 @@ function HelpFeedback({ articleId }: { articleId: string }) {
           onClick={() => handleFeedback("no")}
           disabled={feedback !== null}
           className={cn(
-            "text-xs rounded-md border px-3 py-1 transition-colors",
+            "text-sm rounded-md border px-3 py-1 transition-colors",
             feedback === "no"
               ? "border-red-500/50 bg-red-500/10 text-red-600"
               : "border-border hover:border-red-500/40 hover:text-red-600",
@@ -187,7 +187,7 @@ function HelpArticleView() {
     return (
       <div className="flex flex-col items-center justify-center py-12 text-center">
         <p className="text-sm text-muted-foreground">Article not found</p>
-        <button onClick={goHome} className="text-xs text-primary hover:underline mt-2">
+        <button onClick={goHome} className="text-sm text-primary hover:underline mt-2">
           Back to help home
         </button>
       </div>
@@ -223,7 +223,7 @@ function HelpArticleView() {
                 <button
                   key={id}
                   onClick={() => useHelpStore.getState().selectTopic(id)}
-                  className="text-xs rounded-md border border-border bg-muted/30 px-2.5 py-1 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                  className="text-sm rounded-md border border-border bg-muted/30 px-2.5 py-1 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
                 >
                   {related.title}
                 </button>
@@ -341,6 +341,8 @@ export function HelpPanel() {
                 {searchQuery && (
                   <button
                     onClick={() => setSearchQuery("")}
+                    aria-label="Clear help search"
+                    title="Clear search"
                     className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground/80 hover:text-foreground transition-colors"
                   >
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -366,7 +368,7 @@ export function HelpPanel() {
                 target="_blank"
                 rel="noopener noreferrer"
                 download
-                className="text-xs font-medium text-primary hover:underline"
+                className="text-sm font-medium text-primary hover:underline"
                 data-testid="help-pdf-download-footer"
               >
                 Detailed Help PDF

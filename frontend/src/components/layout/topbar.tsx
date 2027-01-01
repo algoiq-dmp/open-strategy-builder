@@ -10,14 +10,16 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { menuItems } from "@/lib/menu-data";
 import { useHelpStore } from "@/stores/help-store";
 import { getHelpTopicForPath } from "@/lib/help-topics";
-import { Menu, Search, LogOut, Settings as SettingsIcon, ExternalLink, Keyboard, HelpCircle, Maximize2, Minimize2 } from "lucide-react";
+import { Menu, Plus, Search, LogOut, Settings as SettingsIcon, ExternalLink, Keyboard, HelpCircle, Maximize2, Minimize2 } from "lucide-react";
 import { BrandLogo } from "@/components/brand";
 import { useToast } from "@/components/ui";
 
+// Honest environment label: defaults to LOCAL (non-production) instead of
+// implying a PAPER trading environment. Strategy Factory never routes orders.
 const ENVIRONMENT_LABEL = (
-  process.env.NEXT_PUBLIC_APP_ENV || "paper"
+  process.env.NEXT_PUBLIC_APP_ENV || "local"
 ).toUpperCase();
-const IS_LIVE = ENVIRONMENT_LABEL === "LIVE";
+const IS_LIVE = ENVIRONMENT_LABEL === "LIVE" || ENVIRONMENT_LABEL === "PRODUCTION";
 
 function resolveRoute(pathname: string): { section?: string; page?: string } {
   if (pathname === "/compiler") {
@@ -130,12 +132,12 @@ export function Topbar() {
               >
                 /
               </span>
-              <span className="truncate text-[13px] font-medium text-foreground">
+              <span className="truncate text-sm font-medium text-foreground">
                 {route.page}
               </span>
             </>
           ) : (
-            <span className="truncate text-[13px] font-medium text-foreground">
+            <span className="truncate text-sm font-medium text-foreground">
               {route.section}
             </span>
           )}
@@ -150,28 +152,28 @@ export function Topbar() {
         >
           <Link
             href="/strategies"
-            className="rounded-md px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="rounded-md px-2 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             Strategy Bank
           </Link>
           <Link
             href="/testing"
-            className="rounded-md px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="rounded-md px-2 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             Test &amp; Validate
           </Link>
           <Link
             href="/readiness"
-            className="rounded-md px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="rounded-md px-2 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             Readiness
           </Link>
           {hasAccess("trader") ? (
             <Link
               href="/builder?new=1"
-              className="inline-flex h-7 items-center gap-1 rounded-md bg-primary px-2.5 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+              className="inline-flex h-8 items-center gap-1 rounded-md bg-primary px-2.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
             >
-              <span aria-hidden="true">+</span> New Strategy
+              <Plus className="h-4 w-4" aria-hidden="true" /> New Strategy
             </Link>
           ) : null}
         </div>
@@ -179,9 +181,9 @@ export function Topbar() {
         <button
           type="button"
           onClick={openCommandPalette}
-          className="hidden items-center justify-between gap-2 rounded-md border border-border/60 bg-muted/30 px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:border-border hover:text-foreground sm:flex xl:min-w-[220px] 2xl:min-w-[280px]"
+          className="hidden items-center justify-between gap-2 rounded-md border border-border/60 bg-muted/30 px-2.5 py-1.5 text-sm text-muted-foreground transition-colors hover:border-border hover:text-foreground sm:flex xl:min-w-[220px] 2xl:min-w-[280px]"
         >
-          <Search className="h-3.5 w-3.5" aria-hidden="true" />
+          <Search className="h-4 w-4" aria-hidden="true" />
           <span className="hidden md:inline">Search or jump to a page</span>
         </button>
 
@@ -194,8 +196,8 @@ export function Topbar() {
           )}
           title={
             IS_LIVE
-              ? "Live trading environment"
-              : "Paper environment — no real orders are routed"
+              ? "Deployment environment label — Strategy Factory still never routes orders"
+              : "Non-production environment label — Strategy Factory never routes orders or runs paper trading"
           }
         >
           {ENVIRONMENT_LABEL}
@@ -223,7 +225,7 @@ export function Topbar() {
             aria-haspopup="menu"
             aria-expanded={menuOpen}
             aria-label="Account menu"
-            className="flex h-7 w-7 items-center justify-center rounded-full bg-primary/15 text-xs font-medium text-primary transition-colors hover:bg-primary/25 focus-visible:outline-none"
+            className="flex h-7 w-7 items-center justify-center rounded-full bg-primary/15 text-sm font-medium text-primary transition-colors hover:bg-primary/25 focus-visible:outline-none"
           >
             {initials}
           </button>
@@ -235,7 +237,7 @@ export function Topbar() {
               className="absolute right-0 top-[calc(100%+8px)] w-56 overflow-hidden rounded-lg border border-border bg-popover p-1 shadow-xl"
             >
               <div className="border-b border-border/60 px-3 py-2">
-                <p className="truncate text-xs font-medium text-foreground">
+                <p className="truncate text-sm font-medium text-foreground">
                   {user?.name || "Not signed in"}
                 </p>
                 <p className="truncate text-xs text-muted-foreground">
@@ -252,9 +254,9 @@ export function Topbar() {
                 href="/strategy-factory"
                 role="menuitem"
                 onClick={() => setMenuOpen(false)}
-                className="flex items-center gap-2 rounded-md px-3 py-2 text-xs text-foreground transition-colors hover:bg-muted"
+                className="flex items-center gap-2 rounded-md px-3 py-2 text-sm text-foreground transition-colors hover:bg-muted"
               >
-                <ExternalLink className="h-3.5 w-3.5 text-muted-foreground" />
+                <ExternalLink className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                 Platform overview
               </Link>
 
@@ -262,9 +264,9 @@ export function Topbar() {
                 href="/settings"
                 role="menuitem"
                 onClick={() => setMenuOpen(false)}
-                className="flex items-center gap-2 rounded-md px-3 py-2 text-xs text-foreground transition-colors hover:bg-muted"
+                className="flex items-center gap-2 rounded-md px-3 py-2 text-sm text-foreground transition-colors hover:bg-muted"
               >
-                <SettingsIcon className="h-3.5 w-3.5 text-muted-foreground" />
+                <SettingsIcon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                 Settings
               </Link>
 
@@ -275,9 +277,9 @@ export function Topbar() {
                   setMenuOpen(false);
                   useHelpStore.getState().openPanel(getHelpTopicForPath(pathname) ?? undefined);
                 }}
-                className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-xs text-foreground transition-colors hover:bg-muted"
+                className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-foreground transition-colors hover:bg-muted"
               >
-                <HelpCircle className="h-3.5 w-3.5 text-muted-foreground" />
+                <HelpCircle className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                 Help for this page
               </button>
 
@@ -288,9 +290,9 @@ export function Topbar() {
                   setMenuOpen(false);
                   window.dispatchEvent(new CustomEvent("osf-open-shortcuts"));
                 }}
-                className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-xs text-foreground transition-colors hover:bg-muted"
+                className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-foreground transition-colors hover:bg-muted"
               >
-                <Keyboard className="h-3.5 w-3.5 text-muted-foreground" />
+                <Keyboard className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                 Keyboard shortcuts
               </button>
 
@@ -298,9 +300,9 @@ export function Topbar() {
                 type="button"
                 role="menuitem"
                 onClick={handleLogout}
-                className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-xs text-foreground transition-colors hover:bg-muted"
+                className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-foreground transition-colors hover:bg-muted"
               >
-                <LogOut className="h-3.5 w-3.5 text-muted-foreground" />
+                <LogOut className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                 Sign out
               </button>
             </div>

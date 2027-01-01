@@ -173,7 +173,7 @@ export function KnowledgeDocument({ entry, onBack, onDelete }: KnowledgeDocument
                   initial={{ opacity: 0, scale: 0.9 }}
                   animate={{ opacity: 1, scale: 1 }}
                   transition={{ delay: 0.15 }}
-                  className={cn("inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium", categoryColors[entry.category] || "bg-muted")}
+                  className={cn("inline-flex items-center rounded-md border px-2 py-0.5 text-sm font-medium", categoryColors[entry.category] || "bg-muted")}
                 >
                   {entry.category}
                 </motion.span>
@@ -239,7 +239,7 @@ export function KnowledgeDocument({ entry, onBack, onDelete }: KnowledgeDocument
           >
             <div className="flex items-center gap-1.5 mb-2">
               <Tag className="h-3.5 w-3.5 text-muted-foreground/80" />
-              <span className="text-xs font-medium text-muted-foreground">Tags</span>
+              <span className="text-sm font-medium text-muted-foreground">Tags</span>
             </div>
             <div className="flex flex-wrap gap-1.5">
               {entry.tags.map((tag, i) => (
@@ -249,7 +249,7 @@ export function KnowledgeDocument({ entry, onBack, onDelete }: KnowledgeDocument
                   animate={{ opacity: 1, scale: 1 }}
                   transition={{ delay: 0.4 + i * 0.03 }}
                   whileHover={{ scale: 1.05, borderColor: "rgba(var(--border), 0.6)" }}
-                  className="inline-flex items-center gap-1 rounded-full bg-muted/50 border border-border/30 px-2.5 py-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
+                  className="inline-flex items-center gap-1 rounded-full bg-muted/50 border border-border/30 px-2.5 py-1 text-sm text-muted-foreground hover:text-foreground transition-colors"
                 >
                   <Hash className="h-3 w-3" />
                   {tag}

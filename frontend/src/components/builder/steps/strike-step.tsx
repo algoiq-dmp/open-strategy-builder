@@ -33,7 +33,7 @@ function PerLegStrikeRow({ leg, legIndex }: { leg: OptionLeg; legIndex: number }
         aria-label={`Leg ${leg.legNumber} strike method`}
         value={leg.strikeMethod}
         onChange={(e) => updateLeg(legIndex, { strikeMethod: e.target.value as any })}
-        className="rounded border border-input bg-background px-2 py-1 text-xs"
+        className="rounded border border-input bg-background px-2 py-1 text-sm"
       >
         {strikeOptions.map((option) => (
           <option key={option.value} value={option.value}>{option.value.replace(/_/g, " ")}</option>
@@ -44,7 +44,7 @@ function PerLegStrikeRow({ leg, legIndex }: { leg: OptionLeg; legIndex: number }
         aria-label={`Leg ${leg.legNumber} strike offset`}
         value={leg.strikeDistance}
         onChange={(e) => updateLeg(legIndex, { strikeDistance: parseInt(e.target.value) || 0 })}
-        className="w-16 rounded border border-input bg-background px-2 py-1 text-xs"
+        className="w-16 rounded border border-input bg-background px-2 py-1 text-sm"
         min={0} max={20}
         placeholder="Off"
       />

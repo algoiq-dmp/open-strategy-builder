@@ -85,7 +85,7 @@ export function JournalStep() {
                   onCheckedChange={(checked) => updateToggle(t.key, checked)}
                 />
                 <div>
-                  <div className="text-xs font-medium text-foreground">{t.label}</div>
+                  <div className="text-sm font-medium text-foreground">{t.label}</div>
                   <div className="text-xs text-muted-foreground">{t.description}</div>
                 </div>
               </div>
@@ -110,7 +110,7 @@ export function JournalStep() {
                   onCheckedChange={(checked) => updateToggle(t.key, checked)}
                 />
                 <div>
-                  <div className="text-xs font-medium text-foreground">{t.label}</div>
+                  <div className="text-sm font-medium text-foreground">{t.label}</div>
                   <div className="text-xs text-muted-foreground">{t.description}</div>
                 </div>
               </div>
@@ -157,7 +157,7 @@ export function JournalStep() {
                       aria-label={`Custom field ${index + 1} type`}
                       value={field.type}
                       onChange={(e) => updateCustomField(index, { type: e.target.value })}
-                      className="rounded border border-input bg-background px-2 py-1.5 text-xs"
+                      className="rounded border border-input bg-background px-2 py-1.5 text-sm"
                     >
                       <option value="string">string</option>
                       <option value="number">number</option>

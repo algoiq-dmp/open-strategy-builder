@@ -40,7 +40,7 @@ function PerLegExitRow({ leg, legIndex }: { leg: OptionLeg; legIndex: number }) 
             aria-label={`Leg ${leg.legNumber} exit type`}
             value={leg.exitType || "TARGET_POINTS"}
             onChange={(e) => updateLeg(legIndex, { exitType: e.target.value as any })}
-            className="rounded border border-input bg-background px-2 py-1 text-xs"
+            className="rounded border border-input bg-background px-2 py-1 text-sm"
           >
             {exitTypes.map((type) => (
               <option key={type.value} value={type.value}>{type.label}</option>
@@ -52,7 +52,7 @@ function PerLegExitRow({ leg, legIndex }: { leg: OptionLeg; legIndex: number }) 
             step="0.01"
             value={leg.exitValue || 0}
             onChange={(e) => updateLeg(legIndex, { exitValue: parseFloat(e.target.value) || 0 })}
-            className="w-16 rounded border border-input bg-background px-2 py-1 text-xs"
+            className="w-16 rounded border border-input bg-background px-2 py-1 text-sm"
             placeholder="Val"
           />
         </>
@@ -125,7 +125,7 @@ export function ExitStep() {
                   >
                     {exit.type === et.value && <div className="h-1.5 w-1.5 rounded-full bg-primary m-[1px]" />}
                   </div>
-                  <span className="text-xs font-medium text-foreground">{et.label}</span>
+                  <span className="text-sm font-medium text-foreground">{et.label}</span>
                 </div>
                 <p className="text-xs text-muted-foreground ml-5 mt-0.5">{et.description}</p>
               </button>

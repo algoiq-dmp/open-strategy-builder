@@ -50,7 +50,7 @@ function NumberField({
 }) {
   return (
     <div>
-      <label htmlFor={id} className="text-xs font-medium text-foreground">
+      <label htmlFor={id} className="text-sm font-medium text-foreground">
         {label}
       </label>
       <input
@@ -229,7 +229,7 @@ export function RiskTemplateDialog({ open, template, preset, onClose, onSaved }:
         <div className="max-h-[72vh] space-y-4 overflow-y-auto px-4 py-4">
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label htmlFor="tpl-name" className="text-xs font-medium text-foreground">
+              <label htmlFor="tpl-name" className="text-sm font-medium text-foreground">
                 Algo IQ strategy name
               </label>
               <input
@@ -241,7 +241,7 @@ export function RiskTemplateDialog({ open, template, preset, onClose, onSaved }:
               />
             </div>
             <div>
-              <label htmlFor="tpl-code" className="text-xs font-medium text-foreground">
+              <label htmlFor="tpl-code" className="text-sm font-medium text-foreground">
                 Template code (optional)
               </label>
               <input
@@ -250,11 +250,11 @@ export function RiskTemplateDialog({ open, template, preset, onClose, onSaved }:
                 onChange={(e) => setTemplateCode(e.target.value)}
                 readOnly={editing}
                 placeholder="Auto-generated, e.g. AAL-IV-SPREAD-001"
-                className={`${field} font-mono text-xs`}
+                className={`${field} font-mono text-sm`}
               />
             </div>
             <div className="sm:col-span-2">
-              <label htmlFor="tpl-desc" className="text-xs font-medium text-foreground">
+              <label htmlFor="tpl-desc" className="text-sm font-medium text-foreground">
                 Description (optional)
               </label>
               <input
@@ -267,7 +267,7 @@ export function RiskTemplateDialog({ open, template, preset, onClose, onSaved }:
           </div>
 
           <section>
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
               Overall risk controls (amounts in ₹)
             </h3>
             <p className="mt-0.5 text-xs text-muted-foreground">
@@ -314,7 +314,7 @@ export function RiskTemplateDialog({ open, template, preset, onClose, onSaved }:
           </section>
 
           <section>
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
               Leg-wise limits (amounts in ₹)
             </h3>
             <div className="mt-2 grid gap-3 sm:grid-cols-3">
@@ -334,7 +334,7 @@ export function RiskTemplateDialog({ open, template, preset, onClose, onSaved }:
           </section>
 
           <section>
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
               Position &amp; instrument limits
             </h3>
             <div className="mt-2 grid gap-3 sm:grid-cols-3">
@@ -365,7 +365,7 @@ export function RiskTemplateDialog({ open, template, preset, onClose, onSaved }:
                 onChange={(v) => set("quantityMultiplier", v)}
               />
               <div>
-                <label htmlFor="tpl-instruments" className="text-xs font-medium text-foreground">
+                <label htmlFor="tpl-instruments" className="text-sm font-medium text-foreground">
                   Allowed instruments (optional)
                 </label>
                 <input
@@ -377,7 +377,7 @@ export function RiskTemplateDialog({ open, template, preset, onClose, onSaved }:
                 />
               </div>
               <div>
-                <label htmlFor="tpl-prefix" className="text-xs font-medium text-foreground">
+                <label htmlFor="tpl-prefix" className="text-sm font-medium text-foreground">
                   Instance ID prefix (optional)
                 </label>
                 <input
@@ -393,7 +393,7 @@ export function RiskTemplateDialog({ open, template, preset, onClose, onSaved }:
           </section>
 
           <section>
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
               Execution policy (optional)
             </h3>
             <p className="mt-0.5 text-xs text-muted-foreground">
@@ -403,7 +403,7 @@ export function RiskTemplateDialog({ open, template, preset, onClose, onSaved }:
             </p>
             <div className="mt-2 grid gap-3 sm:grid-cols-2">
               <div>
-                <label htmlFor="tpl-order-type" className="text-xs font-medium text-foreground">
+                <label htmlFor="tpl-order-type" className="text-sm font-medium text-foreground">
                   Default order type for signals without one
                 </label>
                 <select
@@ -418,7 +418,7 @@ export function RiskTemplateDialog({ open, template, preset, onClose, onSaved }:
                 </select>
               </div>
               <div>
-                <label htmlFor="tpl-policy-transport" className="text-xs font-medium text-foreground">
+                <label htmlFor="tpl-policy-transport" className="text-sm font-medium text-foreground">
                   Preferred transport (routed deployments)
                 </label>
                 <select
@@ -450,7 +450,7 @@ export function RiskTemplateDialog({ open, template, preset, onClose, onSaved }:
           </section>
 
           <section>
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
               Exit, re-entry and square-off rules (JSON, optional)
             </h3>
             <p className="mt-0.5 text-xs text-muted-foreground">
@@ -464,13 +464,13 @@ export function RiskTemplateDialog({ open, template, preset, onClose, onSaved }:
               rows={4}
               spellCheck={false}
               placeholder='{"timeBasedExit":{"time":"15:15"},"squareOffRules":{"enabled":true}}'
-              className={`${field} font-mono text-xs`}
+              className={`${field} font-mono text-sm`}
             />
           </section>
 
           {editing && (
             <div>
-              <label htmlFor="tpl-note" className="text-xs font-medium text-foreground">
+              <label htmlFor="tpl-note" className="text-sm font-medium text-foreground">
                 Change note (optional, stored with the new version)
               </label>
               <input

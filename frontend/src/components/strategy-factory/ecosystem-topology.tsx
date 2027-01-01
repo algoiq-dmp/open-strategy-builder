@@ -34,14 +34,14 @@ function NodeTooltip({ node }: { node: TopologyNode }) {
         <div className="h-2.5 w-2.5 rotate-45 border-r border-b border-gray-200 bg-white" />
       </div>
       <h4 className="text-sm font-bold text-gray-900 mb-1">{node.label}</h4>
-      <p className="text-xs text-gray-500 mb-2">{node.description}</p>
+      <p className="text-sm text-gray-500 mb-2">{node.description}</p>
       <div>
         <h5 className="text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1">
           Responsibilities
         </h5>
         <ul className="space-y-0.5">
           {node.responsibilities.map((r, i) => (
-            <li key={i} className="text-xs text-gray-600 flex items-center gap-1.5">
+            <li key={i} className="text-sm text-gray-600 flex items-center gap-1.5">
               <span className="h-1 w-1 rounded-full bg-gray-400 flex-shrink-0" />
               {r}
             </li>
@@ -242,7 +242,7 @@ export function EcosystemTopology() {
                           >
                             {node.label}
                           </span>
-                          <span className="block text-xs text-gray-500 mt-0.5 whitespace-nowrap">
+                          <span className="block text-sm text-gray-500 mt-0.5 whitespace-nowrap">
                             {node.description}
                           </span>
                         </motion.button>

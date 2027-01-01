@@ -49,18 +49,18 @@ export function PageHeader({
     >
       <div className="min-w-0">
         <div className="flex min-w-0 items-center gap-1.5">
-          <h1 className="truncate text-lg font-semibold leading-7 tracking-tight text-foreground 2xl:text-xl">
+          <h1 className="truncate text-[22px] font-semibold leading-7 tracking-tight text-foreground 2xl:text-2xl">
             {title}
           </h1>
           {helpTopic ? <HelpTrigger topicId={helpTopic} /> : null}
         </div>
         {subtitle ? (
-          <p className="mt-0.5 text-xs leading-5 text-muted-foreground 2xl:text-sm">
+          <p className="mt-1 max-w-4xl text-sm leading-6 text-muted-foreground">
             {subtitle}
           </p>
         ) : null}
         {meta ? (
-          <div className="mt-1 flex flex-wrap items-center gap-2 text-xs leading-4 text-muted-foreground">
+          <div className="mt-1 flex flex-wrap items-center gap-2 text-meta leading-5 text-muted-foreground">
             {meta}
           </div>
         ) : null}

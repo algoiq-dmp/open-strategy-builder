@@ -62,7 +62,7 @@ export function JsonObjectEditor({
       {description && <p className="text-xs text-muted-foreground">{description}</p>}
       <textarea
         aria-label={ariaLabel}
-        className={`flex ${minHeightClass} w-full rounded-md border border-input bg-background px-2 py-1.5 font-mono text-xs ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}
+        className={`flex ${minHeightClass} w-full rounded-md border border-input bg-background px-2 py-1.5 font-mono text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}
         value={text}
         onChange={(e) => handleChange(e.target.value)}
         spellCheck={false}

@@ -49,7 +49,7 @@ export function KbSuggestions({ searchTerm, maxItems = 3 }: KbSuggestionProps) {
 
   return (
     <div className="rounded-lg border border-accent/30 bg-accent/5 p-3 space-y-2">
-      <div className="flex items-center gap-2 text-xs font-medium text-accent dark:text-accent">
+      <div className="flex items-center gap-2 text-sm font-medium text-accent dark:text-accent">
         <Lightbulb className="h-3.5 w-3.5" />
         Knowledge Base Suggestions
       </div>

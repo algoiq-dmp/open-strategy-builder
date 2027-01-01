@@ -68,7 +68,7 @@ function KeyValue({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border/40 py-1 last:border-0">
       <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="text-right text-xs font-medium text-foreground">{value === undefined || value === null || value === "" ? "—" : value}</dd>
+      <dd className="text-right text-sm font-medium text-foreground">{value === undefined || value === null || value === "" ? "—" : value}</dd>
     </div>
   );
 }
@@ -197,7 +197,7 @@ function KavachStatusAuditBody({ status }: { status: KavachAdjustmentStatusRespo
   return (
     <div className="space-y-4">
       <div>
-        <p className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">Monitoring binding</p>
+        <p className="mb-1 text-sm font-medium uppercase tracking-wide text-muted-foreground">Monitoring binding</p>
         {!binding ? (
           <p className="text-xs text-muted-foreground">No Kavach monitoring binding for this strategy version yet.</p>
         ) : (
@@ -243,14 +243,14 @@ function KavachStatusAuditBody({ status }: { status: KavachAdjustmentStatusRespo
       </div>
 
       <div>
-        <p className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+        <p className="mb-1 text-sm font-medium uppercase tracking-wide text-muted-foreground">
           Latest configs ({configs.length})
         </p>
         {configs.length === 0 ? (
           <p className="text-xs text-muted-foreground">No persisted adjustment config versions.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] text-left text-xs">
+            <table className="w-full min-w-[720px] text-left text-sm">
               <thead className="text-muted-foreground">
                 <tr className="border-b border-border/60">
                   <th className="py-1.5 pr-3 font-medium">Config version</th>
@@ -285,14 +285,14 @@ function KavachStatusAuditBody({ status }: { status: KavachAdjustmentStatusRespo
       </div>
 
       <div>
-        <p className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+        <p className="mb-1 text-sm font-medium uppercase tracking-wide text-muted-foreground">
           Alerts ({alerts.length})
         </p>
         {alerts.length === 0 ? (
           <p className="text-xs text-muted-foreground">No alerts received.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[980px] text-left text-xs">
+            <table className="w-full min-w-[980px] text-left text-sm">
               <thead className="text-muted-foreground">
                 <tr className="border-b border-border/60">
                   <th className="py-1.5 pr-3 font-medium">Alert ID</th>
@@ -338,14 +338,14 @@ function KavachStatusAuditBody({ status }: { status: KavachAdjustmentStatusRespo
       </div>
 
       <div>
-        <p className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+        <p className="mb-1 text-sm font-medium uppercase tracking-wide text-muted-foreground">
           Adjustments / executions ({executions.length})
         </p>
         {executions.length === 0 ? (
           <p className="text-xs text-muted-foreground">No adjustment executions yet.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[980px] text-left text-xs">
+            <table className="w-full min-w-[980px] text-left text-sm">
               <thead className="text-muted-foreground">
                 <tr className="border-b border-border/60">
                   <th className="py-1.5 pr-3 font-medium">Execution ID</th>
@@ -518,19 +518,19 @@ export default function StrategyDocsPage() {
           <div className="flex flex-wrap gap-2">
             <Link
               href={`/testing/${strategy.id}`}
-              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted"
             >
               <ShieldCheck className="h-3.5 w-3.5" /> Test &amp; Validate
             </Link>
             <Link
               href="/readiness"
-              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted"
             >
               <Send className="h-3.5 w-3.5" /> Kuber Alpha Readiness
             </Link>
             <Link
               href={`/builder?id=${strategy.id}`}
-              className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+              className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
             >
               <Pencil className="h-3.5 w-3.5" /> Edit in Builder
             </Link>
@@ -593,7 +593,7 @@ export default function StrategyDocsPage() {
             <p className="text-xs text-muted-foreground">No legs configured.</p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[780px] text-left text-xs">
+              <table className="w-full min-w-[780px] text-left text-sm">
                 <thead className="text-muted-foreground">
                   <tr className="border-b border-border/60">
                     <th className="py-1.5 pr-3 font-medium">#</th>
@@ -713,7 +713,7 @@ export default function StrategyDocsPage() {
             ) : (
               <div className="space-y-3">
                 <div>
-                  <p className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">Final strategy stop loss</p>
+                  <p className="mb-1 text-sm font-medium uppercase tracking-wide text-muted-foreground">Final strategy stop loss</p>
                   <dl>
                     <KeyValue label="Enabled" value={strategy.riskPolicy.stopLoss.enabled ? "Yes" : "No"} />
                     <KeyValue label="Max loss amount" value={strategy.riskPolicy.stopLoss.maxLossAmount} />
@@ -734,7 +734,7 @@ export default function StrategyDocsPage() {
                   )}
                 </div>
                 <div>
-                  <p className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">Adjustment policy</p>
+                  <p className="mb-1 text-sm font-medium uppercase tracking-wide text-muted-foreground">Adjustment policy</p>
                   <dl>
                     <KeyValue label="Enabled" value={strategy.riskPolicy.adjustment.enabled ? "Yes" : "No"} />
                     <KeyValue label="Permitted adjustment types" value={(strategy.riskPolicy.adjustment.permittedAdjustmentTypes || []).join(", ") || "None"} />
@@ -802,7 +802,7 @@ export default function StrategyDocsPage() {
                         <div key={`${stage.stageId}-${index}`} className="rounded border border-border/50 p-2">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <Badge variant="outline" size="sm">P{stage.priority}</Badge>
-                            <span className="text-xs font-medium text-foreground">{stage.name || stage.stageId}</span>
+                            <span className="text-sm font-medium text-foreground">{stage.name || stage.stageId}</span>
                             <Badge variant={stage.enabled ? "success" : "neutral"} size="sm">
                               {stage.enabled ? "enabled" : "disabled"}
                             </Badge>
@@ -1013,7 +1013,7 @@ export default function StrategyDocsPage() {
 
           <SummaryCard title="Raw strategy JSON" subtitle="Full saved configuration (technical view)">
             <details>
-              <summary className="cursor-pointer text-xs font-medium text-foreground underline-offset-2 hover:underline">
+              <summary className="cursor-pointer text-sm font-medium text-foreground underline-offset-2 hover:underline">
                 Show JSON
               </summary>
               <pre className="mt-2 max-h-80 overflow-auto whitespace-pre-wrap break-words rounded bg-muted/30 p-2 font-mono text-xs text-foreground">

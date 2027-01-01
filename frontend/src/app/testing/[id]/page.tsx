@@ -170,7 +170,7 @@ export default function StrategyTestingDashboardPage() {
     mutationFn: (action: string) => StrategyTestingService.approvalAction(strategyId, action, approvalNotes || undefined),
     onMutate: (action) => setBusy(`approval-${action}`),
     onSuccess: (res, action) => {
-      addToast({ type: res.releaseStatus === "BLOCKED" ? "warning" : "success", title: "Approval given ✓", message: `${action.replace(/_/g, " ")} recorded. Release status: ${releaseLabel(res.releaseStatus)}` });
+      addToast({ type: res.releaseStatus === "BLOCKED" ? "warning" : "success", title: "Approval recorded", message: `${action.replace(/_/g, " ")} recorded. Release status: ${releaseLabel(res.releaseStatus)}` });
       invalidate();
     },
     onError: (err, action) => addToast({ type: "error", title: `${action.replace(/_/g, " ")} blocked`, message: errText(err) }),
@@ -343,7 +343,7 @@ export default function StrategyTestingDashboardPage() {
               <StaggerItem>
                 <div className="grid gap-3 lg:grid-cols-3">
                   <Card className="p-4 lg:col-span-2">
-                    <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Testing modules — 6 stages</h2>
+                    <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-muted-foreground">Testing modules — 6 stages</h2>
                     <div className="grid gap-3 sm:grid-cols-2">
                       {modules.map((m) => (
                         <div key={m.module}>
@@ -360,7 +360,7 @@ export default function StrategyTestingDashboardPage() {
                     </div>
                     {health?.breakdown && (
                       <div className="mt-4 border-t border-border/40 pt-3">
-                        <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Health score breakdown (weighted /100)</h3>
+                        <h3 className="mb-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">Health score breakdown (weighted /100)</h3>
                         <div className="grid gap-1 sm:grid-cols-2">
                           {health.breakdown.map((b) => (
                             <div key={b.key} className="flex items-center justify-between text-xs">
@@ -374,7 +374,7 @@ export default function StrategyTestingDashboardPage() {
                   </Card>
 
                   <Card className="p-4">
-                    <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Loop Prevention & Execution Safety</h2>
+                    <h2 className="mb-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">Loop Prevention & Execution Safety</h2>
                     <div className="grid gap-1">
                       {safetyFlags.map(([key, value]) => (
                         <div key={key} className="flex items-center justify-between gap-2 text-xs">
@@ -408,25 +408,25 @@ export default function StrategyTestingDashboardPage() {
               <StaggerItem>
                 <Card className="p-4">
                   <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                    <h2 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                       <ShieldCheck className="h-3.5 w-3.5" /> Release Approval System — Developer sign-off · Independent QA · Paper / Live approval
                     </h2>
-                    <Link href="/testing#approval-centre" className="text-xs text-primary hover:underline">Approval Centre (all strategies) →</Link>
+                    <Link href="/testing#approval-centre" className="text-sm text-primary hover:underline">Approval Centre (all strategies) →</Link>
                   </div>
                   <div className="grid gap-2 text-xs md:grid-cols-2">
                     <div className="rounded-md border border-border/50 p-2">
-                      <p><span className="text-muted-foreground">Developer sign-off:</span> {approvalRow?.developerSignoffBy ? <span className="text-market-bullish">✓ Given — {approvalRow.developerSignoffBy} · {formatWhen(approvalRow.developerSignoffAt)}</span> : <span className="text-accent">PENDING</span>}</p>
-                      <p><span className="text-muted-foreground">Independent QA approval:</span> {approvalRow?.qaApprovedBy ? <span className="text-market-bullish">✓ Given — {approvalRow.qaApprovedBy} · {formatWhen(approvalRow.qaApprovedAt)}</span> : <span className="text-accent">PENDING</span>}</p>
-                      <p><span className="text-muted-foreground">Paper / controlled validation:</span> {approvalRow?.paperTradingVerifiedBy ? <span className="text-market-bullish">✓ Given — {approvalRow.paperTradingVerifiedBy} · {formatWhen(approvalRow.paperTradingVerifiedAt)}</span> : <span className="text-accent">PENDING</span>}</p>
-                      <p><span className="text-muted-foreground">Authorised release approval:</span> {approvalRow?.releaseApprovedBy ? <span className="text-market-bullish">✓ Given — {approvalRow.releaseApprovedBy} · {formatWhen(approvalRow.releaseApprovedAt)}</span> : <span className="text-accent">PENDING</span>}</p>
+                      <p><span className="text-muted-foreground">Developer sign-off:</span> {approvalRow?.developerSignoffBy ? <span className="text-market-bullish">Given — {approvalRow.developerSignoffBy} · {formatWhen(approvalRow.developerSignoffAt)}</span> : <span className="text-accent">PENDING</span>}</p>
+                      <p><span className="text-muted-foreground">Independent QA approval:</span> {approvalRow?.qaApprovedBy ? <span className="text-market-bullish">Given — {approvalRow.qaApprovedBy} · {formatWhen(approvalRow.qaApprovedAt)}</span> : <span className="text-accent">PENDING</span>}</p>
+                      <p><span className="text-muted-foreground">Validation stage (PAPER):</span> {approvalRow?.paperTradingVerifiedBy ? <span className="text-market-bullish">Given — {approvalRow.paperTradingVerifiedBy} · {formatWhen(approvalRow.paperTradingVerifiedAt)}</span> : <span className="text-accent">PENDING</span>}</p>
+                      <p><span className="text-muted-foreground">Authorised release approval:</span> {approvalRow?.releaseApprovedBy ? <span className="text-market-bullish">Given — {approvalRow.releaseApprovedBy} · {formatWhen(approvalRow.releaseApprovedAt)}</span> : <span className="text-accent">PENDING</span>}</p>
                     </div>
                     <div className="space-y-2">
                       <Input placeholder="Approval notes (optional)" value={approvalNotes} onChange={(e) => setApprovalNotes(e.target.value)} className="h-8 text-xs" />
                       <div className="flex flex-wrap gap-1.5">
-                        <Button size="sm" variant="outline" disabled={!canReleaseOperate || busy !== null || !latest || latest.failedTests > 0 || Boolean(approvalRow?.developerSignoffBy)} title={approvalRow?.developerSignoffBy ? "Developer sign-off already given" : "Requires complete ALL-scope test run with 0 failures"} onClick={() => approval.mutate("DEVELOPER_SIGN_OFF")}>{approvalRow?.developerSignoffBy ? "Developer sign-off ✓" : "Developer sign-off"}</Button>
-                        <Button size="sm" variant="outline" disabled={!(isAdmin || isAnalyst) || busy !== null || !approvalRow?.developerSignoffBy || Boolean(approvalRow?.qaApprovedBy) || sameAsDev} title={sameAsDev ? "Independent QA must use a different account from developer sign-off" : !approvalRow?.developerSignoffBy ? "Developer sign-off required first" : "Independent QA approval"} onClick={() => approval.mutate("QA_APPROVE")}>{approvalRow?.qaApprovedBy ? "QA approved ✓" : "QA approve"}</Button>
-                        <Button size="sm" variant="outline" disabled={!canReleaseOperate || busy !== null || !approvalRow?.qaApprovedBy || Boolean(approvalRow?.paperTradingVerifiedBy)} title={!approvalRow?.qaApprovedBy ? "Independent QA approval required first" : "PAPER approval requires eligible gates and fresh daily check"} onClick={() => approval.mutate("PAPER_APPROVE")}>{approvalRow?.paperTradingVerifiedBy ? "Paper approved ✓" : "Paper approve (validated)"}</Button>
-                        <Button size="sm" disabled={!isAdmin || busy !== null || !approvalRow?.paperTradingVerifiedBy || Boolean(approvalRow?.releaseApprovedBy)} title={!isAdmin ? "LIVE approval requires admin" : !approvalRow?.paperTradingVerifiedBy ? "PAPER approval required first" : "Manual admin LIVE approval after PAPER + passing daily check"} onClick={() => approval.mutate("LIVE_APPROVE")}>{approvalRow?.releaseApprovedBy ? "LIVE approved ✓" : "LIVE approve"}</Button>
+                        <Button size="sm" variant="outline" disabled={!canReleaseOperate || busy !== null || !latest || latest.failedTests > 0 || Boolean(approvalRow?.developerSignoffBy)} title={approvalRow?.developerSignoffBy ? "Developer sign-off already given" : "Requires complete ALL-scope test run with 0 failures"} onClick={() => approval.mutate("DEVELOPER_SIGN_OFF")}>{approvalRow?.developerSignoffBy ? "Developer sign-off recorded" : "Developer sign-off"}</Button>
+                        <Button size="sm" variant="outline" disabled={!(isAdmin || isAnalyst) || busy !== null || !approvalRow?.developerSignoffBy || Boolean(approvalRow?.qaApprovedBy) || sameAsDev} title={sameAsDev ? "Independent QA must use a different account from developer sign-off" : !approvalRow?.developerSignoffBy ? "Developer sign-off required first" : "Independent QA approval"} onClick={() => approval.mutate("QA_APPROVE")}>{approvalRow?.qaApprovedBy ? "QA approved" : "QA approve"}</Button>
+                        <Button size="sm" variant="outline" disabled={!canReleaseOperate || busy !== null || !approvalRow?.qaApprovedBy || Boolean(approvalRow?.paperTradingVerifiedBy)} title={!approvalRow?.qaApprovedBy ? "Independent QA approval required first" : "Validation (PAPER stage) approval requires eligible gates and fresh daily check"} onClick={() => approval.mutate("PAPER_APPROVE")}>{approvalRow?.paperTradingVerifiedBy ? "Validation approved" : "Validation approve (PAPER stage)"}</Button>
+                        <Button size="sm" disabled={!isAdmin || busy !== null || !approvalRow?.paperTradingVerifiedBy || Boolean(approvalRow?.releaseApprovedBy)} title={!isAdmin ? "LIVE approval requires admin" : !approvalRow?.paperTradingVerifiedBy ? "PAPER approval required first" : "Manual admin LIVE approval after PAPER + passing daily check"} onClick={() => approval.mutate("LIVE_APPROVE")}>{approvalRow?.releaseApprovedBy ? "Release approved" : "LIVE approve"}</Button>
                         <Button size="sm" variant="destructive" disabled={!canReleaseOperate || busy !== null} onClick={() => approval.mutate("REVOKE")}>Revoke</Button>
                       </div>
                       <p className="text-xs text-muted-foreground">
@@ -440,7 +440,7 @@ export default function StrategyTestingDashboardPage() {
               <StaggerItem>
                 <div className="grid gap-3 lg:grid-cols-2">
                   <Card className="p-4">
-                    <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Failed Test Cases ({failedCases.length})</h2>
+                    <h2 className="mb-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">Failed Test Cases ({failedCases.length})</h2>
                     {failedCases.length === 0 ? (
                       <p className="text-xs text-market-bullish">All executed test cases passed in the latest run.</p>
                     ) : (
@@ -460,9 +460,9 @@ export default function StrategyTestingDashboardPage() {
                       </div>
                     )}
                     <details className="mt-3">
-                      <summary className="cursor-pointer text-xs font-medium text-primary">All test cases ({testCases.length}) — test case inventory</summary>
+                      <summary className="cursor-pointer text-sm font-medium text-primary">All test cases ({testCases.length}) — test case inventory</summary>
                       <div className="mt-2 max-h-80 overflow-auto">
-                        <table className="w-full text-left text-xs">
+                        <table className="w-full text-left text-sm">
                           <thead><tr className="border-b border-border/40 text-xs uppercase text-muted-foreground"><th className="py-1 pr-2">ID</th><th className="py-1 pr-2">Module</th><th className="py-1 pr-2">Severity</th><th className="py-1 pr-2">Status</th><th className="py-1 pr-2">Title / Actual</th></tr></thead>
                           <tbody>
                             {testCases.map((c) => (
@@ -482,7 +482,7 @@ export default function StrategyTestingDashboardPage() {
 
                   <Card className="p-4">
                     <div className="mb-2 flex items-center justify-between gap-2">
-                      <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                         Daily Morning Health Checklist ({data.dailyCheck ? `${data.dailyCheck.passedCount}/${data.dailyCheck.totalCount} · ${data.dailyCheck.status}` : "not run"})
                       </h2>
                       {data.dailyCheck && (
@@ -523,7 +523,7 @@ export default function StrategyTestingDashboardPage() {
                 <div className="grid gap-3 lg:grid-cols-2">
                   <Card className="p-4">
                     <div className="mb-2 flex items-center justify-between gap-2">
-                      <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Individual Strategy Safety Configuration</h2>
+                      <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Individual Strategy Safety Configuration</h2>
                       <Button size="sm" variant="outline" onClick={() => saveSafety.mutate()} disabled={!canWrite || saveSafety.isPending}>
                         {saveSafety.isPending ? <Loader2 className="mr-1 h-3 w-3 animate-spin" /> : null} Save safety config
                       </Button>
@@ -557,7 +557,7 @@ export default function StrategyTestingDashboardPage() {
 
                   <Card className="p-4">
                     <div className="mb-2 flex items-center justify-between gap-2">
-                      <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Reports — First-Time Testing (PDF + Markdown, immutable & versioned)</h2>
+                      <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Reports — First-Time Testing (PDF + Markdown, immutable & versioned)</h2>
                       <Button size="sm" variant="outline" onClick={() => reportsMut.mutate()} disabled={!canWrite || reportsMut.isPending}>
                         {reportsMut.isPending ? <Loader2 className="mr-1 h-3 w-3 animate-spin" /> : <FileText className="mr-1 h-3 w-3" />} Generate new version
                       </Button>
@@ -587,7 +587,7 @@ export default function StrategyTestingDashboardPage() {
               <StaggerItem>
                 <div className="grid gap-3 lg:grid-cols-2">
                   <Card className="p-4">
-                    <h2 className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground"><Bug className="h-3.5 w-3.5" /> Bug Register ({data.openBugs?.length ?? 0} open / {data.bugs?.length ?? 0} total)</h2>
+                    <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground"><Bug className="h-3.5 w-3.5" /> Bug Register ({data.openBugs?.length ?? 0} open / {data.bugs?.length ?? 0} total)</h2>
                     <div className="mb-2 grid gap-1.5 sm:grid-cols-4">
                       <Input className="h-8 text-xs sm:col-span-2" placeholder="Bug title" value={bugTitle} onChange={(e) => setBugTitle(e.target.value)} />
                       <Select
@@ -624,9 +624,9 @@ export default function StrategyTestingDashboardPage() {
                   </Card>
 
                   <Card className="p-4">
-                    <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Test History & Version-Wise Testing ({data.runs?.length ?? 0} runs)</h2>
+                    <h2 className="mb-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">Test History & Version-Wise Testing ({data.runs?.length ?? 0} runs)</h2>
                     <div className="max-h-80 overflow-y-auto">
-                      <table className="w-full text-left text-xs">
+                      <table className="w-full text-left text-sm">
                         <thead><tr className="border-b border-border/40 text-xs uppercase text-muted-foreground"><th className="py-1 pr-2">Started</th><th className="py-1 pr-2">Version</th><th className="py-1 pr-2">Trigger</th><th className="py-1 pr-2">Scope</th><th className="py-1 pr-2">Health</th><th className="py-1 pr-2">Pass/Fail</th><th className="py-1 pr-2">Release</th></tr></thead>
                         <tbody>
                           {(data.runs ?? []).map((r) => (

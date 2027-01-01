@@ -68,7 +68,7 @@ function DocList({
   }
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[820px] text-left text-xs">
+      <table className="w-full min-w-[820px] text-left text-sm">
         <thead>
           <tr className="border-b border-border/60 text-muted-foreground">
             <th className="py-2 pr-3 font-medium">Document</th>
@@ -106,7 +106,7 @@ function DocList({
                   {doc.available ? (
                     <a
                       href={integrationDocDownloadUrl(doc.key)}
-                      className="rounded-md border border-border px-2 py-1 text-xs font-medium text-foreground hover:bg-muted"
+                      className="rounded-md border border-border px-2 py-1 text-sm font-medium text-foreground hover:bg-muted"
                     >
                       Download
                     </a>
@@ -176,7 +176,7 @@ export function EngineConnectivity() {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-lg border border-border/60 bg-card px-4 py-3 text-xs leading-5 text-muted-foreground">
+      <div className="rounded-lg border border-border/60 bg-card px-4 py-3 text-sm leading-6 text-muted-foreground">
         <strong className="text-foreground">Strategy Factory boundary:</strong> no live trading · no positions · no trade imports.
         All order placement, execution, operational positions, portfolio, RMS and live trading monitoring belong to{" "}
         <strong className="text-foreground">Kuber Alpha</strong>. <strong className="text-foreground">Vega</strong> is shared only for
@@ -193,7 +193,7 @@ export function EngineConnectivity() {
             role="tab"
             aria-selected={tab === t.id}
             onClick={() => setTab(t.id)}
-            className={`rounded-md border px-2.5 py-1.5 text-xs font-medium ${
+            className={`rounded-md border px-2.5 py-1.5 text-sm font-medium ${
               tab === t.id
                 ? "border-primary bg-primary/10 text-foreground"
                 : "border-border text-muted-foreground hover:bg-muted"
@@ -219,7 +219,7 @@ export function EngineConnectivity() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-sm font-semibold text-foreground">Lakshmi Algo WebSocket (read-only)</h2>
-                <p className="mt-0.5 text-xs text-muted-foreground">
+                <p className="mt-0.5 text-sm text-muted-foreground">
                   Approved live market-data connection preserved for Strategy Factory. It never places orders or triggers strategies.
                 </p>
               </div>
@@ -259,7 +259,7 @@ export function EngineConnectivity() {
             </div>
 
             {live.error && !snapshot ? (
-              <p className="mt-3 text-xs text-destructive">
+              <p className="mt-3 text-sm text-destructive">
                 Live feed status unavailable: {live.error}
               </p>
             ) : null}
@@ -281,13 +281,13 @@ export function EngineConnectivity() {
               ].map((item) => (
                 <div key={item.label} className="rounded-md border border-border/50 bg-muted/20 px-3 py-2">
                   <div className="text-xs uppercase tracking-wide text-muted-foreground">{item.label}</div>
-                  <div className="mt-0.5 truncate font-mono text-xs text-foreground" title={item.value}>{item.value}</div>
+                  <div className="mt-0.5 truncate font-mono text-sm text-foreground" title={item.value}>{item.value}</div>
                 </div>
               ))}
             </div>
 
             {status?.lastError ? (
-              <p className="mt-3 text-xs text-destructive">Last error: {status.lastError}</p>
+              <p className="mt-3 text-sm text-destructive">Last error: {status.lastError}</p>
             ) : null}
             {status?.lastWarning ? (
               <p className="mt-1 text-xs text-accent">Last warning: {status.lastWarning.code ?? ""} {status.lastWarning.message ?? ""}</p>
@@ -295,7 +295,7 @@ export function EngineConnectivity() {
             {status?.lastNack ? (
               <p className="mt-1 text-xs text-accent">Last NACK: {status.lastNack.errorCode ?? ""} {status.lastNack.message ?? ""}</p>
             ) : null}
-            <p className="mt-3 text-xs text-muted-foreground">
+            <p className="mt-3 text-sm text-muted-foreground">
               Stale threshold {status?.staleAfterSeconds ?? 15}s · reconnect delay {status?.reconnectDelaySeconds ?? 3}s ·
               reconnect attempts {status?.reconnectAttempts ?? 0} · endpoint {status?.url ?? "—"}
             </p>
@@ -303,12 +303,12 @@ export function EngineConnectivity() {
 
           <div className="grid gap-4 lg:grid-cols-2">
             <Card className="p-4">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Live index quotes (read-only)</h3>
+              <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Live index quotes (read-only)</h3>
               {quotes.length === 0 ? (
-                <p className="mt-3 text-xs text-muted-foreground">No live index quotes yet. The connector status above updates automatically.</p>
+                <p className="mt-3 text-sm text-muted-foreground">No live index quotes yet. The connector status above updates automatically.</p>
               ) : (
                 <div className="mt-2 overflow-x-auto">
-                  <table className="w-full min-w-[420px] text-left text-xs">
+                  <table className="w-full min-w-[420px] text-left text-sm">
                     <thead>
                       <tr className="border-b border-border/60 text-muted-foreground">
                         <th className="py-1.5 pr-2 font-medium">Index</th>
@@ -339,14 +339,14 @@ export function EngineConnectivity() {
             </Card>
 
             <Card className="p-4">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                 Subscriptions ({subscriptions.length})
               </h3>
               {subscriptions.length === 0 ? (
-                <p className="mt-3 text-xs text-muted-foreground">No subscriptions configured/reported.</p>
+                <p className="mt-3 text-sm text-muted-foreground">No subscriptions configured/reported.</p>
               ) : (
                 <div className="mt-2 max-h-[260px] overflow-y-auto" tabIndex={0} role="region" aria-label="Engine subscriptions">
-                  <table className="w-full text-left text-xs">
+                  <table className="w-full text-left text-sm">
                     <thead>
                       <tr className="border-b border-border/60 text-muted-foreground">
                         <th className="py-1.5 pr-2 font-medium">Exchange</th>
@@ -373,8 +373,8 @@ export function EngineConnectivity() {
 
           <Card className="p-4">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Lakshmi documentation</h3>
-              <Link href="/docs" className="text-xs font-medium text-primary hover:underline">All docs</Link>
+              <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Lakshmi documentation</h3>
+              <Link href="/docs" className="text-sm font-medium text-primary hover:underline">All docs</Link>
             </div>
             <div className="mt-2">
               <DocList
@@ -400,7 +400,7 @@ export function EngineConnectivity() {
         <div className="space-y-4">
           <Card className="p-4">
             <h2 className="text-sm font-semibold text-foreground">Vega documentation (preserved, read-only)</h2>
-            <p className="mt-1 text-xs leading-5 text-muted-foreground">
+            <p className="mt-1 text-sm leading-6 text-muted-foreground">
               Vega is shared with Strategy Factory only for getting informed informational outputs (read-only); its technical
               documentation is preserved unchanged with MD5 checksums. Strategy Factory does not run a Vega execution dashboard,
               does not send orders, does not import positions or trades, and never initiates live trading; Kuber Alpha is the sole
@@ -421,14 +421,14 @@ export function EngineConnectivity() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 className="text-sm font-semibold text-foreground">{docContentQuery.data.title}</h3>
-                  <p className="mt-0.5 font-mono text-xs text-muted-foreground">
+                  <p className="mt-0.5 font-mono text-sm text-muted-foreground">
                     {docContentQuery.data.relativePath} · MD5 {docContentQuery.data.md5}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
                   <a
                     href={integrationDocDownloadUrl(selectedDocKey)}
-                    className="rounded-md border border-border px-2 py-1 text-xs font-medium text-foreground hover:bg-muted"
+                    className="rounded-md border border-border px-2 py-1 text-sm font-medium text-foreground hover:bg-muted"
                   >
                     Download
                   </a>
@@ -441,11 +441,11 @@ export function EngineConnectivity() {
                   <Skeleton className="h-40 w-full" />
                 </div>
               ) : docContentQuery.isError ? (
-                <p className="mt-3 text-xs text-destructive">
+                <p className="mt-3 text-sm text-destructive">
                   {docContentQuery.error instanceof Error ? docContentQuery.error.message : "Could not load document content."}
                 </p>
               ) : (
-                <pre className="mt-3 max-h-[560px] overflow-auto whitespace-pre-wrap break-words rounded-md border border-border/50 bg-muted/20 p-3 font-mono text-xs leading-5 text-foreground">
+                <pre className="mt-3 max-h-[560px] overflow-auto whitespace-pre-wrap break-words rounded-md border border-border/50 bg-muted/20 p-3 font-mono text-sm leading-6 text-foreground">
                   {docContentQuery.data.content}
                 </pre>
               )}
@@ -460,7 +460,7 @@ export function EngineConnectivity() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-sm font-semibold text-foreground">Engine Registry (verified metadata)</h2>
-                <p className="mt-0.5 text-xs text-muted-foreground">
+                <p className="mt-0.5 text-sm text-muted-foreground">
                   Read-only registry of ecosystem engines and their documented capabilities. Probes never place orders or trigger strategies.
                 </p>
               </div>
@@ -475,12 +475,12 @@ export function EngineConnectivity() {
                 <Skeleton className="h-8 w-full" />
               </div>
             ) : enginesQuery.isError ? (
-              <p className="mt-3 text-xs text-destructive">
+              <p className="mt-3 text-sm text-destructive">
                 {enginesQuery.error instanceof Error ? enginesQuery.error.message : "Engine registry unavailable."}
               </p>
             ) : (
               <div className="mt-3 overflow-x-auto">
-                <table className="w-full min-w-[760px] text-left text-xs">
+                <table className="w-full min-w-[760px] text-left text-sm">
                   <thead>
                     <tr className="border-b border-border/60 text-muted-foreground">
                       <th className="py-2 pr-3 font-medium">Engine</th>
@@ -523,11 +523,11 @@ export function EngineConnectivity() {
               </div>
             )}
 
-            {probeError ? <p className="mt-3 text-xs text-destructive">{probeError}</p> : null}
+            {probeError ? <p className="mt-3 text-sm text-destructive">{probeError}</p> : null}
             {probe ? (
               <div className="mt-3">
-                <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Latest read-only probe result</p>
-                <pre className="mt-1 max-h-[320px] overflow-auto rounded-md border border-border/50 bg-muted/20 p-3 font-mono text-xs text-foreground">
+                <p className="text-sm font-medium uppercase tracking-wider text-muted-foreground">Latest read-only probe result</p>
+                <pre className="mt-1 max-h-[320px] overflow-auto rounded-md border border-border/50 bg-muted/20 p-3 font-mono text-sm text-foreground">
                   {JSON.stringify(probe, null, 2)}
                 </pre>
               </div>
@@ -540,15 +540,15 @@ export function EngineConnectivity() {
         <div className="space-y-4">
           <Card className="p-4">
             <h2 className="text-sm font-semibold text-foreground">API &amp; Integration Documentation</h2>
-            <p className="mt-1 text-xs leading-5 text-muted-foreground">
+            <p className="mt-1 text-sm leading-6 text-muted-foreground">
               Integration contracts, canonical schema and architecture references. For guides and help articles use the
               Documentation hub.
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-2">
-              <Link href="/docs" className="rounded-md border border-border px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-muted">
+              <Link href="/docs" className="rounded-md border border-border px-2.5 py-1.5 text-sm font-medium text-foreground hover:bg-muted">
                 Open Documentation Hub
               </Link>
-              <Link href="/readiness" className="rounded-md border border-border px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-muted">
+              <Link href="/readiness" className="rounded-md border border-border px-2.5 py-1.5 text-sm font-medium text-foreground hover:bg-muted">
                 Kuber Alpha Readiness
               </Link>
             </div>
@@ -568,7 +568,7 @@ export function EngineConnectivity() {
                 <h3 className="text-sm font-semibold text-foreground">{docContentQuery.data.title}</h3>
                 <Button size="sm" variant="ghost" onClick={() => setSelectedDocKey(null)}>Close</Button>
               </div>
-              <pre className="mt-3 max-h-[560px] overflow-auto whitespace-pre-wrap break-words rounded-md border border-border/50 bg-muted/20 p-3 font-mono text-xs leading-5 text-foreground">
+              <pre className="mt-3 max-h-[560px] overflow-auto whitespace-pre-wrap break-words rounded-md border border-border/50 bg-muted/20 p-3 font-mono text-sm leading-6 text-foreground">
                 {docContentQuery.data.content}
               </pre>
             </Card>

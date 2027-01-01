@@ -50,8 +50,8 @@ function fmtNum(value: unknown, digits = 2): string {
   return Number.isFinite(n) ? n.toLocaleString("en-IN", { maximumFractionDigits: digits }) : "—";
 }
 
-const inputCls = "w-full rounded border border-input bg-background px-2 py-1.5 text-xs";
-const btnXs = "h-7 px-2 text-xs";
+const inputCls = "w-full rounded border border-input bg-background px-2 py-1.5 text-sm";
+const btnXs = "h-7 px-2 text-sm";
 
 function SecretReveal({ created, onDismiss }: { created: ConnectivityApiKeyCreated | null; onDismiss: () => void }) {
   const toast = useToast();
@@ -60,7 +60,7 @@ function SecretReveal({ created, onDismiss }: { created: ConnectivityApiKeyCreat
   return (
     <Card className="border border-primary/50 bg-primary/5">
       <CardHeader className="pb-2">
-        <CardTitle className="text-xs font-semibold">Copy secret now — shown once</CardTitle>
+        <CardTitle className="text-base font-semibold">Copy secret now — shown once</CardTitle>
       </CardHeader>
       <CardContent className="space-y-2 text-xs">
         <div className="rounded bg-background p-2 font-mono break-all">{created.secret}</div>
@@ -69,7 +69,7 @@ function SecretReveal({ created, onDismiss }: { created: ConnectivityApiKeyCreat
           <Button size="sm" variant="outline" className={btnXs} onClick={async () => { toast.addToast({ type: (await copyText(config)) ? "success" : "error", title: "Copy Connection Configuration" }); }}>Copy Connection Configuration</Button>
           <Button size="sm" variant="ghost" className={btnXs} onClick={onDismiss}>Dismiss</Button>
         </div>
-        <p className="text-xs text-muted-foreground">{created.warning || "Secrets are never returned by list/detail APIs and never included in alert payloads."}</p>
+        <p className="text-sm text-muted-foreground">{created.warning || "Secrets are never returned by list/detail APIs and never included in alert payloads."}</p>
       </CardContent>
     </Card>
   );
@@ -192,7 +192,7 @@ export function ConnectivityConsole({ compact = false }: { compact?: boolean }) 
   if (!canRead) {
     return (
       <Card>
-        <CardContent className="p-4 text-xs text-muted-foreground">
+        <CardContent className="p-4 text-sm text-muted-foreground">
           API &amp; Connectivity requires analyst, trader, risk approver or admin access. Your current role cannot view
           or manage keys, connections or connectivity audit data.
         </CardContent>
@@ -213,14 +213,14 @@ export function ConnectivityConsole({ compact = false }: { compact?: boolean }) 
         <div className="fixed bottom-4 right-4 z-[90] w-[min(420px,calc(100vw-2rem))] rounded-lg border border-destructive bg-card p-3 shadow-xl">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <div className="text-xs font-semibold text-destructive">Persistent connection alert ({alerts[0].notificationCount}×)</div>
-              <div className="mt-1 text-xs text-foreground">{alerts[0].title}</div>
-              <div className="text-xs text-muted-foreground">{alerts[0].errorDescription}</div>
-              <div className="mt-1 text-xs text-muted-foreground">
+              <div className="text-sm font-semibold text-destructive">Persistent connection alert ({alerts[0].notificationCount}×)</div>
+              <div className="mt-1 text-sm text-foreground">{alerts[0].title}</div>
+              <div className="text-sm text-muted-foreground">{alerts[0].errorDescription}</div>
+              <div className="mt-1 text-sm text-muted-foreground">
                 Failure {fmtTime(alerts[0].failureTimestampUtc)} · last heartbeat {fmtTime(alerts[0].lastSuccessfulHeartbeatUtc)} · retries {alerts[0].retryCount} · credential {alerts[0].credentialStatus}
               </div>
-              <div className="mt-1 text-xs text-muted-foreground">Corrective action: {alerts[0].correctiveAction}</div>
-              <div className="mt-1 text-xs text-muted-foreground">Repeats every {alerts[0].repeatSeconds}s until recovered or resolved.</div>
+              <div className="mt-1 text-sm text-muted-foreground">Corrective action: {alerts[0].correctiveAction}</div>
+              <div className="mt-1 text-sm text-muted-foreground">Repeats every {alerts[0].repeatSeconds}s until recovered or resolved.</div>
             </div>
           </div>
           <div className="mt-2 flex flex-wrap gap-2">
@@ -238,7 +238,7 @@ export function ConnectivityConsole({ compact = false }: { compact?: boolean }) 
         </div>
       ) : null}
 
-      <div className="rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-xs leading-5 text-muted-foreground">
+      <div className="rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-sm leading-6 text-muted-foreground">
         <strong className="text-foreground">Strategy Factory boundary:</strong> no live trading · no positions · no trade imports.
         Kuber Alpha owns execution, orders and operational positions. Vega is shared only for getting informed informational
         outputs (read-only); DXCC is the read-only source for engine information and all live status.
@@ -248,7 +248,7 @@ export function ConnectivityConsole({ compact = false }: { compact?: boolean }) 
         <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="API and Connectivity sections">
           {tabs.map((t) => (
             <button key={t.id} type="button" role="tab" aria-selected={tab === t.id}
-              className={`rounded-md border px-2.5 py-1.5 text-xs font-medium ${tab === t.id ? "border-primary bg-primary/10 text-foreground" : "border-border text-muted-foreground hover:bg-muted"}`}
+              className={`rounded-md border px-2.5 py-1.5 text-sm font-medium ${tab === t.id ? "border-primary bg-primary/10 text-foreground" : "border-border text-muted-foreground hover:bg-muted"}`}
               onClick={() => setTab(t.id)}>
               {t.label}
             </button>
@@ -256,12 +256,12 @@ export function ConnectivityConsole({ compact = false }: { compact?: boolean }) 
         </div>
         <div className="flex items-center gap-2">
           <Button size="sm" variant="outline" className={btnXs} onClick={() => void load()} disabled={loading}>Refresh</Button>
-          {!compact ? null : <Link href="/connectivity" className="text-xs text-primary hover:underline">Open central dashboard</Link>}
+          {!compact ? null : <Link href="/connectivity" className="text-sm text-primary hover:underline">Open central dashboard</Link>}
         </div>
       </div>
 
-      {error ? <div className="rounded border border-destructive/40 bg-destructive/10 p-2 text-xs text-destructive">{error}</div> : null}
-      {loading && !overview ? <div className="text-xs text-muted-foreground">Loading API &amp; Connectivity dashboard…</div> : null}
+      {error ? <div className="rounded border border-destructive/40 bg-destructive/10 p-2 text-sm text-destructive">{error}</div> : null}
+      {loading && !overview ? <div className="text-sm text-muted-foreground">Loading API &amp; Connectivity dashboard…</div> : null}
       <SecretReveal created={created} onDismiss={() => setCreated(null)} />
 
       {tab === "dashboard" && overview ? (
@@ -305,9 +305,9 @@ export function ConnectivityConsole({ compact = false }: { compact?: boolean }) 
             <Button size="sm" variant="ghost" className={btnXs} onClick={() => setFilters({ engine: "", screener: "", status: "", user: "", client: "" })}>Clear filters</Button>
           </div>
           <Card>
-            <CardHeader className="pb-2"><CardTitle className="text-xs font-semibold">Connections ({connections.length})</CardTitle></CardHeader>
+            <CardHeader className="pb-2"><CardTitle className="text-base font-semibold">Connections ({connections.length})</CardTitle></CardHeader>
             <CardContent className="overflow-x-auto">
-              <table className="w-full min-w-[900px] text-left text-xs">
+              <table className="w-full min-w-[900px] text-left text-sm">
                 <thead><tr className="border-b border-border/50 text-muted-foreground"><th className="py-1">Connection</th><th>Source → Destination</th><th>Type</th><th>Status</th><th>Auth</th><th>Last heartbeat</th><th>Latency</th><th>Alerts</th><th /></tr></thead>
                 <tbody>
                   {connections.map((c) => (
@@ -330,9 +330,9 @@ export function ConnectivityConsole({ compact = false }: { compact?: boolean }) 
           </Card>
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
             <Card>
-              <CardHeader className="pb-2"><CardTitle className="text-xs font-semibold">Heartbeat / latency history</CardTitle></CardHeader>
+              <CardHeader className="pb-2"><CardTitle className="text-base font-semibold">Heartbeat / latency history</CardTitle></CardHeader>
               <CardContent>
-                {latencySeries.length === 0 ? <p className="text-xs text-muted-foreground">No heartbeats recorded yet. Configure a connection credential and test connection.</p> : (
+                {latencySeries.length === 0 ? <p className="text-sm text-muted-foreground">No heartbeats recorded yet. Configure a connection credential and test connection.</p> : (
                   <div className="flex h-24 items-end gap-0.5">
                     {latencySeries.map((h, idx) => {
                       const max = Math.max(1, ...latencySeries.map((x) => Number(x.latencyMs) || 1));
@@ -344,8 +344,8 @@ export function ConnectivityConsole({ compact = false }: { compact?: boolean }) 
               </CardContent>
             </Card>
             <Card>
-              <CardHeader className="pb-2"><CardTitle className="text-xs font-semibold">Authentication failures &amp; recovery</CardTitle></CardHeader>
-              <CardContent className="space-y-1 text-xs text-muted-foreground">
+              <CardHeader className="pb-2"><CardTitle className="text-base font-semibold">Authentication failures &amp; recovery</CardTitle></CardHeader>
+              <CardContent className="space-y-1 text-sm text-muted-foreground">
                 <div>Failed auth events: {overview.series.authFailures.length} · Recovery events: {overview.series.recovery.length}</div>
                 {overview.series.authFailures.slice(-5).reverse().map((a, idx) => (
                   <div key={idx}>{fmtTime(a.atUtc)} · {a.operation} · {a.identity || "—"} · {a.reason || "—"}</div>
@@ -367,21 +367,21 @@ export function ConnectivityConsole({ compact = false }: { compact?: boolean }) 
         <div className="space-y-4">
           {isAdmin ? (
             <Card>
-              <CardHeader className="pb-2"><CardTitle className="text-xs font-semibold">Generate API key</CardTitle></CardHeader>
+              <CardHeader className="pb-2"><CardTitle className="text-base font-semibold">Generate API key</CardTitle></CardHeader>
               <CardContent className="space-y-2">
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-4">
-                  <label className="space-y-1 text-xs">Identity / Engine
+                  <label className="space-y-1 text-sm">Identity / Engine
                     <select className={inputCls} value={keyForm.identityId} onChange={(e) => setKeyForm({ ...keyForm, identityId: e.target.value })}>
                       {identities.filter((i) => i.kind !== "SCREENER").map((i) => <option key={i.identityId} value={i.identityId}>{i.identityId} ({i.kind})</option>)}
                     </select>
                   </label>
-                  <label className="space-y-1 text-xs">Label
+                  <label className="space-y-1 text-sm">Label
                     <input className={inputCls} value={keyForm.label} onChange={(e) => setKeyForm({ ...keyForm, label: e.target.value })} placeholder="primary" />
                   </label>
-                  <label className="space-y-1 text-xs">Validity (days, blank = never)
+                  <label className="space-y-1 text-sm">Validity (days, blank = never)
                     <input className={inputCls} type="number" min={1} value={keyForm.validityDays} onChange={(e) => setKeyForm({ ...keyForm, validityDays: e.target.value })} />
                   </label>
-                  <label className="space-y-1 text-xs">Scopes (comma, blank = default)
+                  <label className="space-y-1 text-sm">Scopes (comma, blank = default)
                     <input className={inputCls} value={keyForm.scopes} onChange={(e) => setKeyForm({ ...keyForm, scopes: e.target.value })} placeholder="engine.handshake,engine.heartbeat" />
                   </label>
                 </div>
@@ -397,9 +397,9 @@ export function ConnectivityConsole({ compact = false }: { compact?: boolean }) 
             </Card>
           ) : null}
           <Card>
-            <CardHeader className="pb-2"><CardTitle className="text-xs font-semibold">API keys ({keys.length}) — masked, secret never returned</CardTitle></CardHeader>
+            <CardHeader className="pb-2"><CardTitle className="text-base font-semibold">API keys ({keys.length}) — masked, secret never returned</CardTitle></CardHeader>
             <CardContent className="overflow-x-auto">
-              <table className="w-full min-w-[980px] text-left text-xs">
+              <table className="w-full min-w-[980px] text-left text-sm">
                 <thead><tr className="border-b border-border/50 text-muted-foreground"><th className="py-1">Key ID</th><th>Identity</th><th>Label</th><th>Status</th><th>Scopes</th><th>Created</th><th>Expires</th><th>Last used</th><th>Uses</th><th>Actions</th></tr></thead>
                 <tbody>
                   {keys.map((k) => (
@@ -407,8 +407,8 @@ export function ConnectivityConsole({ compact = false }: { compact?: boolean }) 
                       <td className="py-1.5 font-mono">{k.keyId}</td>
                       <td>{k.identityId}</td>
                       <td>{k.label}</td>
-                      <td><Badge variant={STATUS_TONE(k.status)} size="sm">{k.status}</Badge>{k.expiryWarning ? <div className="text-xs text-warning">expires soon</div> : null}</td>
-                      <td className="max-w-[200px] break-words text-xs text-muted-foreground">{k.scopes.join(", ")}</td>
+                      <td><Badge variant={STATUS_TONE(k.status)} size="sm">{k.status}</Badge>{k.expiryWarning ? <div className="text-sm text-warning">expires soon</div> : null}</td>
+                      <td className="max-w-[200px] break-words text-sm text-muted-foreground">{k.scopes.join(", ")}</td>
                       <td>{fmtTime(k.createdAtUtc)}</td>
                       <td>{k.expiresAtUtc ? fmtTime(k.expiresAtUtc) : "Never"}</td>
                       <td>{fmtTime(k.lastUsedAtUtc)}</td>
@@ -442,19 +442,19 @@ export function ConnectivityConsole({ compact = false }: { compact?: boolean }) 
         <div className="space-y-4">
           {isAdmin ? (
             <Card>
-              <CardHeader className="pb-2"><CardTitle className="text-xs font-semibold">Register Screener &amp; generate Master API Key</CardTitle></CardHeader>
+              <CardHeader className="pb-2"><CardTitle className="text-base font-semibold">Register Screener &amp; generate Master API Key</CardTitle></CardHeader>
               <CardContent className="space-y-2">
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                  <label className="space-y-1 text-xs">Screener ID (optional)
+                  <label className="space-y-1 text-sm">Screener ID (optional)
                     <input className={inputCls} value={screenerForm.screenerId} onChange={(e) => setScreenerForm({ ...screenerForm, screenerId: e.target.value })} placeholder="SCN001" />
                   </label>
-                  <label className="space-y-1 text-xs">Name
+                  <label className="space-y-1 text-sm">Name
                     <input className={inputCls} value={screenerForm.name} onChange={(e) => setScreenerForm({ ...screenerForm, name: e.target.value })} placeholder="Alpha Screener" />
                   </label>
-                  <label className="space-y-1 text-xs">Owner User ID (blank = current admin)
+                  <label className="space-y-1 text-sm">Owner User ID (blank = current admin)
                     <input className={inputCls} value={screenerForm.ownerUserId} onChange={(e) => setScreenerForm({ ...screenerForm, ownerUserId: e.target.value })} placeholder="trader user ID" />
                   </label>
-                  <label className="space-y-1 text-xs">Client ID (blank = owner client mapping)
+                  <label className="space-y-1 text-sm">Client ID (blank = owner client mapping)
                     <input className={inputCls} value={screenerForm.clientId} onChange={(e) => setScreenerForm({ ...screenerForm, clientId: e.target.value })} />
                   </label>
                   <label className="space-y-1 text-xs sm:col-span-2">Description
@@ -473,7 +473,7 @@ export function ConnectivityConsole({ compact = false }: { compact?: boolean }) 
             <Card key={s.screenerId}>
               <CardHeader className="pb-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <CardTitle className="text-xs font-semibold">{s.screenerId} — {s.name} <span className="font-normal text-muted-foreground">(owner {s.ownerUserId} · client {s.clientId})</span></CardTitle>
+                  <CardTitle className="text-base font-semibold">{s.screenerId} — {s.name} <span className="font-normal text-muted-foreground">(owner {s.ownerUserId} · client {s.clientId})</span></CardTitle>
                   <div className="flex flex-wrap gap-1.5">
                     <Button size="sm" variant="outline" className={btnXs} onClick={() => void downloadConnectivityDoc(`/connectivity/docs/screener/${encodeURIComponent(s.screenerId)}?format=md`, `algoiq-connectivity-screener-${s.screenerId}.md`).catch((e) => toast.addToast({ type: "error", title: String(e.message || e) }))}>MD docs</Button>
                     <Button size="sm" variant="outline" className={btnXs} onClick={() => void downloadConnectivityDoc(`/connectivity/docs/screener/${encodeURIComponent(s.screenerId)}?format=pdf`, `algoiq-connectivity-screener-${s.screenerId}.pdf`).catch((e) => toast.addToast({ type: "error", title: String(e.message || e) }))}>PDF docs</Button>
@@ -486,14 +486,14 @@ export function ConnectivityConsole({ compact = false }: { compact?: boolean }) 
                   {isAdmin ? <Button size="sm" className={btnXs} disabled={busy !== null} onClick={() => void run("screener-key", async () => { const res = await ConnectivityServiceApi.createScreenerKey(s.screenerId, { label: "Master API Key" }); setCreated(res); }, "Additional Screener Master API key generated")}>New Master Key</Button> : null}
                 </div>
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[820px] text-left text-xs">
+                  <table className="w-full min-w-[820px] text-left text-sm">
                     <thead><tr className="border-b border-border/40 text-muted-foreground"><th className="py-1">Key ID</th><th>Label</th><th>Status</th><th>Scopes</th><th>Expires</th><th>Uses</th><th>Actions</th></tr></thead>
                     <tbody>
                       {s.keys.map((k) => (
                         <tr key={k.keyId} className="border-b border-border/20">
                           <td className="py-1 font-mono">{k.keyId}</td><td>{k.label}</td>
                           <td><Badge variant={STATUS_TONE(k.status)} size="sm">{k.status}</Badge></td>
-                          <td className="max-w-[170px] break-words text-xs">{k.scopes.join(", ")}</td>
+                          <td className="max-w-[170px] break-words text-sm">{k.scopes.join(", ")}</td>
                           <td>{k.expiresAtUtc ? fmtTime(k.expiresAtUtc) : "Never"}</td><td>{k.useCount}</td>
                           <td className="space-x-1 whitespace-nowrap">
                             {isAdmin ? (
@@ -555,18 +555,18 @@ export function ConnectivityConsole({ compact = false }: { compact?: boolean }) 
       {tab === "connections" ? (
         <div className="space-y-4">
           <Card>
-            <CardHeader className="pb-2"><CardTitle className="text-xs font-semibold">Connections — heartbeat, recovery &amp; actions</CardTitle></CardHeader>
+            <CardHeader className="pb-2"><CardTitle className="text-base font-semibold">Connections — heartbeat, recovery &amp; actions</CardTitle></CardHeader>
             <CardContent className="overflow-x-auto">
-              <table className="w-full min-w-[1050px] text-left text-xs">
+              <table className="w-full min-w-[1050px] text-left text-sm">
                 <thead><tr className="border-b border-border/50 text-muted-foreground"><th className="py-1">Connection</th><th>Source → Destination</th><th>Status</th><th>Auth</th><th>Credential</th><th>Last success</th><th>Latency</th><th>Retries</th><th>Actions</th></tr></thead>
                 <tbody>
                   {connections.map((c) => (
                     <tr key={c.connectionId} className="border-b border-border/20 align-top">
-                      <td className="py-1.5"><div className="font-mono">{c.connectionId}</div><div className="text-xs text-muted-foreground">{c.adapter} · {c.baseUrl || "baseUrl not set"}</div></td>
-                      <td>{c.sourceEngineId} → {c.destinationEngineId}<div className="text-xs text-muted-foreground">{c.direction} · {c.protocol} · remote {c.remoteEngineId}</div></td>
-                      <td><Badge variant={STATUS_TONE(c.status)} size="sm">{c.status}</Badge>{c.lastError ? <div className="text-xs text-destructive">{c.lastErrorCode}: {c.lastError}</div> : null}</td>
+                      <td className="py-1.5"><div className="font-mono">{c.connectionId}</div><div className="text-sm text-muted-foreground">{c.adapter} · {c.baseUrl || "baseUrl not set"}</div></td>
+                      <td>{c.sourceEngineId} → {c.destinationEngineId}<div className="text-sm text-muted-foreground">{c.direction} · {c.protocol} · remote {c.remoteEngineId}</div></td>
+                      <td><Badge variant={STATUS_TONE(c.status)} size="sm">{c.status}</Badge>{c.lastError ? <div className="text-sm text-destructive">{c.lastErrorCode}: {c.lastError}</div> : null}</td>
                       <td><Badge variant={STATUS_TONE(c.authStatus)} size="sm">{c.authStatus}</Badge></td>
-                      <td>{c.credential ? <>{c.credential.provider} · <span className="font-mono">{c.credential.keyId}</span><div className="text-xs text-muted-foreground">{c.credential.status} · expires {c.credential.expiresAtUtc ? fmtTime(c.credential.expiresAtUtc) : "never"}</div></> : <span className="text-warning">not configured</span>}</td>
+                      <td>{c.credential ? <>{c.credential.provider} · <span className="font-mono">{c.credential.keyId}</span><div className="text-sm text-muted-foreground">{c.credential.status} · expires {c.credential.expiresAtUtc ? fmtTime(c.credential.expiresAtUtc) : "never"}</div></> : <span className="text-warning">not configured</span>}</td>
                       <td>{fmtTime(c.lastSuccessAtUtc)}</td>
                       <td>{c.lastLatencyMs !== null && c.lastLatencyMs !== undefined ? `${fmtNum(c.lastLatencyMs)} ms` : "—"}</td>
                       <td>{c.retryCount} / {c.heartbeat?.maxRetryAttempts ?? "—"}</td>
@@ -597,25 +597,25 @@ export function ConnectivityConsole({ compact = false }: { compact?: boolean }) 
 
           {isAdmin && selectedConnectionRow ? (
             <Card>
-              <CardHeader className="pb-2"><CardTitle className="text-xs font-semibold">Connection configuration — {selectedConnectionRow.connectionId}</CardTitle></CardHeader>
+              <CardHeader className="pb-2"><CardTitle className="text-base font-semibold">Connection configuration — {selectedConnectionRow.connectionId}</CardTitle></CardHeader>
               <CardContent className="space-y-2 text-xs">
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                  <label className="space-y-1 text-xs">Base URL
+                  <label className="space-y-1 text-sm">Base URL
                     <input className={inputCls} defaultValue={selectedConnectionRow.baseUrl} onBlur={(e) => void run("update-base", async () => { await ConnectivityServiceApi.updateConnection(selectedConnectionRow.connectionId, { baseUrl: e.target.value }); }, "Connection updated")} />
                   </label>
-                  <label className="space-y-1 text-xs">Heartbeat interval (s)
+                  <label className="space-y-1 text-sm">Heartbeat interval (s)
                     <input className={inputCls} type="number" min={1} defaultValue={selectedConnectionRow.heartbeat?.intervalSeconds} onBlur={(e) => void run("update-hb", async () => { await ConnectivityServiceApi.updateConnection(selectedConnectionRow.connectionId, { heartbeat: { intervalSeconds: Number(e.target.value) } }); }, "Heartbeat interval updated")} />
                   </label>
-                  <label className="space-y-1 text-xs">Timeout (s)
+                  <label className="space-y-1 text-sm">Timeout (s)
                     <input className={inputCls} type="number" min={1} defaultValue={selectedConnectionRow.heartbeat?.timeoutSeconds} onBlur={(e) => void run("update-timeout", async () => { await ConnectivityServiceApi.updateConnection(selectedConnectionRow.connectionId, { heartbeat: { timeoutSeconds: Number(e.target.value) } }); }, "Timeout updated")} />
                   </label>
-                  <label className="space-y-1 text-xs">Max retry attempts
+                  <label className="space-y-1 text-sm">Max retry attempts
                     <input className={inputCls} type="number" min={1} defaultValue={selectedConnectionRow.heartbeat?.maxRetryAttempts} onBlur={(e) => void run("update-retries", async () => { await ConnectivityServiceApi.updateConnection(selectedConnectionRow.connectionId, { heartbeat: { maxRetryAttempts: Number(e.target.value) } }); }, "Retry policy updated")} />
                   </label>
-                  <label className="space-y-1 text-xs">Alert repeat (s)
+                  <label className="space-y-1 text-sm">Alert repeat (s)
                     <input className={inputCls} type="number" min={5} defaultValue={selectedConnectionRow.heartbeat?.alertRepeatSeconds} onBlur={(e) => void run("update-repeat", async () => { await ConnectivityServiceApi.updateConnection(selectedConnectionRow.connectionId, { heartbeat: { alertRepeatSeconds: Number(e.target.value) } }); }, "Alert repeat updated")} />
                   </label>
-                  <label className="space-y-1 text-xs">Remote engine ID
+                  <label className="space-y-1 text-sm">Remote engine ID
                     <input className={inputCls} defaultValue={selectedConnectionRow.remoteEngineId} onBlur={(e) => void run("update-remote", async () => { await ConnectivityServiceApi.updateConnection(selectedConnectionRow.connectionId, { remoteEngineId: e.target.value }); }, "Remote engine id updated")} />
                   </label>
                 </div>
@@ -626,7 +626,7 @@ export function ConnectivityConsole({ compact = false }: { compact?: boolean }) 
                   ) : null}
                 </div>
                 <div className="rounded border border-border/50 p-2">
-                  <div className="mb-1 text-xs font-semibold">Import provider credential (sealed, never returned)</div>
+                  <div className="mb-1 text-sm font-semibold">Import provider credential (sealed, never returned)</div>
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                     <input className={inputCls} placeholder="Provider Key ID (optional)" value={credentialForm.keyId} onChange={(e) => setCredentialForm({ ...credentialForm, keyId: e.target.value })} />
                     <input className={inputCls} type="password" placeholder="Secret (required)" value={credentialForm.secret} onChange={(e) => setCredentialForm({ ...credentialForm, secret: e.target.value })} />
@@ -642,8 +642,8 @@ export function ConnectivityConsole({ compact = false }: { compact?: boolean }) 
                 </div>
                 {selectedConnectionRow.adapter === "dxcc" ? (
                   <div className="rounded border border-border/50 p-2">
-                    <div className="mb-1 text-xs font-semibold">DXCC read-only API key — for engine information &amp; all live status</div>
-                    <div className="mb-2 text-xs text-muted-foreground">
+                    <div className="mb-1 text-sm font-semibold">DXCC read-only API key — for engine information &amp; all live status</div>
+                    <div className="mb-2 text-sm text-muted-foreground">
                       Imports a separate sealed read-only credential used only for DXCC engine information &amp; live status. Use an{" "}
                       <code>x-api-key</code> with scope <code>connectivity:read</code> for DXCC v1, or a legacy DXCC read-only
                       username + password for DXCC hosts where the consolidated v1 API is not deployed (Strategy Factory automatically
@@ -679,7 +679,7 @@ export function ConnectivityConsole({ compact = false }: { compact?: boolean }) 
           ) : null}
           {logs ? (
             <Card>
-              <CardHeader className="pb-2"><CardTitle className="text-xs font-semibold">Connection logs — {logs.connectionId}</CardTitle></CardHeader>
+              <CardHeader className="pb-2"><CardTitle className="text-base font-semibold">Connection logs — {logs.connectionId}</CardTitle></CardHeader>
               <CardContent className="max-h-72 overflow-auto space-y-1 text-xs">
                 {(logs.lifecycleLog || []).slice(-30).reverse().map((l: any, idx: number) => (
                   <div key={idx}>{fmtTime(l.atUtc)} · <strong>{l.from} → {l.to}</strong> · {l.reason}</div>
@@ -697,7 +697,7 @@ export function ConnectivityConsole({ compact = false }: { compact?: boolean }) 
         <Card>
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
-              <CardTitle className="text-xs font-semibold">Persistent alerts ({alerts.length} open)</CardTitle>
+              <CardTitle className="text-base font-semibold">Persistent alerts ({alerts.length} open)</CardTitle>
               <label className="flex items-center gap-1 text-xs"><input type="checkbox" checked={includeResolved} onChange={(e) => setIncludeResolved(e.target.checked)} /> Include resolved</label>
             </div>
           </CardHeader>
@@ -724,7 +724,7 @@ export function ConnectivityConsole({ compact = false }: { compact?: boolean }) 
 
       {tab === "audit" ? (
         <Card>
-          <CardHeader className="pb-2"><CardTitle className="text-xs font-semibold">Connectivity audit trail ({audit.length})</CardTitle></CardHeader>
+          <CardHeader className="pb-2"><CardTitle className="text-base font-semibold">Connectivity audit trail ({audit.length})</CardTitle></CardHeader>
           <CardContent className="max-h-[520px] overflow-auto text-xs">
             {audit.map((a) => (
               <div key={a.auditId} className="border-b border-border/20 py-1">
@@ -738,22 +738,22 @@ export function ConnectivityConsole({ compact = false }: { compact?: boolean }) 
 
       {tab === "docs" ? (
         <Card>
-          <CardHeader className="pb-2"><CardTitle className="text-xs font-semibold">Downloadable integration documentation (MD + PDF)</CardTitle></CardHeader>
+          <CardHeader className="pb-2"><CardTitle className="text-base font-semibold">Downloadable integration documentation (MD + PDF)</CardTitle></CardHeader>
           <CardContent className="space-y-2 text-xs">
-            <p className="text-xs text-muted-foreground">Generated live from the implemented catalog/endpoints/protocol. No hypothetical endpoints are presented as working APIs.</p>
+            <p className="text-sm text-muted-foreground">Generated live from the implemented catalog/endpoints/protocol. No hypothetical endpoints are presented as working APIs.</p>
             <div className="flex flex-wrap gap-2">
               <Button size="sm" variant="outline" className={btnXs} onClick={() => void downloadConnectivityDoc("/connectivity/docs/overview?format=md", "algoiq-connectivity-strategy-factory.md").catch((e) => toast.addToast({ type: "error", title: String(e.message || e) }))}>Strategy Factory overview MD</Button>
               <Button size="sm" variant="outline" className={btnXs} onClick={() => void downloadConnectivityDoc("/connectivity/docs/overview?format=pdf", "algoiq-connectivity-strategy-factory.pdf").catch((e) => toast.addToast({ type: "error", title: String(e.message || e) }))}>Strategy Factory overview PDF</Button>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[700px] text-left text-xs">
+              <table className="w-full min-w-[700px] text-left text-sm">
                 <thead><tr className="border-b border-border/50 text-muted-foreground"><th className="py-1">Component / Engine</th><th>Direction / protocol</th><th>Auth</th><th>Documentation</th></tr></thead>
                 <tbody>
                   {catalog.map((c) => (
                     <tr key={c.id} className="border-b border-border/20">
-                      <td className="py-1"><strong>{c.name}</strong> <span className="font-mono text-xs text-muted-foreground">{c.id}</span></td>
+                      <td className="py-1"><strong>{c.name}</strong> <span className="font-mono text-sm text-muted-foreground">{c.id}</span></td>
                       <td>{c.direction} · {c.protocol}</td>
-                      <td className="max-w-[320px] text-xs text-muted-foreground">{c.docs?.auth}</td>
+                      <td className="max-w-[320px] text-sm text-muted-foreground">{c.docs?.auth}</td>
                       <td className="space-x-1 whitespace-nowrap">
                         <button type="button" className="underline text-primary" onClick={() => void downloadConnectivityDoc(`/connectivity/docs/engine/${encodeURIComponent(c.id)}?format=md`, `algoiq-connectivity-${c.id}.md`).catch((e) => toast.addToast({ type: "error", title: String(e.message || e) }))}>MD</button>
                         <button type="button" className="underline text-primary" onClick={() => void downloadConnectivityDoc(`/connectivity/docs/engine/${encodeURIComponent(c.id)}?format=pdf`, `algoiq-connectivity-${c.id}.pdf`).catch((e) => toast.addToast({ type: "error", title: String(e.message || e) }))}>PDF</button>

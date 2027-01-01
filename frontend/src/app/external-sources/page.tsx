@@ -13,6 +13,7 @@ import {
   ConfirmDialog,
   DataTable,
   EmptyState,
+  ErrorState,
   useToast,
 } from "@/components/ui";
 import { useAuth } from "@/lib/auth-context";
@@ -70,7 +71,7 @@ export default function ExternalSourcesPage() {
   const [deleting, setDeleting] = useState<ExternalSource | null>(null);
   const [busy, setBusy] = useState<{ id: string; action: string } | null>(null);
 
-  const { data: sources = [], isLoading } = useQuery({
+  const { data: sources = [], isLoading, isError, error, refetch } = useQuery({
     queryKey: ["external-sources"],
     queryFn: listExternalSources,
   });
@@ -158,17 +159,25 @@ export default function ExternalSourcesPage() {
                     setDialogOpen(true);
                   }}
                 >
-                  <Plus className="h-3.5 w-3.5" /> Register source
+                  <Plus className="h-4 w-4" aria-hidden="true" /> Register source
                 </Button>
               ) : null
             }
           />
 
           {!canWrite && (
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               Read-only view — changing sources requires the trader or admin role.
             </p>
           )}
+
+          {isError ? (
+            <ErrorState
+              title="External sources unavailable"
+              message={error instanceof Error ? error.message : "The API did not respond."}
+              onRetry={() => void refetch()}
+            />
+          ) : null}
 
           <div className="kpi-strip" data-testid="sources-kpi-strip">
             <div className="kpi-tile" data-testid="sources-kpi-tile">
@@ -193,6 +202,7 @@ export default function ExternalSourcesPage() {
             </div>
           </div>
 
+          {isError ? null : (
           <Card className="p-0">
             <DataTable
               tableId="external-sources"
@@ -230,7 +240,7 @@ export default function ExternalSourcesPage() {
                     <div className="min-w-0">
                       <Link
                         href={`/external-sources/${s.id}`}
-                        className="text-xs font-medium text-foreground hover:underline"
+                        className="text-sm font-medium text-foreground hover:underline"
                       >
                         {s.name}
                       </Link>
@@ -348,7 +358,7 @@ export default function ExternalSourcesPage() {
                               onClick={() => void handleTest(s)}
                               title="Test connection"
                             >
-                              <PlugZap className="h-3.5 w-3.5" />
+                              <PlugZap className="h-4 w-4" aria-hidden="true" />
                               {busy?.id === s.id && busy.action === "test" ? "Testing…" : "Test"}
                             </Button>
                             <Button
@@ -358,7 +368,7 @@ export default function ExternalSourcesPage() {
                               onClick={() => void handleSync(s)}
                               title="Sync strategy catalog"
                             >
-                              <RefreshCw className="h-3.5 w-3.5" />
+                              <RefreshCw className="h-4 w-4" aria-hidden="true" />
                               {busy?.id === s.id && busy.action === "sync" ? "Syncing…" : "Sync"}
                             </Button>
                             <Button
@@ -378,8 +388,9 @@ export default function ExternalSourcesPage() {
                                 setDialogOpen(true);
                               }}
                               title="Edit source"
+                              aria-label={`Edit ${s.name}`}
                             >
-                              <Pencil className="h-3.5 w-3.5" />
+                              <Pencil className="h-4 w-4" aria-hidden="true" />
                             </Button>
                             <Button
                               size="sm"
@@ -387,8 +398,9 @@ export default function ExternalSourcesPage() {
                               disabled={isBusy}
                               onClick={() => setRotating(s)}
                               title="Rotate credentials"
+                              aria-label={`Rotate credentials for ${s.name}`}
                             >
-                              <KeyRound className="h-3.5 w-3.5" />
+                              <KeyRound className="h-4 w-4" aria-hidden="true" />
                             </Button>
                             <Button
                               size="sm"
@@ -396,8 +408,9 @@ export default function ExternalSourcesPage() {
                               disabled={isBusy}
                               onClick={() => setDeleting(s)}
                               title="Delete source"
+                              aria-label={`Delete ${s.name}`}
                             >
-                              <Trash2 className="h-3.5 w-3.5" />
+                              <Trash2 className="h-4 w-4" aria-hidden="true" />
                             </Button>
                           </>
                         )}
@@ -408,6 +421,7 @@ export default function ExternalSourcesPage() {
               ]}
             />
           </Card>
+          )}
         </div>
       </AnimatedPage>
 

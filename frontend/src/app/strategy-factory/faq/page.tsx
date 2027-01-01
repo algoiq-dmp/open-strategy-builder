@@ -96,7 +96,7 @@ export default function FaqPage() {
 
         <div className="space-y-4">
           {loading ? (
-            <p className="py-10 text-center text-sm text-gray-500" data-testid="faq-loading">
+            <p className="py-10 text-center text-base text-gray-600" data-testid="faq-loading">
               Loading FAQs…
             </p>
           ) : null}
@@ -116,7 +116,7 @@ export default function FaqPage() {
                 className="w-full px-6 py-5 text-left flex items-center justify-between gap-4"
               >
                 <div className="flex items-center gap-3">
-                  <span className="text-xs font-medium px-2 py-1 rounded-md bg-blue-50 text-blue-700">
+                  <span className="text-sm font-medium px-2 py-1 rounded-md bg-blue-50 text-blue-700">
                     {faq.category}
                   </span>
                   <span className="font-medium text-gray-900">{faq.question}</span>

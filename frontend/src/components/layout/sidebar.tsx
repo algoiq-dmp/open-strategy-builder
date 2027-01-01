@@ -95,8 +95,10 @@ const iconMap: Record<string, React.ReactNode> = {
   readiness: <Send className="h-4 w-4" />,
 };
 
+// Honest environment label: defaults to LOCAL (non-production) instead of
+// implying a PAPER trading environment. Strategy Factory never routes orders.
 const ENVIRONMENT_LABEL = (
-  process.env.NEXT_PUBLIC_APP_ENV || "paper"
+  process.env.NEXT_PUBLIC_APP_ENV || "local"
 ).toUpperCase();
 
 const GROUP_PREF_KEY = "osf-sidebar-groups";
@@ -197,7 +199,7 @@ function NavLink({
       aria-current={active ? "page" : undefined}
       aria-label={collapsed ? item.label : undefined}
       className={cn(
-        "group relative flex items-center gap-2.5 rounded-md py-1.5 text-[13px] font-medium transition-colors focus-visible:outline-none",
+        "group relative flex min-h-9 items-center gap-2.5 rounded-md py-2 text-sm font-medium transition-colors focus-visible:outline-none",
         collapsed ? "justify-center px-0" : "px-2.5",
         active
           ? "bg-sidebar-accent/10 text-sidebar-accent"
@@ -214,7 +216,7 @@ function NavLink({
       {!collapsed && <span className="truncate">{item.label}</span>}
       {!collapsed && badge ? (
         <span
-          className="ml-auto shrink-0 rounded-full bg-primary/15 px-1.5 py-0.5 font-mono text-xs font-medium tabular-nums text-primary"
+          className="ml-auto shrink-0 rounded-full bg-primary/15 px-1.5 py-0.5 font-mono text-sm font-medium tabular-nums text-primary"
           aria-label={`${badge} items`}
         >
           {badge > 99 ? "99+" : badge}
@@ -472,7 +474,7 @@ export function Sidebar() {
                 }}
                 placeholder="Filter navigation…"
                 aria-label="Filter navigation"
-                className="h-7 w-full rounded-md border border-sidebar-border bg-background/60 pl-7 pr-12 text-xs text-foreground placeholder:text-sidebar-foreground/80 focus-visible:border-primary/40 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                className="h-8 w-full rounded-md border border-sidebar-border bg-background/60 pl-7 pr-12 text-sm text-foreground placeholder:text-sidebar-foreground/80 focus-visible:border-primary/40 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               />
               {filter ? (
                 <button
@@ -484,7 +486,7 @@ export function Sidebar() {
                   aria-label="Clear filter"
                   className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-sidebar-foreground hover:text-foreground"
                 >
-                  <X className="h-3 w-3" />
+                  <X className="h-4 w-4" aria-hidden="true" />
                 </button>
               ) : (
                 <kbd className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 rounded border border-sidebar-border px-1 font-mono text-xs text-sidebar-foreground/80">
@@ -527,7 +529,7 @@ export function Sidebar() {
                       type="button"
                       onClick={() => toggleGroup(section)}
                       aria-expanded={!groupCollapsed}
-                      className="flex w-full items-center justify-between rounded px-2.5 pb-1 pt-2 text-xs font-semibold uppercase tracking-[0.08em] text-sidebar-foreground transition-colors hover:text-foreground focus-visible:outline-none"
+                      className="flex w-full items-center justify-between rounded px-2.5 pb-1 pt-2 text-meta font-semibold uppercase tracking-[0.08em] text-sidebar-foreground transition-colors hover:text-foreground focus-visible:outline-none"
                     >
                       <span>{section}</span>
                       <ChevronDown
@@ -566,7 +568,7 @@ export function Sidebar() {
                 <button
                   type="button"
                   onClick={() => setFilter("")}
-                  className="mt-2 text-xs text-sidebar-accent hover:underline"
+                  className="mt-2 text-sm text-sidebar-accent hover:underline"
                 >
                   Clear filter
                 </button>
@@ -594,11 +596,11 @@ export function Sidebar() {
               className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/15"
               title={!sidebarOpen ? `${ENVIRONMENT_LABEL} · API ${backendState}` : undefined}
             >
-              <span className="text-xs font-medium text-primary">{initials}</span>
+              <span className="text-sm font-medium text-primary">{initials}</span>
             </div>
             {sidebarOpen && (
               <div className="flex min-w-0 flex-1 flex-col leading-tight">
-                <span className="truncate text-xs font-medium text-foreground">
+                <span className="truncate text-sm font-medium text-foreground">
                   {user?.name || "Not signed in"}
                 </span>
                 <span className="flex items-center gap-1.5 text-xs text-muted-foreground">

@@ -21,7 +21,7 @@ export default function ExecutionDocumentationPage() {
             </div>
             <div>
               <h1 className="text-3xl font-bold text-gray-900">Strategy Handover to Kuber Alpha</h1>
-              <p className="text-sm text-gray-500">
+              <p className="text-base text-gray-600">
                 Strategy Factory prepares and documents strategies. Kuber Alpha owns all trading, execution and monitoring.
               </p>
             </div>
@@ -33,7 +33,7 @@ export default function ExecutionDocumentationPage() {
             <h2 className="mb-2 flex items-center gap-2 text-lg font-semibold text-gray-900">
               <FileText className="h-5 w-5 text-blue-600" /> 1. Author &amp; configure
             </h2>
-            <p className="text-sm leading-6 text-gray-600">
+            <p className="text-base leading-7 text-gray-600">
               Build the strategy in the 10-step builder, the AI builder or from configured external-source templates.
               Define legs, entry/exit rules, strikes, hedging, adjustments, risk policy, journal configuration and
               the seven mandatory risk-governance fields.
@@ -43,7 +43,7 @@ export default function ExecutionDocumentationPage() {
             <h2 className="mb-2 flex items-center gap-2 text-lg font-semibold text-gray-900">
               <Shield className="h-5 w-5 text-blue-600" /> 2. Validate &amp; document
             </h2>
-            <p className="text-sm leading-6 text-gray-600">
+            <p className="text-base leading-7 text-gray-600">
               Run the strategy test framework, review release readiness, generate documentation and approve the
               risk-governance record. Validation never activates trading.
             </p>
@@ -52,7 +52,7 @@ export default function ExecutionDocumentationPage() {
             <h2 className="mb-2 flex items-center gap-2 text-lg font-semibold text-gray-900">
               <ArrowRight className="h-5 w-5 text-blue-600" /> 3. Publish to Kuber Alpha
             </h2>
-            <p className="text-sm leading-6 text-gray-600">
+            <p className="text-base leading-7 text-gray-600">
               Strategy Factory synchronises the canonical definition and risk-governance record to Kuber Alpha.
               Import never activates a strategy. All activation, runtime execution, order placement, positions,
               portfolio, RMS and monitoring are performed exclusively inside Kuber Alpha. Vega execution

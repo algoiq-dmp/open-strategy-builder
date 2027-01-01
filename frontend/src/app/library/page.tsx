@@ -54,7 +54,7 @@ export default function LibraryPage() {
                   <Badge variant={item.complexity === "HIGH" ? "warning" : "info"} size="sm">{item.complexity}</Badge>
                 ) : null}
               </div>
-              <h3 className="text-xs font-medium text-foreground">{item.name}</h3>
+              <h3 className="text-sm font-medium text-foreground">{item.name}</h3>
               <p className="mt-0.5 text-xs text-muted-foreground">Market: {item.market || "Unspecified"}</p>
               {item.description ? (
                 <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{item.description}</p>
@@ -97,7 +97,7 @@ export default function LibraryPage() {
                   <button
                     type="button"
                     onClick={() => void refetch()}
-                    className="mt-2 rounded-md border border-border px-2 py-1 text-xs text-foreground hover:bg-muted"
+                    className="mt-2 rounded-md border border-border px-2 py-1 text-sm text-foreground hover:bg-muted"
                   >
                     Retry
                   </button>

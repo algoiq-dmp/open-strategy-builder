@@ -104,7 +104,7 @@ export function StrategyEditDialog({ strategy, onClose, onSaved }: StrategyEditD
 
         <div className="space-y-3 px-4 py-4">
           <div>
-            <label htmlFor="strategy-name" className="text-xs font-medium text-foreground">
+            <label htmlFor="strategy-name" className="text-sm font-medium text-foreground">
               Name
             </label>
             <input
@@ -121,7 +121,7 @@ export function StrategyEditDialog({ strategy, onClose, onSaved }: StrategyEditD
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label htmlFor="strategy-status" className="text-xs font-medium text-foreground">
+              <label htmlFor="strategy-status" className="text-sm font-medium text-foreground">
                 Status
               </label>
               <select
@@ -138,7 +138,7 @@ export function StrategyEditDialog({ strategy, onClose, onSaved }: StrategyEditD
               </select>
             </div>
             <div>
-              <label htmlFor="strategy-risk" className="text-xs font-medium text-foreground">
+              <label htmlFor="strategy-risk" className="text-sm font-medium text-foreground">
                 Risk profile
               </label>
               <select
@@ -174,7 +174,7 @@ export function StrategyEditDialog({ strategy, onClose, onSaved }: StrategyEditD
           <Link
             href={`/builder?id=${strategy.id}`}
             onClick={onClose}
-            className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-primary/60 hover:bg-muted"
+            className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1.5 text-sm font-medium text-foreground transition-colors hover:border-primary/60 hover:bg-muted"
           >
             <Pencil className="h-3 w-3" /> Edit in Builder
           </Link>

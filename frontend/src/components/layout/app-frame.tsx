@@ -118,7 +118,7 @@ export function AppFrame({ children }: { children: React.ReactNode }) {
           type="button"
           data-testid="focus-mode-exit"
           onClick={() => setFocusMode(false)}
-          className="fixed right-4 top-4 z-[var(--z-toast)] inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground shadow-lg transition-colors hover:bg-muted"
+          className="fixed right-4 top-4 z-[var(--z-toast)] inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-sm font-medium text-foreground shadow-lg transition-colors hover:bg-muted"
           aria-label="Exit focus mode"
           title="Exit focus mode (Esc)"
         >

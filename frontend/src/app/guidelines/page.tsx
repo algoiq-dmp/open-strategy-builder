@@ -325,16 +325,16 @@ export default function GuidelinesPage() {
         </div>
         <div className="ml-auto flex items-center gap-3">
           <Link href="/">
-            <span className="text-xs text-muted-foreground hover:text-foreground transition-colors">Home</span>
+            <span className="text-sm text-muted-foreground hover:text-foreground transition-colors">Home</span>
           </Link>
           <Link href="/about">
-            <span className="text-xs text-muted-foreground hover:text-foreground transition-colors">About</span>
+            <span className="text-sm text-muted-foreground hover:text-foreground transition-colors">About</span>
           </Link>
           <Link href="/dashboard">
-            <span className="ml-2 text-xs text-muted-foreground hover:text-foreground transition-colors">Dashboard</span>
+            <span className="ml-2 text-sm text-muted-foreground hover:text-foreground transition-colors">Dashboard</span>
           </Link>
           <Link href="/login">
-            <span className="ml-2 text-xs text-muted-foreground hover:text-foreground transition-colors">Sign In</span>
+            <span className="ml-2 text-sm text-muted-foreground hover:text-foreground transition-colors">Sign In</span>
           </Link>
         </div>
       </nav>
@@ -386,7 +386,7 @@ export default function GuidelinesPage() {
                       {String(i + 1).padStart(2, "0")}
                     </div>
                     <div>
-                      <h3 className="text-xs font-semibold">{family.name}</h3>
+                      <h3 className="text-base font-semibold">{family.name}</h3>
                       <p className="text-xs font-mono text-primary/80">{family.legs}</p>
                     </div>
                   </div>
@@ -446,7 +446,7 @@ export default function GuidelinesPage() {
                     <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary font-mono text-xs font-bold">
                       {String(i + 1).padStart(2, "0")}
                     </div>
-                    <h3 className="text-xs font-semibold">{sg.step}</h3>
+                    <h3 className="text-base font-semibold">{sg.step}</h3>
                   </div>
                   <div className="space-y-1.5">
                     {sg.guidelines.map((g) => (
@@ -484,7 +484,7 @@ export default function GuidelinesPage() {
                       <span className="flex h-5 w-5 items-center justify-center rounded-md bg-primary/10 text-xs font-mono font-bold text-primary">
                         {String(i + 1).padStart(2, "0")}
                       </span>
-                      <h3 className="text-xs font-semibold">{combo.title}</h3>
+                      <h3 className="text-base font-semibold">{combo.title}</h3>
                     </div>
                     <p className="text-xs text-muted-foreground leading-relaxed mb-2">{combo.desc}</p>
                     <div className="rounded-lg bg-muted/30 p-2.5">
@@ -521,7 +521,7 @@ export default function GuidelinesPage() {
                         <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
                           {String(i + 1).padStart(2, "0")}
                         </span>
-                        <h3 className="text-xs font-semibold">{bp.title}</h3>
+                        <h3 className="text-base font-semibold">{bp.title}</h3>
                       </div>
                       <p className="text-xs text-muted-foreground leading-relaxed">{bp.desc}</p>
                     </div>

@@ -186,8 +186,8 @@ export default function VersionsPage() {
                                   ["Status", selected.status || "SNAPSHOT"],
                                 ].map(([field, value]) => (
                                   <tr key={field}>
-                                    <td className="w-40 p-3 text-xs font-medium text-muted-foreground">{field}</td>
-                                    <td className="p-3 text-xs text-foreground">{value}</td>
+                                    <td className="w-40 p-3 text-sm font-medium text-muted-foreground">{field}</td>
+                                    <td className="p-3 text-sm text-foreground">{value}</td>
                                   </tr>
                                 ))}
                               </tbody>
@@ -233,7 +233,7 @@ export default function VersionsPage() {
                                 <Badge variant="outline" size="sm" className="font-mono text-xs">
                                   {entry.action}
                                 </Badge>
-                                <span className="text-xs font-medium text-foreground">{entry.strategyName}</span>
+                                <span className="text-sm font-medium text-foreground">{entry.strategyName}</span>
                               </div>
                               <p className="mt-0.5 text-xs text-muted-foreground">Version {entry.version || "—"}</p>
                               <p className="mt-0.5 font-mono text-xs text-muted-foreground">

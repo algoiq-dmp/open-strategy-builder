@@ -30,7 +30,7 @@ export function StrategyDocViewer({ strategy }: StrategyDocViewerProps) {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
       <Card className="lg:col-span-1 p-3 space-y-1">
-        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">Documents</p>
+        <p className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-2">Documents</p>
         <p className="text-xs text-muted-foreground mb-2">Markdown ({mdFiles.length})</p>
         {mdFiles.map((f, i) => (
           <button
@@ -63,8 +63,13 @@ export function StrategyDocViewer({ strategy }: StrategyDocViewerProps) {
                 <h2 className="font-semibold">{selectedFile.filename}</h2>
                 <Badge variant="outline" className="text-xs">{selectedFile.category}</Badge>
               </div>
-              <button onClick={() => downloadFile(selectedFile)} className="text-muted-foreground hover:text-foreground transition-colors">
-                <Download className="h-4 w-4" />
+              <button
+                onClick={() => downloadFile(selectedFile)}
+                className="text-muted-foreground hover:text-foreground transition-colors"
+                aria-label={`Download ${selectedFile.filename}`}
+                title="Download file"
+              >
+                <Download className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
             <div className="prose prose-sm dark:prose-invert max-w-none">

@@ -109,10 +109,10 @@ export const testingPhases: TestingPhase[] = [
   },
   {
     id: "paper-trading",
-    title: "Paper Trading",
+    title: "Trading Validation (Kuber Alpha)",
     icon: "file-text",
-    description: "Live market simulation with virtual capital. 30 trading days minimum across all conditions.",
-    purpose: "Validate strategy under real market conditions without financial risk.",
+    description: "Owned by Kuber Alpha — Strategy Factory does not run paper trading or virtual execution.",
+    purpose: "Any paper/simulated market validation is performed in Kuber Alpha; Strategy Factory prepares the canonical definition and validation evidence.",
     required: true,
     duration: "30 trading days minimum",
     metrics: [
@@ -169,7 +169,7 @@ export const testingFlow = [
   { step: 2, phase: "Walk-Forward", desc: "Validation", icon: "trending-up", required: true },
   { step: 3, phase: "Monte Carlo", desc: "Simulation", icon: "shuffle", required: true },
   { step: 4, phase: "Scenarios", desc: "15 Markets", icon: "globe", required: true },
-  { step: 5, phase: "Paper Trade", desc: "30 Days", icon: "file-text", required: true },
+  { step: 5, phase: "Kuber Alpha", desc: "Validation", icon: "file-text", required: true },
   { step: 6, phase: "UAT", desc: "102 Tests", icon: "check-square", required: true },
   { step: 7, phase: "Certify", desc: "12 Gates", icon: "shield", required: true },
   { step: 8, phase: "DXCC", desc: "Compile", icon: "terminal", required: true },

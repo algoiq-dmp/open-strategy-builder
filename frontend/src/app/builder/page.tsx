@@ -212,7 +212,7 @@ function BuilderWorkspace() {
       // Save draft: an incomplete configuration is explicitly persisted and
       // labelled DRAFT (never claims completion/READY). Finish requires all 10
       // steps to pass validateAllSteps above.
-      if (!allValidation.valid) {
+      if (mode === "draft" || !allValidation.valid) {
         (payload as any).status = "DRAFT";
       }
       let strategyId = savedStrategyId;
@@ -228,8 +228,8 @@ function BuilderWorkspace() {
       }
 
       if (!allValidation.valid || mode === "draft") {
-        // Keep local status consistent with an incomplete draft persisted above.
-        if (!allValidation.valid && strategy.status !== "DRAFT") {
+        // Keep local status consistent with the DRAFT persisted above.
+        if (strategy.status !== "DRAFT") {
           setStrategyStatus("DRAFT");
         }
       }
@@ -387,7 +387,7 @@ function BuilderWorkspace() {
                   key={statusLabel}
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
-                  className={`text-xs ${saveError ? "text-destructive" : "text-muted-foreground"}`}
+                  className={`text-meta ${saveError ? "text-destructive" : "text-muted-foreground"}`}
                   role="status"
                 >
                   {statusLabel}
@@ -463,7 +463,7 @@ function BuilderWorkspace() {
               </div>
             </div>
             <div className="flex xl:hidden items-center gap-3 mb-4 p-3 rounded-lg bg-card border border-border">
-              <span className="text-xs font-medium text-muted-foreground shrink-0">Step</span>
+              <span className="text-sm font-medium text-muted-foreground shrink-0">Step</span>
               <div className="relative flex-1">
                 <select
                   value={currentStep}
@@ -489,7 +489,7 @@ function BuilderWorkspace() {
                 <AlertTriangle className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
                 <div className="flex-1">
                   <p className="text-sm font-medium text-destructive">Could not load this strategy</p>
-                  <p className="text-xs text-destructive/80 mt-0.5">{loadError}</p>
+                  <p className="mt-0.5 text-sm text-destructive">{loadError}</p>
                 </div>
                 <Button
                   size="sm"
@@ -514,7 +514,7 @@ function BuilderWorkspace() {
                   <AlertTriangle className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
                   <div>
                     <p className="text-sm font-medium text-destructive">Please fix before continuing</p>
-                    <ul className="list-disc ml-4 mt-1 text-xs text-destructive/80 space-y-0.5">
+                    <ul className="ml-4 mt-1 list-disc space-y-0.5 text-sm text-destructive">
                       {validationErrors.map((err, i) => (
                         <li key={i}>{err}</li>
                       ))}

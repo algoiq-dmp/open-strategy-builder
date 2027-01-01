@@ -77,7 +77,7 @@ export default function AdminUsersPage() {
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <PageHeader helpTopic="user-management" title="User Management" className="pb-0" />
-                <p className="mt-0.5 text-xs text-muted-foreground">
+                <p className="mt-0.5 text-meta text-muted-foreground">
                   {loading ? "Loading users…" : `${users.length} user${users.length === 1 ? "" : "s"}`}
                 </p>
               </div>
@@ -87,7 +87,7 @@ export default function AdminUsersPage() {
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search users..."
                   aria-label="Search users"
-                  className="h-8 w-48 rounded-md border border-border/50 bg-background px-2.5 text-xs outline-none focus:border-primary/50"
+                  className="h-8 w-48 rounded-md border border-border/50 bg-background px-2.5 text-sm outline-none focus:border-primary/50"
                 />
                 <Button size="sm" onClick={() => setShowNew(!showNew)}>+ Add User</Button>
               </div>
@@ -95,16 +95,16 @@ export default function AdminUsersPage() {
 
             {showNew && (
               <SlideUp className="rounded-lg border border-border/50 bg-[hsl(var(--surface))] p-3 space-y-2">
-                <p className="text-xs font-semibold text-foreground">Create user</p>
+                <p className="text-sm font-semibold text-foreground">Create user</p>
                 <div className="grid grid-cols-1 gap-2 md:grid-cols-2 2xl:grid-cols-4">
-                  <input value={form.name} onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))} placeholder="Name" className="h-8 rounded-md border border-border/50 bg-background px-2.5 text-xs outline-none focus:border-primary/50" />
-                  <input value={form.email} onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))} placeholder="Email" className="h-8 rounded-md border border-border/50 bg-background px-2.5 text-xs outline-none focus:border-primary/50" />
-                  <input value={form.password} onChange={(e) => setForm((p) => ({ ...p, password: e.target.value }))} type="password" placeholder="Password" className="h-8 rounded-md border border-border/50 bg-background px-2.5 text-xs outline-none focus:border-primary/50" />
+                  <input value={form.name} onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))} placeholder="Name" className="h-8 rounded-md border border-border/50 bg-background px-2.5 text-sm outline-none focus:border-primary/50" />
+                  <input value={form.email} onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))} placeholder="Email" className="h-8 rounded-md border border-border/50 bg-background px-2.5 text-sm outline-none focus:border-primary/50" />
+                  <input value={form.password} onChange={(e) => setForm((p) => ({ ...p, password: e.target.value }))} type="password" placeholder="Password" className="h-8 rounded-md border border-border/50 bg-background px-2.5 text-sm outline-none focus:border-primary/50" />
                   <div className="flex gap-2">
-                    <select value={form.role} onChange={(e) => setForm((p) => ({ ...p, role: e.target.value }))} aria-label="Role" className="h-8 flex-1 rounded-md border border-border/50 bg-background px-2.5 text-xs outline-none">
+                    <select value={form.role} onChange={(e) => setForm((p) => ({ ...p, role: e.target.value }))} aria-label="Role" className="h-8 flex-1 rounded-md border border-border/50 bg-background px-2.5 text-sm outline-none">
                       <option value="viewer">Viewer</option><option value="analyst">Analyst</option><option value="trader">Trader</option><option value="risk_approver">Risk Approver</option><option value="admin">Admin</option>
                     </select>
-                    <input value={form.desk} onChange={(e) => setForm((p) => ({ ...p, desk: e.target.value }))} placeholder="Desk" className="h-8 flex-1 rounded-md border border-border/50 bg-background px-2.5 text-xs outline-none focus:border-primary/50" />
+                    <input value={form.desk} onChange={(e) => setForm((p) => ({ ...p, desk: e.target.value }))} placeholder="Desk" className="h-8 flex-1 rounded-md border border-border/50 bg-background px-2.5 text-sm outline-none focus:border-primary/50" />
                   </div>
                 </div>
                 <div className="flex justify-end gap-2">
@@ -218,7 +218,7 @@ export default function AdminUsersPage() {
                 {selectedUser ? (
                   <div className="space-y-4">
                     <div>
-                      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                         Selected user
                       </p>
                       <h2 className="mt-1 text-base font-semibold text-foreground">{selectedUser.name}</h2>
@@ -233,7 +233,7 @@ export default function AdminUsersPage() {
                       </div>
                     </div>
 
-                    <dl className="space-y-2 text-xs">
+                    <dl className="space-y-2 text-sm">
                       <div>
                         <dt className="text-muted-foreground">Desk</dt>
                         <dd className="mt-0.5 text-foreground">{selectedUser.desk || "—"}</dd>

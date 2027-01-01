@@ -87,7 +87,7 @@ export default function CompilerSessionsPage() {
       ERROR: "bg-destructive/10 text-destructive",
     };
     return (
-      <span className={`rounded-full px-1.5 py-0.5 text-xs font-medium ${colors[status] || colors.DRAFT}`}>
+      <span className={`rounded-full px-1.5 py-0.5 text-sm font-medium ${colors[status] || colors.DRAFT}`}>
         {status}
       </span>
     );
@@ -106,7 +106,7 @@ export default function CompilerSessionsPage() {
           </p>
           <button
             onClick={() => setShowNew(!showNew)}
-            className="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary/90 transition-colors hover:scale-[1.02] active:scale-[0.98]"
+            className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors hover:scale-[1.02] active:scale-[0.98]"
           >
             {showNew ? "Cancel" : "New Session"}
           </button>
@@ -114,20 +114,20 @@ export default function CompilerSessionsPage() {
 
         {showNew && (
           <SlideUp className="mb-3 rounded-lg border border-border/50 bg-[hsl(var(--surface))] p-3">
-            <label className="mb-1.5 block text-xs font-medium">Session Title</label>
+            <label className="mb-1.5 block text-sm font-medium">Session Title</label>
             <div className="flex gap-2">
               <input
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && void handleCreate()}
                 placeholder="e.g., Weekly Nifty Iron Condor"
-                className="flex-1 rounded-md border border-border/50 bg-background px-3 py-1.5 text-xs outline-none focus:border-primary/50"
+                className="flex-1 rounded-md border border-border/50 bg-background px-3 py-1.5 text-sm outline-none focus:border-primary/50"
                 autoFocus
               />
               <button
                 onClick={() => void handleCreate()}
                 disabled={creating || !title.trim()}
-                className="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground disabled:opacity-50 hover:scale-[1.02] active:scale-[0.98] transition-transform"
+                className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground disabled:opacity-50 hover:scale-[1.02] active:scale-[0.98] transition-transform"
               >
                 {creating ? "Creating..." : "Create"}
               </button>
@@ -152,7 +152,7 @@ export default function CompilerSessionsPage() {
             <p className="text-sm text-destructive">Could not load sessions: {loadError}</p>
             <button
               onClick={() => void load()}
-              className="mt-2 rounded-md border border-border px-3 py-1.5 text-xs font-medium hover:bg-muted"
+              className="mt-2 rounded-md border border-border px-3 py-1.5 text-sm font-medium hover:bg-muted"
             >
               Retry
             </button>
@@ -164,11 +164,11 @@ export default function CompilerSessionsPage() {
                 <polyline points="16 3 21 3 21 8" /><line x1="4" y1="20" x2="21" y2="3" /><polyline points="21 16 21 21 16 21" /><line x1="15" y1="15" x2="21" y2="21" /><line x1="4" y1="4" x2="9" y2="9" />
               </svg>
             </div>
-            <h3 className="mb-1 text-xs font-medium">No sessions yet</h3>
+            <h3 className="mb-1 text-sm font-medium">No sessions yet</h3>
             <p className="mb-3 text-xs text-muted-foreground">Create a new session to start compiling strategies with AI.</p>
             <button
               onClick={() => setShowNew(true)}
-              className="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:scale-[1.02] active:scale-[0.98] transition-transform"
+              className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:scale-[1.02] active:scale-[0.98] transition-transform"
             >
               Create First Session
             </button>
@@ -184,7 +184,7 @@ export default function CompilerSessionsPage() {
                   <div className="flex items-start justify-between">
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-1.5 mb-1">
-                        <h3 className="text-xs font-medium truncate">{session.title}</h3>
+                        <h3 className="text-sm font-medium truncate">{session.title}</h3>
                         {statusBadge(session.status)}
                       </div>
                       <p className="text-xs text-muted-foreground">

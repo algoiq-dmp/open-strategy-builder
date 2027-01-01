@@ -326,7 +326,7 @@ export default function AdjustmentsPage() {
                     />
                   </div>
                   {canWrite && (
-                    <Button size="sm" className="h-7 text-xs" onClick={openCreate}>
+                    <Button size="sm" className="h-7 text-sm" onClick={openCreate}>
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="mr-1">
                         <line x1="12" y1="5" x2="12" y2="19" />
                         <line x1="5" y1="12" x2="19" y2="12" />
@@ -341,8 +341,8 @@ export default function AdjustmentsPage() {
                 <div className="grid grid-cols-5 gap-1.5">
                   {adjustmentTypes.map((at) => (
                     <div key={at.value} className={`rounded border border-border/50 p-2 text-center ${at.color}`}>
-                      <div className="text-xs font-semibold">{at.label}</div>
-                      <div className="text-xs opacity-60 mt-0.5">{at.description}</div>
+                      <div className="text-sm font-semibold">{at.label}</div>
+                      <div className="text-meta opacity-70 mt-0.5">{at.description}</div>
                     </div>
                   ))}
                 </div>
@@ -377,7 +377,7 @@ export default function AdjustmentsPage() {
                       <div>
                         <Label className="text-xs">Name</Label>
                         <Input
-                          className="mt-1 h-8 text-xs"
+                          className="mt-1 h-9"
                           value={form.name}
                           onChange={(e) => setForm({ ...form, name: e.target.value })}
                           placeholder="e.g., Price Shift ATM"
@@ -386,7 +386,7 @@ export default function AdjustmentsPage() {
                       <div>
                         <Label className="text-xs">Type</Label>
                         <Select
-                          className="mt-1 h-8 text-xs"
+                          className="mt-1 h-9"
                           value={form.type}
                           onChange={(e) => setForm({ ...form, type: e.target.value as AdjustmentType })}
                           options={TYPE_OPTIONS}
@@ -395,7 +395,7 @@ export default function AdjustmentsPage() {
                       <div>
                         <Label className="text-xs">Action</Label>
                         <Input
-                          className="mt-1 h-8 text-xs"
+                          className="mt-1 h-9"
                           value={form.action}
                           onChange={(e) => setForm({ ...form, action: e.target.value })}
                           placeholder="e.g., SHIFT_ATM"
@@ -404,7 +404,7 @@ export default function AdjustmentsPage() {
                       <div>
                         <Label className="text-xs">Description</Label>
                         <Input
-                          className="mt-1 h-8 text-xs"
+                          className="mt-1 h-9"
                           value={form.description}
                           onChange={(e) => setForm({ ...form, description: e.target.value })}
                         />
@@ -412,7 +412,7 @@ export default function AdjustmentsPage() {
                       <div>
                         <Label className="text-xs">Priority</Label>
                         <Input
-                          className="mt-1 h-8 text-xs"
+                          className="mt-1 h-9"
                           type="number"
                           value={form.priority}
                           onChange={(e) => setForm({ ...form, priority: e.target.value })}
@@ -421,7 +421,7 @@ export default function AdjustmentsPage() {
                       <div>
                         <Label className="text-xs">Max executions</Label>
                         <Input
-                          className="mt-1 h-8 text-xs"
+                          className="mt-1 h-9"
                           type="number"
                           value={form.maxExecutions}
                           onChange={(e) => setForm({ ...form, maxExecutions: e.target.value })}
@@ -430,7 +430,7 @@ export default function AdjustmentsPage() {
                       <div>
                         <Label className="text-xs">Cooling period (min)</Label>
                         <Input
-                          className="mt-1 h-8 text-xs"
+                          className="mt-1 h-9"
                           type="number"
                           value={form.coolingPeriod}
                           onChange={(e) => setForm({ ...form, coolingPeriod: e.target.value })}
@@ -439,7 +439,7 @@ export default function AdjustmentsPage() {
                       <div>
                         <Label className="text-xs">Dependencies (comma-separated ids)</Label>
                         <Input
-                          className="mt-1 h-8 text-xs"
+                          className="mt-1 h-9"
                           value={form.dependencies}
                           onChange={(e) => setForm({ ...form, dependencies: e.target.value })}
                         />
@@ -447,7 +447,7 @@ export default function AdjustmentsPage() {
                       <div className="sm:col-span-2">
                         <Label className="text-xs">Trigger rules (JSON object, nullable)</Label>
                         <textarea
-                          className="mt-1 min-h-[90px] w-full rounded-md border border-input bg-background px-2.5 py-1.5 font-mono text-xs text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          className="mt-1 min-h-[90px] w-full rounded-md border border-input bg-background px-2.5 py-1.5 font-mono text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
                           value={form.triggerJson}
                           onChange={(e) => setForm({ ...form, triggerJson: e.target.value })}
                           placeholder='{"operator":"AND","rules":[]}'
@@ -456,14 +456,14 @@ export default function AdjustmentsPage() {
                       <div className="sm:col-span-2">
                         <Label className="text-xs">Action parameters (JSON object)</Label>
                         <textarea
-                          className="mt-1 min-h-[90px] w-full rounded-md border border-input bg-background px-2.5 py-1.5 font-mono text-xs text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          className="mt-1 min-h-[90px] w-full rounded-md border border-input bg-background px-2.5 py-1.5 font-mono text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
                           value={form.actionParamsJson}
                           onChange={(e) => setForm({ ...form, actionParamsJson: e.target.value })}
                           placeholder='{"rollSteps":1}'
                         />
                       </div>
                     </div>
-                    {formError && <p className="mt-2 text-xs text-destructive">{formError}</p>}
+                    {formError && <p className="mt-2 text-sm text-destructive">{formError}</p>}
                     <div className="mt-3 flex items-center justify-between">
                       <label className="flex items-center gap-2 text-xs">
                         <Switch
@@ -512,7 +512,7 @@ export default function AdjustmentsPage() {
                               <span className="text-xs font-mono text-muted-foreground">
                                 #{template.executionOrder ?? "—"}
                               </span>
-                              <span className="text-xs font-medium text-foreground">{template.name}</span>
+                              <span className="text-sm font-medium text-foreground">{template.name}</span>
                               <Badge variant="outline" size="sm">{template.type}</Badge>
                               <Badge variant={template.enabled ? "success" : "neutral"} size="sm">
                                 {template.enabled ? "ENABLED" : "DISABLED"}
@@ -602,7 +602,7 @@ export default function AdjustmentsPage() {
                                 {template.action || "—"}
                               </p>
                               {template.description && (
-                                <p className="mt-0.5 text-xs text-foreground">{template.description}</p>
+                                <p className="mt-0.5 text-sm text-foreground">{template.description}</p>
                               )}
                               {params && Object.keys(params).length > 0 && (
                                 <p className="mt-0.5 break-all font-mono text-xs text-muted-foreground">

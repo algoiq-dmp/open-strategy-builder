@@ -77,7 +77,7 @@ export default function TroubleshootingPage() {
 
         <div className="space-y-4">
           {loading ? (
-            <p className="py-10 text-center text-sm text-gray-500" data-testid="troubleshooting-loading">
+            <p className="py-10 text-center text-base text-gray-600" data-testid="troubleshooting-loading">
               Loading troubleshooting guides…
             </p>
           ) : null}
@@ -105,10 +105,10 @@ export default function TroubleshootingPage() {
                     </span>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="text-xs font-medium px-2 py-0.5 rounded-md bg-gray-100 text-gray-600 uppercase">
+                        <span className="text-sm font-medium px-2 py-0.5 rounded-md bg-gray-100 text-gray-600 uppercase">
                           {guide.severity}
                         </span>
-                        <span className="text-xs font-medium px-2 py-0.5 rounded-md bg-blue-50 text-blue-700">
+                        <span className="text-sm font-medium px-2 py-0.5 rounded-md bg-blue-50 text-blue-700">
                           {guide.category}
                         </span>
                       </div>
@@ -136,7 +136,7 @@ export default function TroubleshootingPage() {
                             <h4 className="text-sm font-semibold text-gray-700 mb-2">Symptoms</h4>
                             <ul className="space-y-1">
                               {guide.symptoms.map((s, i) => (
-                                <li key={i} className="text-sm text-gray-600 flex items-start gap-2">
+                                <li key={i} className="text-base text-gray-600 flex items-start gap-2">
                                   <span className="text-red-400 mt-1">•</span> {s}
                                 </li>
                               ))}
@@ -144,13 +144,13 @@ export default function TroubleshootingPage() {
                           </div>
                           <div>
                             <h4 className="text-sm font-semibold text-gray-700 mb-1">Root Cause</h4>
-                            <p className="text-sm text-gray-600">{guide.rootCause}</p>
+                            <p className="text-base text-gray-600">{guide.rootCause}</p>
                           </div>
                           <div>
                             <h4 className="text-sm font-semibold text-gray-700 mb-2">Diagnosis</h4>
                             <ol className="list-decimal list-inside space-y-1">
                               {guide.diagnosis.map((d, i) => (
-                                <li key={i} className="text-sm text-gray-600">{d}</li>
+                                <li key={i} className="text-base text-gray-600">{d}</li>
                               ))}
                             </ol>
                           </div>
@@ -158,13 +158,13 @@ export default function TroubleshootingPage() {
                             <h4 className="text-sm font-semibold text-green-700 mb-2">Resolution</h4>
                             <ol className="list-decimal list-inside space-y-1">
                               {guide.resolution.map((r, i) => (
-                                <li key={i} className="text-sm text-gray-600">{r}</li>
+                                <li key={i} className="text-base text-gray-600">{r}</li>
                               ))}
                             </ol>
                           </div>
                           <div>
                             <h4 className="text-sm font-semibold text-blue-700 mb-1">Prevention</h4>
-                            <p className="text-sm text-gray-600">{guide.prevention}</p>
+                            <p className="text-base text-gray-600">{guide.prevention}</p>
                           </div>
                         </div>
                       </div>

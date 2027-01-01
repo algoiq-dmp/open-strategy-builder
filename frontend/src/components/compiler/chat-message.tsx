@@ -48,7 +48,7 @@ export function ChatMessage({ message }: ChatMessageProps) {
       <div className={cn("max-w-[75%]", isUser && "order-first")}>
         {!isUser && !isSystem && (
           <div className="mb-1 flex items-center gap-2 px-1">
-            <span className={cn("rounded px-1.5 py-0.5 text-xs font-medium", typeColors[message.messageType] || "bg-muted")}>
+            <span className={cn("rounded px-1.5 py-0.5 text-sm font-medium", typeColors[message.messageType] || "bg-muted")}>
               {typeLabel(message.messageType)}
             </span>
             <span className="text-xs text-muted-foreground">

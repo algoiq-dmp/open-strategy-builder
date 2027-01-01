@@ -37,7 +37,7 @@ function HandshakeRow({
   if (!result) {
     return (
       <div className="flex items-start justify-between gap-2 rounded-md border border-border/50 bg-muted/20 px-2.5 py-2">
-        <span className="text-xs font-medium text-foreground">{label}</span>
+        <span className="text-sm font-medium text-foreground">{label}</span>
         <span className="text-xs text-muted-foreground">Not verified</span>
       </div>
     );
@@ -45,7 +45,7 @@ function HandshakeRow({
   return (
     <div className="flex items-start justify-between gap-2 rounded-md border border-border/50 bg-muted/20 px-2.5 py-2">
       <div className="min-w-0">
-        <p className="text-xs font-medium text-foreground">{label}</p>
+        <p className="text-sm font-medium text-foreground">{label}</p>
         <p className="mt-0.5 break-words text-xs leading-4 text-muted-foreground">
           {result.message}
           {result.status ? ` (HTTP ${result.status})` : ""}
@@ -53,7 +53,7 @@ function HandshakeRow({
         </p>
       </div>
       <span
-        className={`inline-flex shrink-0 items-center gap-1 text-xs font-medium ${
+        className={`inline-flex shrink-0 items-center gap-1 text-sm font-medium ${
           result.ok ? "text-market-bullish" : "text-market-bearish"
         }`}
       >
@@ -165,7 +165,7 @@ export function KuberAlphaIntegrationCard() {
   return (
     <Card className="border border-border/50 bg-[hsl(var(--surface))]">
       <CardHeader className="pb-2">
-        <CardTitle className="flex items-center gap-1.5 text-xs font-semibold">
+        <CardTitle className="flex items-center gap-1.5 text-base font-semibold">
           <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
           Kuber Alpha Connection &amp; Two-Way Handshake
           {status?.configured ? (

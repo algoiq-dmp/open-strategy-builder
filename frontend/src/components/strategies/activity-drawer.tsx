@@ -132,7 +132,7 @@ export function ActivityDrawer({ open, onClose, strategyId, strategyName }: Acti
               <button
                 type="button"
                 onClick={() => void load()}
-                className="rounded-md border border-border px-3 py-1.5 text-xs text-foreground transition-colors hover:bg-muted"
+                className="rounded-md border border-border px-3 py-1.5 text-sm text-foreground transition-colors hover:bg-muted"
               >
                 Retry
               </button>
@@ -149,7 +149,7 @@ export function ActivityDrawer({ open, onClose, strategyId, strategyName }: Acti
               {filtered.map((entry) => (
                 <li key={entry.id} className="px-4 py-3">
                   <div className="flex items-start justify-between gap-2">
-                    <p className="text-xs font-medium text-foreground">
+                    <p className="text-sm font-medium text-foreground">
                       {entry.action}
                     </p>
                     <span

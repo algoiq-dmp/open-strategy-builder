@@ -36,14 +36,14 @@ const STAGE_META: Record<ApprovalAction, { label: string; short: string; descrip
     description: "Must be a different account from the developer sign-off (admin or analyst).",
   },
   PAPER_APPROVE: {
-    label: "PAPER approval",
-    short: "PAPER approve",
+    label: "Validation approval (PAPER stage)",
+    short: "Validation approve",
     description: "Requires developer + independent QA, passing fresh daily check, no blocking failures (admin or trader).",
   },
   LIVE_APPROVE: {
     label: "LIVE approval",
     short: "LIVE approve",
-    description: "Manual admin-only action after PAPER validation and a passing daily check; Gate 4 remains separate.",
+    description: "Validation stage approval (backend PAPER stage) after eligible gates and a passing daily check; Gate 4 remains separate.",
   },
 };
 const ACTION_ORDER: ApprovalAction[] = [
@@ -149,7 +149,7 @@ export function ApprovalCentre({ strategies }: { strategies: StrategyOverviewRow
       return { available: true, reason: "" };
     }
     if (action === "PAPER_APPROVE") {
-      if (!canPaper) return { available: false, reason: "PAPER approval requires admin or trader" };
+      if (!canPaper) return { available: false, reason: "Validation approval requires admin or trader" };
       if (!a?.developerSignoffBy) return { available: false, reason: "Developer sign-off is pending" };
       if (!a?.qaApprovedBy) return { available: false, reason: "Independent QA approval is pending" };
       if (!readTests) return { available: false, reason: "Latest test run does not match current config or has failures" };
@@ -160,7 +160,7 @@ export function ApprovalCentre({ strategies }: { strategies: StrategyOverviewRow
     }
     if (!canLive) return { available: false, reason: "LIVE approval requires admin" };
     if (!a?.paperTradingVerifiedBy && row.releaseStatus !== "PAPER_APPROVED" && row.releaseStatus !== "LIVE_APPROVED") {
-      return { available: false, reason: "PAPER approval must be recorded first" };
+      return { available: false, reason: "Validation approval (PAPER stage) must be recorded first" };
     }
     if (!readTests) return { available: false, reason: "Latest test run does not match current config or has failures" };
     if (row.emergencyStopped) return { available: false, reason: "Emergency stop is active" };
@@ -199,7 +199,7 @@ export function ApprovalCentre({ strategies }: { strategies: StrategyOverviewRow
       const res = await StrategyTestingService.approvalAction(row.strategyId, action, notes.trim() || undefined);
       addToast({
         type: "success",
-        title: "Approval given ✓",
+        title: "Approval recorded",
         message: `${STAGE_META[action].label} recorded for ${row.name}. Release status: ${releaseLabel(res.releaseStatus as ReleaseStatus)}`,
       });
       await refresh();
@@ -244,7 +244,7 @@ export function ApprovalCentre({ strategies }: { strategies: StrategyOverviewRow
     await refresh();
     addToast({
       type: failures.length > 0 ? "warning" : "success",
-      title: `${STAGE_META[action].label}: ${succeeded}/${targets.length} approval(s) given ✓`,
+      title: `${STAGE_META[action].label}: ${succeeded}/${targets.length} approval(s) recorded`,
       message: failures.length > 0 ? `${failures.length} blocked — ${failures.slice(0, 3).join(" | ")}` : "All eligible approvals given.",
     });
     setBulkBusy(null);
@@ -261,8 +261,8 @@ export function ApprovalCentre({ strategies }: { strategies: StrategyOverviewRow
           </h2>
           <p className="mt-1 text-xs text-muted-foreground">
             Check pending approvals, give approval with one click, and verify the recorded approver/time. Server rules remain authoritative:
-            developer sign-off and PAPER approval require admin/trader; independent QA requires a different admin/analyst account;
-            LIVE approval is manual admin-only after PAPER + passing daily check. Gate 4 remains separate.
+            developer sign-off and validation approval require admin/trader; independent QA requires a different admin/analyst account;
+            LIVE approval is manual admin-only after validation approval + passing daily check. Gate 4 remains separate.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -290,12 +290,12 @@ export function ApprovalCentre({ strategies }: { strategies: StrategyOverviewRow
         <div className="rounded-md border border-border/50 bg-muted/20 p-2">
           <p className="text-xs uppercase tracking-wider text-muted-foreground">Pending approvals</p>
           <p className="mt-1 font-mono text-lg font-semibold text-accent" data-testid="approval-pending-count">{pendingRows.length}</p>
-          <p className="text-xs text-muted-foreground">PAPER approval not yet given</p>
+          <p className="text-xs text-muted-foreground">Validation approval not yet given</p>
         </div>
         <div className="rounded-md border border-border/50 bg-muted/20 p-2">
-          <p className="text-xs uppercase tracking-wider text-muted-foreground">Approval given (PAPER+)</p>
+          <p className="text-xs uppercase tracking-wider text-muted-foreground">Approval given (validation+)</p>
           <p className="mt-1 font-mono text-lg font-semibold text-market-bullish" data-testid="approval-given-count">{givenRows.length}</p>
-          <p className="text-xs text-muted-foreground">PAPER or LIVE approved</p>
+          <p className="text-xs text-muted-foreground">Validation or release approved</p>
         </div>
         <div className="rounded-md border border-border/50 bg-muted/20 p-2">
           <p className="text-xs uppercase tracking-wider text-muted-foreground">Live approved</p>
@@ -305,7 +305,7 @@ export function ApprovalCentre({ strategies }: { strategies: StrategyOverviewRow
         <div className="rounded-md border border-border/50 bg-muted/20 p-2">
           <p className="text-xs uppercase tracking-wider text-muted-foreground">Daily check failed</p>
           <p className="mt-1 font-mono text-lg font-semibold text-market-bearish">{blockedDaily}</p>
-          <p className="text-xs text-muted-foreground">Needs fresh tick pass before PAPER/LIVE</p>
+          <p className="text-xs text-muted-foreground">Needs fresh tick pass before validation/release</p>
         </div>
       </div>
 
@@ -323,7 +323,7 @@ export function ApprovalCentre({ strategies }: { strategies: StrategyOverviewRow
               aria-selected={tab === key}
               data-testid={`approval-tab-${key}`}
               onClick={() => setTab(key)}
-              className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${tab === key ? "bg-primary text-primary-foreground" : "border border-border text-muted-foreground hover:bg-muted"}`}
+              className={`rounded-md px-2.5 py-1 text-sm font-medium transition-colors ${tab === key ? "bg-primary text-primary-foreground" : "border border-border text-muted-foreground hover:bg-muted"}`}
             >
               {label}
             </button>
@@ -360,7 +360,7 @@ export function ApprovalCentre({ strategies }: { strategies: StrategyOverviewRow
       </p>
 
       <div className="mt-3 overflow-auto rounded-md border border-border/50" style={{ maxHeight: "560px" }}>
-        <table className="w-full min-w-[1180px] text-left text-xs">
+        <table className="w-full min-w-[1180px] text-left text-sm">
           <thead className="sticky top-0 z-[var(--z-sticky)] bg-card">
             <tr className="border-b border-border/50 text-xs uppercase tracking-wider text-muted-foreground">
               <th className="py-2 pl-2 pr-2">Strategy</th>
@@ -431,7 +431,7 @@ export function ApprovalCentre({ strategies }: { strategies: StrategyOverviewRow
                   </td>
                   <td className="max-w-[260px] py-2 pr-2">
                     {paperDone ? (
-                      <span className="text-market-bullish">Approval complete (PAPER{givenRows.some((r) => r.strategyId === row.strategyId && r.releaseStatus === "LIVE_APPROVED") ? "+LIVE" : ""})</span>
+                      <span className="text-market-bullish">Approval complete (validation{givenRows.some((r) => r.strategyId === row.strategyId && r.releaseStatus === "LIVE_APPROVED") ? "+LIVE" : ""})</span>
                     ) : (
                       <p className="font-medium text-accent">
                         Pending: {pendingStages[0] ? STAGE_META[pendingStages[0]].label : "—"}

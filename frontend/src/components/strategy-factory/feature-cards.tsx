@@ -97,7 +97,7 @@ function FeatureCard({ feature }: { feature: StrategyFeature }) {
               <h3 className="text-base font-semibold text-gray-900">
                 {feature.name}
               </h3>
-              <p className="mt-1 text-sm text-gray-500 leading-relaxed">
+              <p className="mt-1 text-base text-gray-600 leading-relaxed">
                 {feature.description}
               </p>
             </div>
@@ -127,13 +127,13 @@ function FeatureCard({ feature }: { feature: StrategyFeature }) {
                   <h4 className="text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">
                     Purpose
                   </h4>
-                  <p className="text-sm text-gray-600">{feature.purpose}</p>
+                  <p className="text-base text-gray-600">{feature.purpose}</p>
                 </div>
                 <div>
                   <h4 className="text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">
                     Business Value
                   </h4>
-                  <p className="text-sm text-gray-600">{feature.businessValue}</p>
+                  <p className="text-base text-gray-600">{feature.businessValue}</p>
                 </div>
               </div>
 
@@ -144,7 +144,7 @@ function FeatureCard({ feature }: { feature: StrategyFeature }) {
                   </h4>
                   <ul className="space-y-1">
                     {feature.inputs.map((input, i) => (
-                      <li key={i} className="text-sm text-gray-600 flex items-center gap-2">
+                      <li key={i} className="text-base text-gray-600 flex items-center gap-2">
                         <span className="h-1.5 w-1.5 rounded-full bg-blue-400 flex-shrink-0" />
                         {input}
                       </li>
@@ -157,7 +157,7 @@ function FeatureCard({ feature }: { feature: StrategyFeature }) {
                   </h4>
                   <ul className="space-y-1">
                     {feature.outputs.map((output, i) => (
-                      <li key={i} className="text-sm text-gray-600 flex items-center gap-2">
+                      <li key={i} className="text-base text-gray-600 flex items-center gap-2">
                         <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 flex-shrink-0" />
                         {output}
                       </li>
@@ -176,7 +176,7 @@ function FeatureCard({ feature }: { feature: StrategyFeature }) {
                       {i > 0 && (
                         <ChevronDown className="h-3 w-3 text-gray-300 rotate-[-90deg]" />
                       )}
-                      <span className="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-600">
+                      <span className="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-1 text-sm font-medium text-gray-600">
                         {step}
                       </span>
                     </React.Fragment>
@@ -191,7 +191,7 @@ function FeatureCard({ feature }: { feature: StrategyFeature }) {
                   </h4>
                   <ul className="space-y-1">
                     {feature.bestPractices.map((bp, i) => (
-                      <li key={i} className="text-sm text-gray-600 flex items-start gap-2">
+                      <li key={i} className="text-base text-gray-600 flex items-start gap-2">
                         <span className="text-amber-500 flex-shrink-0 mt-0.5">&#9733;</span>
                         {bp}
                       </li>
@@ -209,7 +209,7 @@ function FeatureCard({ feature }: { feature: StrategyFeature }) {
                     {feature.examples.map((ex, i) => (
                       <div
                         key={i}
-                        className="rounded-md bg-gray-50 border border-gray-100 px-3 py-2 text-sm text-gray-600 font-mono"
+                        className="rounded-md bg-gray-50 border border-gray-100 px-3 py-2 text-base text-gray-600 font-mono"
                       >
                         {ex}
                       </div>

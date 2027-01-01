@@ -438,11 +438,11 @@ export function OutputsStep() {
                   </span>
                 </div>
                 <div>
-                  <div className="text-xs font-medium text-foreground">{item.label}</div>
+                  <div className="text-sm font-medium text-foreground">{item.label}</div>
                   <div className="text-xs text-muted-foreground">{item.type} Output</div>
                 </div>
                 {outputs && outputs[item.id as keyof GeneratedOutput] && (
-                  <Badge variant="success" size="sm" className="ml-auto">✓</Badge>
+                  <Badge variant="success" size="sm" className="ml-auto" title="Output generated">Generated</Badge>
                 )}
               </div>
             ))}
@@ -728,7 +728,7 @@ export function OutputsStep() {
 
                   {compileResult.errors.length > 0 && (
                     <div className="space-y-1 mb-2">
-                      <p className="text-xs font-medium text-muted-foreground">Errors ({compileResult.errors.length})</p>
+                      <p className="text-sm font-medium text-muted-foreground">Errors ({compileResult.errors.length})</p>
                       {compileResult.errors.map((err, i) => (
                         <div key={i} className="text-xs text-destructive flex items-start gap-2">
                           <span className="font-mono shrink-0">[{err.code}]</span>
@@ -740,7 +740,7 @@ export function OutputsStep() {
 
                   {compileResult.warnings.length > 0 && (
                     <div className="space-y-1 mb-2">
-                      <p className="text-xs font-medium text-muted-foreground">Warnings ({compileResult.warnings.length})</p>
+                      <p className="text-sm font-medium text-muted-foreground">Warnings ({compileResult.warnings.length})</p>
                       {compileResult.warnings.map((w, i) => (
                         <div key={i} className="text-xs text-accent">{w}</div>
                       ))}
@@ -749,7 +749,7 @@ export function OutputsStep() {
 
                   {compileResult.success && compileResult.executionObject && (
                     <div className="mt-2 space-y-1">
-                      <p className="text-xs font-medium text-muted-foreground">Execution Object</p>
+                      <p className="text-sm font-medium text-muted-foreground">Execution Object</p>
                       <div className="grid grid-cols-2 gap-2 text-xs">
                         <div>
                           <span className="text-muted-foreground">Name: </span>

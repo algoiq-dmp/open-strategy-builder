@@ -47,7 +47,7 @@ export function BuilderContextPanel() {
       <div className="space-y-4">
         <section className="rounded-lg border border-border/60 bg-background/40 p-3">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
               Live summary
             </p>
             <Badge variant={savedStrategyId ? "success" : "warning"} size="sm">
@@ -86,14 +86,14 @@ export function BuilderContextPanel() {
 
         <section className="rounded-lg border border-border/60 bg-background/40 p-3">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
               Progress
             </p>
             <span className="font-mono text-xs tabular-nums text-muted-foreground">
               Step {currentStep} of {wizardSteps.length}
             </span>
           </div>
-          <p className="mt-1 text-xs font-medium text-foreground">
+          <p className="mt-1 text-sm font-medium text-foreground">
             {stepMeta?.title ?? "Strategy step"}
           </p>
           <p className="text-xs text-muted-foreground">{stepMeta?.subtitle}</p>
@@ -103,7 +103,7 @@ export function BuilderContextPanel() {
               style={{ width: `${Math.max(4, Math.round((currentStep / wizardSteps.length) * 100))}%` }}
             />
           </div>
-          <p className="mt-2 text-xs text-muted-foreground">
+          <p className="mt-2 text-meta text-muted-foreground">
             {summary.completedChecks}/{summary.totalChecks} readiness checks · {progressPct}%
           </p>
         </section>
@@ -111,7 +111,7 @@ export function BuilderContextPanel() {
         <section className="rounded-lg border border-border/60 bg-background/40 p-3">
           <div className="flex items-center gap-1.5">
             <ListChecks className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
               Configuration checks
             </p>
           </div>
@@ -133,8 +133,8 @@ export function BuilderContextPanel() {
                   <p
                     className={
                       check.passed
-                        ? "text-xs font-medium text-foreground"
-                        : "text-xs font-medium text-muted-foreground"
+                        ? "text-sm font-medium text-foreground"
+                        : "text-sm font-medium text-muted-foreground"
                     }
                   >
                     {check.label}
@@ -147,37 +147,37 @@ export function BuilderContextPanel() {
         </section>
 
         <section className="rounded-lg border border-border/60 bg-background/40 p-3">
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
             Next actions
           </p>
           <div className="mt-2 space-y-1.5">
             <Link
               href="/testing"
-              className="flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-xs text-foreground transition-colors hover:bg-muted/50"
+              className="flex items-center justify-between gap-2 rounded-md px-2 py-2 text-sm text-foreground transition-colors hover:bg-muted/50"
             >
               <span className="inline-flex items-center gap-1.5">
-                <ShieldCheck className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                <ShieldCheck className="h-4 w-4 text-primary" aria-hidden="true" />
                 Test &amp; Validate
               </span>
-              <ArrowRight className="h-3 w-3 text-muted-foreground" aria-hidden="true" />
+              <ArrowRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
             </Link>
             <Link
               href="/readiness"
-              className="flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-xs text-foreground transition-colors hover:bg-muted/50"
+              className="flex items-center justify-between gap-2 rounded-md px-2 py-2 text-sm text-foreground transition-colors hover:bg-muted/50"
             >
               <span className="inline-flex items-center gap-1.5">
-                <Gauge className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                <Gauge className="h-4 w-4 text-primary" aria-hidden="true" />
                 Kuber Alpha Readiness
               </span>
-              <ArrowRight className="h-3 w-3 text-muted-foreground" aria-hidden="true" />
+              <ArrowRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
             </Link>
             {savedStrategyId ? (
               <Link
                 href={`/strategies/${savedStrategyId}/docs`}
-                className="flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-xs text-foreground transition-colors hover:bg-muted/50"
+                className="flex items-center justify-between gap-2 rounded-md px-2 py-2 text-sm text-foreground transition-colors hover:bg-muted/50"
               >
                 <span className="inline-flex items-center gap-1.5">
-                  <FileText className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                  <FileText className="h-4 w-4 text-primary" aria-hidden="true" />
                   Open strategy details
                 </span>
                 <ArrowRight className="h-3 w-3 text-muted-foreground" aria-hidden="true" />

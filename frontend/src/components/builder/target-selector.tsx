@@ -33,7 +33,7 @@ export function TargetSelector({ target, targetLegIds, legs, onTargetChange, onT
           <button
             key={opt.value}
             onClick={() => onTargetChange(opt.value)}
-            className={`rounded-lg border p-2.5 text-left transition-all text-xs ${
+            className={`rounded-lg border p-2.5 text-left transition-all text-sm ${
               target === opt.value ? "border-primary bg-primary/5" : "border-border hover:border-muted-foreground"
             }`}
           >
@@ -55,7 +55,7 @@ export function TargetSelector({ target, targetLegIds, legs, onTargetChange, onT
                   onTargetLegIdsChange([...targetLegIds, leg.id]);
                 }
               }}
-              className={`rounded-lg border px-3 py-1.5 text-xs transition-all ${
+              className={`rounded-lg border px-3 py-1.5 text-sm transition-all ${
                 targetLegIds.includes(leg.id)
                   ? "border-primary bg-primary/10 text-primary"
                   : "border-border text-muted-foreground hover:border-muted-foreground"

@@ -135,7 +135,7 @@ export function LegBuilderStep() {
               {suggestions.map((s, i) => (
                 <div key={`${s.side}-${s.action}-${i}`} className="flex items-start justify-between gap-3 rounded border border-border/60 bg-card px-2.5 py-2">
                   <div className="min-w-0">
-                    <p className="text-xs font-medium text-foreground">
+                    <p className="text-sm font-medium text-foreground">
                       {s.action} {s.side} · {s.strikeMethod} · {s.quantity} lot(s)
                     </p>
                     <p className="mt-0.5 text-xs text-muted-foreground">{s.reason}</p>
@@ -250,7 +250,7 @@ function RelationshipSection() {
       <div className="grid grid-cols-2 gap-2">
         {relationshipTypes.map((rel) => (
           <button key={rel.value} onClick={() => setLegRelationship({ type: rel.value })}
-            className={`rounded-lg border p-2.5 text-left transition-all text-xs ${
+            className={`rounded-lg border p-2.5 text-left transition-all text-sm ${
               legRelationship.type === rel.value ? "border-primary bg-primary/5" : "border-border hover:border-muted-foreground"
             }`}>
             <div className="font-semibold">{rel.label}</div>
@@ -271,7 +271,7 @@ function WidthSection() {
       <div className="grid grid-cols-2 gap-2">
         {widthTypes.map((wt) => (
           <button key={wt.value} onClick={() => setWidthConfig({ type: wt.value })}
-            className={`rounded-lg border p-2.5 text-left transition-all text-xs ${
+            className={`rounded-lg border p-2.5 text-left transition-all text-sm ${
               widthConfig.type === wt.value ? "border-primary bg-primary/5" : "border-border hover:border-muted-foreground"
             }`}>
             <div className="font-semibold">{wt.label}</div>
@@ -283,7 +283,7 @@ function WidthSection() {
         <div className="space-y-1 flex-1">
           <Label className="text-xs">Width Value</Label>
           <input type="number" value={widthConfig.value} onChange={(e) => setWidthConfig({ value: parseFloat(e.target.value) || 0 })}
-            className="w-full rounded border border-input bg-background px-2 py-1.5 text-xs" placeholder="0" />
+            className="w-full rounded border border-input bg-background px-2 py-1.5 text-sm" placeholder="0" />
         </div>
         <label className="flex items-center gap-2 cursor-pointer pb-1">
           <input type="checkbox" checked={widthConfig.enabled} onChange={(e) => setWidthConfig({ enabled: e.target.checked })}
@@ -322,7 +322,7 @@ function SortableLegRow({ leg, index, onChange, onRemove }: {
               <Badge variant={leg.action === "BUY" ? "success" : "destructive"} size="sm">
                 Leg #{leg.legNumber} &middot; {leg.action}
               </Badge>
-              <button onClick={toggleEnabled} className="text-xs text-muted-foreground hover:text-foreground">
+              <button onClick={toggleEnabled} className="text-sm text-muted-foreground hover:text-foreground">
                 {leg.enabled ? "Enabled" : "Disabled"}
               </button>
             </div>
@@ -339,7 +339,7 @@ function SortableLegRow({ leg, index, onChange, onRemove }: {
             <div className="col-span-3 sm:col-span-1 space-y-1">
               <Label className="text-xs">Side</Label>
               <select value={leg.side} onChange={(e) => onChange(index, "side", e.target.value)}
-                className="w-full rounded border border-input bg-background px-2 py-1.5 text-xs">
+                className="w-full rounded border border-input bg-background px-2 py-1.5 text-sm">
                 {sides.map((s) => <option key={s} value={s}>{s}</option>)}
               </select>
             </div>
@@ -347,7 +347,7 @@ function SortableLegRow({ leg, index, onChange, onRemove }: {
             <div className="col-span-3 sm:col-span-2 space-y-1">
               <Label className="text-xs">Strike Method</Label>
               <select value={leg.strikeMethod} onChange={(e) => onChange(index, "strikeMethod", e.target.value)}
-                className="w-full rounded border border-input bg-background px-2 py-1.5 text-xs">
+                className="w-full rounded border border-input bg-background px-2 py-1.5 text-sm">
                 {strikeMethods.map((s) => <option key={s} value={s}>{s.replace(/_/g, " ")}</option>)}
               </select>
             </div>
@@ -355,13 +355,13 @@ function SortableLegRow({ leg, index, onChange, onRemove }: {
             <div className="col-span-2 sm:col-span-1 space-y-1">
               <Label className="text-xs">Offset</Label>
               <input type="number" value={leg.strikeDistance} onChange={(e) => onChange(index, "strikeDistance", parseInt(e.target.value) || 0)}
-                className="w-full rounded border border-input bg-background px-2 py-1.5 text-xs" min={0} max={20} />
+                className="w-full rounded border border-input bg-background px-2 py-1.5 text-sm" min={0} max={20} />
             </div>
 
             <div className="col-span-2 sm:col-span-1 space-y-1">
               <Label className="text-xs">Expiry</Label>
               <select value={leg.expiry} onChange={(e) => onChange(index, "expiry", e.target.value)}
-                className="w-full rounded border border-input bg-background px-2 py-1.5 text-xs">
+                className="w-full rounded border border-input bg-background px-2 py-1.5 text-sm">
                 {expiries.map((e) => <option key={e} value={e}>{e}</option>)}
               </select>
             </div>
@@ -369,19 +369,19 @@ function SortableLegRow({ leg, index, onChange, onRemove }: {
             <div className="col-span-2 sm:col-span-1 space-y-1">
               <Label className="text-xs">Qty</Label>
               <input type="number" value={leg.quantity} onChange={(e) => onChange(index, "quantity", parseInt(e.target.value) || 1)}
-                className="w-full rounded border border-input bg-background px-2 py-1.5 text-xs" min={1} max={999} />
+                className="w-full rounded border border-input bg-background px-2 py-1.5 text-sm" min={1} max={999} />
             </div>
 
             <div className="col-span-2 sm:col-span-1 space-y-1">
               <Label className="text-xs">Ratio</Label>
               <input type="number" value={leg.lotRatio} onChange={(e) => onChange(index, "lotRatio", parseInt(e.target.value) || 1)}
-                className="w-full rounded border border-input bg-background px-2 py-1.5 text-xs" min={1} max={10} />
+                className="w-full rounded border border-input bg-background px-2 py-1.5 text-sm" min={1} max={10} />
             </div>
 
             <div className="col-span-2 sm:col-span-2 space-y-1">
               <Label className="text-xs">Hedge</Label>
               <select value={String(leg.hedgeEnabled)} onChange={(e) => onChange(index, "hedgeEnabled", e.target.value === "true")}
-                className="w-full rounded border border-input bg-background px-2 py-1.5 text-xs">
+                className="w-full rounded border border-input bg-background px-2 py-1.5 text-sm">
                 <option value="false">Off</option>
                 <option value="true">On</option>
               </select>
@@ -390,7 +390,7 @@ function SortableLegRow({ leg, index, onChange, onRemove }: {
             <div className="col-span-2 sm:col-span-1 space-y-1">
               <Label className="text-xs">Adj Allowed</Label>
               <select value={String(leg.adjustmentAllowed)} onChange={(e) => onChange(index, "adjustmentAllowed", e.target.value === "true")}
-                className="w-full rounded border border-input bg-background px-2 py-1.5 text-xs">
+                className="w-full rounded border border-input bg-background px-2 py-1.5 text-sm">
                 <option value="true">Yes</option>
                 <option value="false">No</option>
               </select>
@@ -399,7 +399,7 @@ function SortableLegRow({ leg, index, onChange, onRemove }: {
             <div className="col-span-2 sm:col-span-1 space-y-1">
               <Label className="text-xs">Ind. Stop</Label>
               <select value={String(leg.independentStop)} onChange={(e) => onChange(index, "independentStop", e.target.value === "true")}
-                className="w-full rounded border border-input bg-background px-2 py-1.5 text-xs">
+                className="w-full rounded border border-input bg-background px-2 py-1.5 text-sm">
                 <option value="false">Off</option>
                 <option value="true">On</option>
               </select>
@@ -408,7 +408,7 @@ function SortableLegRow({ leg, index, onChange, onRemove }: {
             <div className="col-span-2 sm:col-span-1 space-y-1">
               <Label className="text-xs">Ind. Exit</Label>
               <select value={String(leg.independentExit)} onChange={(e) => onChange(index, "independentExit", e.target.value === "true")}
-                className="w-full rounded border border-input bg-background px-2 py-1.5 text-xs">
+                className="w-full rounded border border-input bg-background px-2 py-1.5 text-sm">
                 <option value="false">Off</option>
                 <option value="true">On</option>
               </select>
@@ -416,7 +416,7 @@ function SortableLegRow({ leg, index, onChange, onRemove }: {
           </div>
 
           <details className="mt-3 rounded-md border border-border/50 bg-muted/10">
-            <summary className="cursor-pointer select-none px-3 py-2 text-xs font-medium text-muted-foreground hover:text-foreground">
+            <summary className="cursor-pointer select-none px-3 py-2 text-sm font-medium text-muted-foreground hover:text-foreground">
               Advanced leg settings
               <span className="ml-2 font-normal text-muted-foreground/80">
                 strike parameters · stop loss · exit rules
@@ -429,7 +429,7 @@ function SortableLegRow({ leg, index, onChange, onRemove }: {
             </summary>
             <div className="space-y-4 border-t border-border/50 px-3 py-3">
               <div>
-                <p className="mb-2 text-xs font-medium text-foreground">
+                <p className="mb-2 text-sm font-medium text-foreground">
                   Strike parameters <span className="font-normal text-muted-foreground">(optional, used by matching strike methods)</span>
                 </p>
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -445,7 +445,7 @@ function SortableLegRow({ leg, index, onChange, onRemove }: {
                       value={leg.delta ?? ""}
                       placeholder="e.g. 0.55"
                       onChange={(e) => onChange(index, "delta", optionalNumber(e.target.value))}
-                      className="w-full rounded border border-input bg-background px-2 py-1.5 text-xs"
+                      className="w-full rounded border border-input bg-background px-2 py-1.5 text-sm"
                     />
                   </div>
                   <div className="space-y-1">
@@ -459,7 +459,7 @@ function SortableLegRow({ leg, index, onChange, onRemove }: {
                       value={leg.premium ?? ""}
                       placeholder="e.g. 150"
                       onChange={(e) => onChange(index, "premium", optionalNumber(e.target.value))}
-                      className="w-full rounded border border-input bg-background px-2 py-1.5 text-xs"
+                      className="w-full rounded border border-input bg-background px-2 py-1.5 text-sm"
                     />
                   </div>
                   <div className="space-y-1">
@@ -473,7 +473,7 @@ function SortableLegRow({ leg, index, onChange, onRemove }: {
                       value={leg.probability ?? ""}
                       placeholder="e.g. 55"
                       onChange={(e) => onChange(index, "probability", optionalNumber(e.target.value))}
-                      className="w-full rounded border border-input bg-background px-2 py-1.5 text-xs"
+                      className="w-full rounded border border-input bg-background px-2 py-1.5 text-sm"
                     />
                   </div>
                   <div className="space-y-1">
@@ -487,7 +487,7 @@ function SortableLegRow({ leg, index, onChange, onRemove }: {
                       value={leg.fixedPrice ?? ""}
                       placeholder="e.g. 24800"
                       onChange={(e) => onChange(index, "fixedPrice", optionalNumber(e.target.value))}
-                      className="w-full rounded border border-input bg-background px-2 py-1.5 text-xs"
+                      className="w-full rounded border border-input bg-background px-2 py-1.5 text-sm"
                     />
                   </div>
                   <div className="space-y-1">
@@ -501,7 +501,7 @@ function SortableLegRow({ leg, index, onChange, onRemove }: {
                       value={leg.targetCredit ?? ""}
                       placeholder="e.g. 25"
                       onChange={(e) => onChange(index, "targetCredit", optionalNumber(e.target.value))}
-                      className="w-full rounded border border-input bg-background px-2 py-1.5 text-xs"
+                      className="w-full rounded border border-input bg-background px-2 py-1.5 text-sm"
                     />
                   </div>
                   <label className="flex items-center gap-2 pt-4 text-xs">
@@ -524,7 +524,7 @@ function SortableLegRow({ leg, index, onChange, onRemove }: {
               </div>
 
               <div>
-                <p className="mb-2 text-xs font-medium text-foreground">
+                <p className="mb-2 text-sm font-medium text-foreground">
                   Per-leg stop loss <span className="font-normal text-muted-foreground">(used when Ind. Stop is On)</span>
                 </p>
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -535,7 +535,7 @@ function SortableLegRow({ leg, index, onChange, onRemove }: {
                       aria-label={`Leg ${leg.legNumber} stop type`}
                       value={leg.stopType ?? ""}
                       onChange={(e) => onChange(index, "stopType", e.target.value || undefined)}
-                      className="w-full rounded border border-input bg-background px-2 py-1.5 text-xs"
+                      className="w-full rounded border border-input bg-background px-2 py-1.5 text-sm"
                     >
                       <option value="">None</option>
                       {stopTypes.map((type) => (
@@ -554,7 +554,7 @@ function SortableLegRow({ leg, index, onChange, onRemove }: {
                       value={leg.stopValue ?? ""}
                       placeholder="e.g. 20"
                       onChange={(e) => onChange(index, "stopValue", optionalNumber(e.target.value))}
-                      className="w-full rounded border border-input bg-background px-2 py-1.5 text-xs"
+                      className="w-full rounded border border-input bg-background px-2 py-1.5 text-sm"
                     />
                   </div>
                   <div className="space-y-1">
@@ -568,7 +568,7 @@ function SortableLegRow({ leg, index, onChange, onRemove }: {
                       value={leg.emergencyStop ?? ""}
                       placeholder="e.g. 40"
                       onChange={(e) => onChange(index, "emergencyStop", optionalNumber(e.target.value))}
-                      className="w-full rounded border border-input bg-background px-2 py-1.5 text-xs"
+                      className="w-full rounded border border-input bg-background px-2 py-1.5 text-sm"
                     />
                   </div>
                   <div className="space-y-1">
@@ -582,14 +582,14 @@ function SortableLegRow({ leg, index, onChange, onRemove }: {
                       value={leg.trailingStop ?? ""}
                       placeholder="e.g. 10"
                       onChange={(e) => onChange(index, "trailingStop", optionalNumber(e.target.value))}
-                      className="w-full rounded border border-input bg-background px-2 py-1.5 text-xs"
+                      className="w-full rounded border border-input bg-background px-2 py-1.5 text-sm"
                     />
                   </div>
                 </div>
               </div>
 
               <div>
-                <p className="mb-2 text-xs font-medium text-foreground">
+                <p className="mb-2 text-sm font-medium text-foreground">
                   Per-leg exit <span className="font-normal text-muted-foreground">(used when Ind. Exit is On)</span>
                 </p>
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -600,7 +600,7 @@ function SortableLegRow({ leg, index, onChange, onRemove }: {
                       aria-label={`Leg ${leg.legNumber} exit type`}
                       value={leg.exitType ?? ""}
                       onChange={(e) => onChange(index, "exitType", e.target.value || undefined)}
-                      className="w-full rounded border border-input bg-background px-2 py-1.5 text-xs"
+                      className="w-full rounded border border-input bg-background px-2 py-1.5 text-sm"
                     >
                       <option value="">None</option>
                       {exitTypes.map((type) => (
@@ -619,7 +619,7 @@ function SortableLegRow({ leg, index, onChange, onRemove }: {
                       value={leg.exitValue ?? ""}
                       placeholder="e.g. 35"
                       onChange={(e) => onChange(index, "exitValue", optionalNumber(e.target.value))}
-                      className="w-full rounded border border-input bg-background px-2 py-1.5 text-xs"
+                      className="w-full rounded border border-input bg-background px-2 py-1.5 text-sm"
                     />
                   </div>
                   <div className="space-y-1">
@@ -633,7 +633,7 @@ function SortableLegRow({ leg, index, onChange, onRemove }: {
                       value={leg.exitPercentage ?? ""}
                       placeholder="e.g. 50"
                       onChange={(e) => onChange(index, "exitPercentage", optionalNumber(e.target.value))}
-                      className="w-full rounded border border-input bg-background px-2 py-1.5 text-xs"
+                      className="w-full rounded border border-input bg-background px-2 py-1.5 text-sm"
                     />
                   </div>
                   <div className="space-y-1">
@@ -646,7 +646,7 @@ function SortableLegRow({ leg, index, onChange, onRemove }: {
                       value={leg.timeExit ?? ""}
                       placeholder="e.g. 30"
                       onChange={(e) => onChange(index, "timeExit", optionalNumber(e.target.value))}
-                      className="w-full rounded border border-input bg-background px-2 py-1.5 text-xs"
+                      className="w-full rounded border border-input bg-background px-2 py-1.5 text-sm"
                     />
                   </div>
                 </div>

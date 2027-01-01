@@ -121,7 +121,7 @@ export function ConversationWorkspace({ sessionId }: ConversationWorkspaceProps)
         <button
           type="button"
           onClick={() => void loadSession()}
-          className="rounded-md border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted"
+          className="rounded-md border border-border px-3 py-1.5 text-sm font-medium text-foreground hover:bg-muted"
         >
           Retry
         </button>
@@ -193,7 +193,7 @@ export function ConversationWorkspace({ sessionId }: ConversationWorkspaceProps)
             <button
               key={mode}
               onClick={() => setInputMode(mode)}
-              className={`flex items-center gap-1.5 rounded-t-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+              className={`flex items-center gap-1.5 rounded-t-lg px-3 py-1.5 text-sm font-medium transition-colors ${
                 inputMode === mode ? "bg-background text-foreground border border-border/50 border-b-background -mb-px" : "text-muted-foreground hover:text-foreground"
               }`}
             >

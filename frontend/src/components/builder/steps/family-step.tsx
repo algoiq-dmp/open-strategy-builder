@@ -229,7 +229,7 @@ export function FamilyStep() {
               <div className="flex flex-wrap gap-2">
                 {(["LOW", "MEDIUM", "HIGH", "EXTREME", "DEFINED"] as const).map((risk) => (
                   <button key={risk} onClick={() => updateStrategyInfo({ riskProfile: risk })}
-                    className={`flex-1 rounded-md border px-2 py-1.5 text-xs font-medium transition-all ${
+                    className={`flex-1 rounded-md border px-2 py-1.5 text-sm font-medium transition-all ${
                       info.riskProfile === risk ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:border-muted-foreground"
                     }`}>{risk}</button>
                 ))}
@@ -280,7 +280,7 @@ export function FamilyStep() {
               <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 space-y-2">
                 <div className="flex items-start justify-between">
                   <div>
-                    <p className="text-xs font-medium text-foreground">{aiSuggestion.recommendedName}</p>
+                    <p className="text-sm font-medium text-foreground">{aiSuggestion.recommendedName}</p>
                     <p className="text-xs text-muted-foreground mt-0.5">{aiSuggestion.description}</p>
                   </div>
                   <Badge variant={aiSuggestion.riskProfile === "HIGH" || aiSuggestion.riskProfile === "EXTREME" ? "warning" : "info"} size="sm">{aiSuggestion.riskProfile}</Badge>
@@ -293,7 +293,7 @@ export function FamilyStep() {
                     </div>
                   ))}
                 </div>
-                <Button size="sm" variant="outline" className="w-full text-xs" onClick={applyAiSuggestion}>
+                <Button size="sm" variant="outline" className="w-full text-sm" onClick={applyAiSuggestion}>
                   Apply Suggestions
                 </Button>
               </div>

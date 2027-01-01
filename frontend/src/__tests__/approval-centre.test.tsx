@@ -125,7 +125,7 @@ describe("ApprovalCentre UI", () => {
     expect(button.disabled).toBe(false);
     fireEvent.click(button);
     await waitFor(() => expect(mocks.approvalAction).toHaveBeenCalledWith("strategy-1", "DEVELOPER_SIGN_OFF", undefined));
-    await waitFor(() => expect(mocks.addToast).toHaveBeenCalledWith(expect.objectContaining({ type: "success", title: "Approval given ✓" })));
+    await waitFor(() => expect(mocks.addToast).toHaveBeenCalledWith(expect.objectContaining({ type: "success", title: "Approval recorded" })));
   });
 
   it("blocks QA for the same account as the developer sign-off and PAPER until daily check passes", () => {
@@ -163,6 +163,6 @@ describe("ApprovalCentre UI", () => {
     expect(bulk.disabled).toBe(false);
     fireEvent.click(bulk);
     await waitFor(() => expect(mocks.approvalAction).toHaveBeenCalledTimes(2));
-    await waitFor(() => expect(mocks.addToast).toHaveBeenCalledWith(expect.objectContaining({ type: "success", title: expect.stringContaining("2/2 approval(s) given ✓") })));
+    await waitFor(() => expect(mocks.addToast).toHaveBeenCalledWith(expect.objectContaining({ type: "success", title: expect.stringContaining("2/2 approval(s) recorded") })));
   });
 });

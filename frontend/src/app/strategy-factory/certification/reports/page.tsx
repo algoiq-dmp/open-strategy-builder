@@ -41,7 +41,7 @@ export default function ReportsListPage() {
         </div>
 
         {!hydrated ? (
-          <p className="text-center py-20 text-sm text-gray-500" data-testid="reports-hydrating">Loading saved reports…</p>
+          <p className="text-center py-20 text-base text-gray-600" data-testid="reports-hydrating">Loading saved reports…</p>
         ) : entries.length === 0 ? (
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -75,7 +75,7 @@ export default function ReportsListPage() {
                     </div>
                     <div className="min-w-0">
                       <h3 className="font-semibold text-gray-900 truncate">{report.strategyName}</h3>
-                      <div className="flex items-center gap-3 text-xs text-gray-500 mt-1">
+                      <div className="flex items-center gap-3 text-sm text-gray-500 mt-1">
                         <span className="flex items-center gap-1">
                           <GitBranch className="w-3 h-3" /> v{report.version}
                         </span>
@@ -89,14 +89,18 @@ export default function ReportsListPage() {
                     <Link
                       href={`/strategy-factory/certification/reports/${encodeURIComponent(name)}`}
                       className="p-2 rounded-lg hover:bg-gray-50 text-gray-500 hover:text-blue-600 transition-colors"
+                      aria-label={`Open saved report for ${name}`}
+                      title="Open saved report"
                     >
-                      <Eye className="w-4 h-4" />
+                      <Eye className="w-4 h-4" aria-hidden="true" />
                     </Link>
                     <button
                       onClick={() => deleteReport(name)}
                       className="p-2 rounded-lg hover:bg-red-50 text-gray-400 hover:text-red-500 transition-colors"
+                      aria-label={`Delete saved report for ${name}`}
+                      title="Delete saved report"
                     >
-                      <Trash2 className="w-4 h-4" />
+                      <Trash2 className="w-4 h-4" aria-hidden="true" />
                     </button>
                   </div>
                 </div>
@@ -104,7 +108,7 @@ export default function ReportsListPage() {
                   {[
                     "SRD", "SDD", "Functional", "Triggers", "Alerts",
                     "Orders", "Risk", "Logic", "API", "Broker",
-                    "UAT", "Paper Trading", "Live Pilot", "Certificate", "Go-Live",
+                    "UAT", "Validation (Kuber Alpha)", "Live Pilot", "Certificate", "Go-Live",
                     "Performance", "Post-Release", "Rollback"
                   ].map((label) => (
                     <span key={label} className="text-xs px-2 py-0.5 rounded-md bg-gray-50 text-gray-500 font-medium">

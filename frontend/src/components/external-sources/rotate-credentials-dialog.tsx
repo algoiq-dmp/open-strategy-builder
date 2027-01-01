@@ -130,7 +130,7 @@ export function RotateCredentialsDialog({
           ) : (
             fields.map((f) => (
               <div key={f.key}>
-                <label htmlFor={`rotate-${f.key}`} className="text-xs font-medium text-foreground">
+                <label htmlFor={`rotate-${f.key}`} className="text-sm font-medium text-foreground">
                   {f.label}
                 </label>
                 <input

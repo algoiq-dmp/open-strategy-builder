@@ -53,7 +53,7 @@ import type {
 } from "@/types";
 
 const INPUT_CLASS = "w-full rounded border border-input bg-background px-2 py-1.5 text-xs";
-const LABEL_CLASS = "text-xs font-medium text-muted-foreground";
+const LABEL_CLASS = "text-sm font-medium text-muted-foreground";
 const SMALL_BUTTON_CLASS = "rounded-md border border-input bg-background px-2 py-1 text-xs hover:bg-muted disabled:opacity-40";
 
 function parseNullableNumber(value: string): number | null {
@@ -364,7 +364,7 @@ function RuleGroupJsonField({
         value={text}
         onChange={(e) => commit(e.target.value)}
         placeholder='{"id":"reset","operator":"AND","rules":[{"id":"r1","field":"price","operator":"<","value":25000,"category":"PRICE"}],"enabled":true,"priority":1}'
-        className="flex min-h-[68px] w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-xs"
+        className="flex min-h-[68px] w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-sm"
       />
       <p className="text-xs text-muted-foreground">
         Optional canonical rule group (25 fields / 9 operators). Leave empty for none.
@@ -1093,7 +1093,7 @@ export function KavachAdjustmentRulesSection({ strategyId }: { strategyId?: stri
                     type="button"
                     aria-label={`Delete Stage ${index + 1}`}
                     onClick={() => deleteStage(index)}
-                    className="rounded-md border border-destructive/40 px-2 py-1 text-xs text-destructive hover:bg-destructive/10"
+                    className="rounded-md border border-destructive/40 px-2 py-1 text-sm text-destructive hover:bg-destructive/10"
                   >
                     Delete
                   </button>
@@ -1142,7 +1142,7 @@ export function KavachAdjustmentRulesSection({ strategyId }: { strategyId?: stri
                   {/* Delta trigger */}
                   <div className="space-y-2 rounded-md border border-border/40 p-2">
                     <div className="flex flex-wrap items-center gap-3">
-                      <span className="text-xs font-medium">Delta Trigger</span>
+                      <span className="text-sm font-medium">Delta Trigger</span>
                       <CheckboxField
                         label={`Stage ${index + 1} Delta Enabled`}
                         checked={stage.trigger.delta.enabled}
@@ -1217,7 +1217,7 @@ export function KavachAdjustmentRulesSection({ strategyId }: { strategyId?: stri
                   {/* Price trigger */}
                   <div className="space-y-2 rounded-md border border-border/40 p-2">
                     <div className="flex flex-wrap items-center gap-3">
-                      <span className="text-xs font-medium">Price Trigger</span>
+                      <span className="text-sm font-medium">Price Trigger</span>
                       <CheckboxField
                         label={`Stage ${index + 1} Price Enabled`}
                         checked={stage.trigger.price.enabled}
@@ -1292,7 +1292,7 @@ export function KavachAdjustmentRulesSection({ strategyId }: { strategyId?: stri
                   {/* Optional conditions */}
                   <div className="space-y-2 rounded-md border border-border/40 p-2">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-medium">Conditions (optional rule group)</span>
+                      <span className="text-sm font-medium">Conditions (optional rule group)</span>
                       {stage.trigger.conditions ? (
                         <button
                           type="button"
@@ -1445,7 +1445,7 @@ export function KavachAdjustmentRulesSection({ strategyId }: { strategyId?: stri
                         {params.legs.map((leg, legIndex) => (
                           <div key={legIndex} className="space-y-2 rounded-md border border-border/40 p-2">
                             <div className="flex flex-wrap items-end gap-2">
-                              <span className="text-xs font-medium">Leg {legIndex + 1}</span>
+                              <span className="text-sm font-medium">Leg {legIndex + 1}</span>
                               <SelectField
                                 label={`Stage ${index + 1} Ratio Leg ${legIndex + 1} Side`}
                                 value={leg.side}
@@ -1474,7 +1474,7 @@ export function KavachAdjustmentRulesSection({ strategyId }: { strategyId?: stri
                                 aria-label={`Delete Ratio Leg ${legIndex + 1}`}
                                 disabled={params.legs.length <= 2}
                                 onClick={() => updateTemplateParams(index, { legs: params.legs.filter((_, i) => i !== legIndex) })}
-                                className="rounded-md border border-destructive/40 px-2 py-1 text-xs text-destructive hover:bg-destructive/10 disabled:opacity-40"
+                                className="rounded-md border border-destructive/40 px-2 py-1 text-sm text-destructive hover:bg-destructive/10 disabled:opacity-40"
                               >
                                 Delete Leg
                               </button>
@@ -1663,7 +1663,7 @@ export function KavachAdjustmentRulesSection({ strategyId }: { strategyId?: stri
                         const labelPrefix = `Stage ${index + 1} Recovery ${side === "delta" ? "Delta" : "Price"}`;
                         return (
                           <div key={side} className="space-y-2 rounded-md border border-border/40 p-2">
-                            <span className="text-xs font-medium uppercase text-muted-foreground">
+                            <span className="text-sm font-medium uppercase text-muted-foreground">
                               After completion ({side})
                             </span>
                             <div className="grid grid-cols-2 gap-2">

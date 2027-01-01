@@ -54,10 +54,10 @@ const docSections = [
     ],
   },
   {
-    title: "Paper Trading & Deployment",
+    title: "Validation & Deployment",
     items: [
-      "Paper Trading Setup",
-      "Live Simulation Configuration",
+      "Kuber Alpha Validation Handoff",
+      "Canonical Definition Sync",
       "Deployment to DXCC",
       "Kuber Alpha Allocation",
       "Vega OMS Routing",
@@ -95,7 +95,7 @@ export default function DocsPage() {
               <h2 className="text-lg font-semibold text-gray-900 mb-4">{section.title}</h2>
               <ul className="space-y-2">
                 {section.items.map((item) => (
-                  <li key={item} className="flex items-center gap-2 text-sm text-gray-600">
+                  <li key={item} className="flex items-center gap-2 text-base text-gray-600">
                     <span className="w-1.5 h-1.5 rounded-full bg-blue-400" />
                     {item}
                   </li>

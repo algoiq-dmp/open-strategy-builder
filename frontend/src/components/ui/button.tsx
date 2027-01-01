@@ -14,11 +14,11 @@ const buttonVariants = cva(
         outline: "border border-border bg-transparent hover:bg-muted hover:text-foreground",
         ghost: "hover:bg-muted hover:text-foreground",
         link: "text-primary underline-offset-4 hover:underline",
-        terminal: "bg-terminal-bg text-terminal-foreground border border-border font-mono text-xs hover:bg-muted",
+        terminal: "bg-terminal-bg text-terminal-foreground border border-border font-mono text-sm hover:bg-muted",
       },
       size: {
         default: "h-10 px-4 py-2",
-        sm: "h-8 px-3 text-xs",
+        sm: "h-8 px-3 text-sm",
         lg: "h-12 px-6 text-base",
         xl: "h-14 px-8 text-lg",
         icon: "h-10 w-10",

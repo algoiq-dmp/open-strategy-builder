@@ -39,7 +39,7 @@ interface PreviewPanelProps {
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
-    <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+    <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
       {children}
     </h3>
   );
@@ -85,7 +85,7 @@ export function AiPreviewPanel({
     <div className="space-y-3">
       <Card className="p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-xs font-semibold text-foreground">Requirement &amp; configuration</h2>
+          <h2 className="text-base font-semibold text-foreground">Requirement &amp; configuration</h2>
           <div className="flex flex-wrap items-center gap-1">
             <Badge variant={statusMeta.variant} size="sm">{statusMeta.label}</Badge>
             <Badge variant={session.interpreter === "llm" ? "info" : "neutral"} size="sm">
@@ -94,7 +94,7 @@ export function AiPreviewPanel({
           </div>
         </div>
         {session.interpreter === "local" && (
-          <p className="mt-1 text-xs text-muted-foreground">
+          <p className="mt-1 text-meta text-muted-foreground">
             No LLM key is configured, so a deterministic requirement parser handles the conversation.
             Every value it proposes is labelled as an AI suggestion and must pass the same validation.
           </p>
@@ -106,30 +106,30 @@ export function AiPreviewPanel({
           <div className="flex items-start gap-2">
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-market-bullish" />
             <div className="min-w-0">
-              <p className="text-xs font-semibold text-foreground">Saved as a draft strategy</p>
-              <p className="mt-0.5 text-xs text-muted-foreground">
+              <p className="text-sm font-semibold text-foreground">Saved as a draft strategy</p>
+              <p className="mt-0.5 text-meta text-muted-foreground">
                 Live trading is <span className="font-medium text-foreground">not activated</span>.
                 Deploy or activate it through the normal authorisation workflow.
               </p>
-              <p className="mt-1 font-mono text-xs text-muted-foreground">
+              <p className="mt-1 font-mono text-meta text-muted-foreground">
                 {saved.templateCode ?? saved.templateId.slice(0, 8)} · strategy {saved.strategyId.slice(0, 8)}…
               </p>
               <div className="mt-2 flex flex-wrap gap-2">
                 <Link
                   href={`/builder?id=${saved.strategyId}`}
-                  className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs text-foreground hover:bg-muted"
+                  className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-sm text-foreground hover:bg-muted"
                 >
                   <PencilLine className="h-3 w-3" /> Open in Manual Builder
                 </Link>
                 <Link
                   href="/rule-templates"
-                  className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs text-foreground hover:bg-muted"
+                  className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-sm text-foreground hover:bg-muted"
                 >
                   Rule templates <ExternalLink className="h-3 w-3" />
                 </Link>
                 <Link
                   href="/strategies"
-                  className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs text-foreground hover:bg-muted"
+                  className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-sm text-foreground hover:bg-muted"
                 >
                   My Strategies <ExternalLink className="h-3 w-3" />
                 </Link>
@@ -144,15 +144,15 @@ export function AiPreviewPanel({
           <div className="flex items-start gap-2">
             <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
             <div className="min-w-0">
-              <p className="text-xs font-semibold text-destructive">Validation issues</p>
+              <p className="text-sm font-semibold text-destructive">Validation issues</p>
               <ul className="mt-1 space-y-1">
                 {validation.errors.map((issue) => (
-                  <li key={`${issue.code}-${issue.message}`} className="text-xs text-destructive">
+                  <li key={`${issue.code}-${issue.message}`} className="text-sm text-destructive">
                     <span className="font-mono">{issue.code}</span> · {issue.message}
                   </li>
                 ))}
               </ul>
-              <p className="mt-1 text-xs text-muted-foreground">
+              <p className="mt-1 text-meta text-muted-foreground">
                 Tell the assistant what to change in the chat; approval stays disabled until validation passes.
               </p>
             </div>
@@ -166,7 +166,7 @@ export function AiPreviewPanel({
             <div className="min-w-0">
               <SectionTitle>Strategy preview</SectionTitle>
               <p className="mt-1 text-sm font-semibold text-foreground">{config.name}</p>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-meta text-muted-foreground">
                 {aiStrategyTypeLabel(config.strategyType)} · {config.underlying} · {config.exchange}/
                 {config.segment} · {config.expiry} expiry
               </p>
@@ -178,24 +178,24 @@ export function AiPreviewPanel({
 
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             <div>
-              <p className="text-xs font-medium text-muted-foreground">Entry logic</p>
+              <p className="text-sm font-medium text-muted-foreground">Entry logic</p>
               <ul className="mt-1 space-y-0.5">
                 {describeConditionList(config.entryConditions).length > 0 ? (
                   describeConditionList(config.entryConditions).map((line) => (
-                    <li key={line} className="text-xs text-foreground">• {line}</li>
+                    <li key={line} className="text-sm text-foreground">• {line}</li>
                   ))
                 ) : (
-                  <li className="text-xs text-muted-foreground">—</li>
+                  <li className="text-meta text-muted-foreground">—</li>
                 )}
               </ul>
             </div>
             <div>
-              <p className="text-xs font-medium text-muted-foreground">Market conditions</p>
-              <p className="mt-1 text-xs text-foreground">
+              <p className="text-sm font-medium text-muted-foreground">Market conditions</p>
+              <p className="mt-1 text-sm text-foreground">
                 {config.marketConditions.length ? config.marketConditions.join(", ") : "—"}
               </p>
-              <p className="mt-2 text-xs font-medium text-muted-foreground">Strike selection</p>
-              <p className="mt-0.5 text-xs text-foreground">
+              <p className="mt-2 text-sm font-medium text-muted-foreground">Strike selection</p>
+              <p className="mt-0.5 text-sm text-foreground">
                 {config.strikeSelection.method}
                 {config.strikeSelection.value !== null ? ` · ${config.strikeSelection.value}` : ""}
               </p>
@@ -203,9 +203,9 @@ export function AiPreviewPanel({
           </div>
 
           <div className="mt-3">
-            <p className="text-xs font-medium text-muted-foreground">Legs</p>
+            <p className="text-sm font-medium text-muted-foreground">Legs</p>
             <div className="mt-1 overflow-x-auto rounded-md border border-border/60">
-              <table className="w-full text-left text-xs">
+              <table className="w-full text-left text-sm">
                 <thead className="bg-muted/40 text-muted-foreground">
                   <tr>
                     <th className="px-2 py-1 font-medium">#</th>
@@ -238,7 +238,7 @@ export function AiPreviewPanel({
             </div>
           </div>
 
-          <div className="mt-3 space-y-1.5 text-xs">
+          <div className="mt-3 space-y-1.5 text-sm">
             <div>
               <span className="font-medium text-muted-foreground">Risk: </span>
               <span className="text-foreground">{formatRiskLine(config.risk)}</span>
@@ -273,34 +273,34 @@ export function AiPreviewPanel({
             <div className="mt-3 space-y-2">
               {config.assumptions.length > 0 && (
                 <div className="rounded-md border border-border/60 p-2">
-                  <p className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
+                  <p className="flex items-center gap-1 text-sm font-medium text-muted-foreground">
                     <Lightbulb className="h-3 w-3" /> Assumptions &amp; AI suggestions
                   </p>
                   <ul className="mt-1 space-y-0.5">
                     {config.assumptions.map((item) => (
-                      <li key={item} className="text-xs text-foreground">• {item}</li>
+                      <li key={item} className="text-sm text-foreground">• {item}</li>
                     ))}
                   </ul>
                 </div>
               )}
               {config.warnings.length > 0 && (
                 <div className="rounded-md border border-accent/40 p-2">
-                  <p className="flex items-center gap-1 text-xs font-medium text-accent">
+                  <p className="flex items-center gap-1 text-sm font-medium text-accent">
                     <AlertTriangle className="h-3 w-3" /> Warnings
                   </p>
                   <ul className="mt-1 space-y-0.5">
                     {config.warnings.map((item) => (
-                      <li key={item} className="text-xs text-foreground">• {item}</li>
+                      <li key={item} className="text-sm text-foreground">• {item}</li>
                     ))}
                   </ul>
                 </div>
               )}
               {config.unresolved.length > 0 && (
                 <div className="rounded-md border border-border/60 p-2">
-                  <p className="text-xs font-medium text-muted-foreground">Unresolved</p>
+                  <p className="text-sm font-medium text-muted-foreground">Unresolved</p>
                   <ul className="mt-1 space-y-0.5">
                     {config.unresolved.map((item) => (
-                      <li key={item} className="text-xs text-foreground">• {item}</li>
+                      <li key={item} className="text-sm text-foreground">• {item}</li>
                     ))}
                   </ul>
                 </div>
@@ -340,7 +340,7 @@ export function AiPreviewPanel({
 
           {preview.explanation && (
             <div className="mt-3 rounded-md bg-muted/30 p-2">
-              <p className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
+              <p className="flex items-center gap-1 text-sm font-medium text-muted-foreground">
                 <MessageSquareText className="h-3 w-3" /> Explanation
               </p>
               <p className="mt-1 whitespace-pre-wrap text-xs leading-5 text-foreground">
@@ -355,11 +355,11 @@ export function AiPreviewPanel({
         <Card className="p-3">
           <SectionTitle>Approval</SectionTitle>
           {preview.missingFields.length > 0 ? (
-            <p className="mt-1 text-xs text-muted-foreground">
+            <p className="mt-1 text-meta text-muted-foreground">
               Waiting for: {preview.missingFields.join(", ")}. Answer the question in the chat.
             </p>
           ) : (
-            <p className="mt-1 text-xs text-muted-foreground">
+            <p className="mt-1 text-meta text-muted-foreground">
               Approval records your decision against this exact configuration hash. Saving
               creates a <span className="font-medium text-foreground">DRAFT</span> strategy and an
               APPROVED AI rule template — it never activates live trading.
@@ -407,7 +407,7 @@ export function AiPreviewPanel({
 
       <Card className="p-3">
         <SectionTitle>Requirement summary</SectionTitle>
-        <p className="mt-0.5 text-xs text-muted-foreground">
+        <p className="mt-0.5 text-meta text-muted-foreground">
           Each value is labelled with where it came from — user, AI suggestion, derived default or still missing.
         </p>
         <div className="mt-2 space-y-1.5">
@@ -419,8 +419,8 @@ export function AiPreviewPanel({
             return (
               <div key={item.key} className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <div className="text-xs text-muted-foreground">{item.label}</div>
-                  <div className="break-words text-xs text-foreground">{item.value}</div>
+                  <div className="text-meta text-muted-foreground">{item.label}</div>
+                  <div className="break-words text-sm text-foreground">{item.value}</div>
                 </div>
                 <div className="shrink-0 pt-0.5">
                   <Badge variant={meta.variant} size="sm">{meta.label}</Badge>

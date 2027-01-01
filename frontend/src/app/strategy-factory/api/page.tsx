@@ -45,9 +45,8 @@ const apiSections = [
     ],
   },
   {
-    title: "Paper Trading & Deployment",
+    title: "Deployment",
     endpoints: [
-      { method: "POST", path: "/api/strategy-factory/paper-trade", desc: "Start paper trading" },
       { method: "POST", path: "/api/strategy-factory/deploy", desc: "Deploy strategy to DXCC" },
       { method: "GET", path: "/api/strategy-factory/deploy/{id}/status", desc: "Check deployment status" },
     ],
@@ -142,7 +141,7 @@ export default function ApiPage() {
                     {ep.method}
                   </span>
                   <code className="text-sm text-gray-800 font-mono">{ep.path}</code>
-                  <span className="text-sm text-gray-500 ml-auto">{ep.desc}</span>
+                  <span className="text-base text-gray-600 ml-auto">{ep.desc}</span>
                 </div>
               ))}
             </div>

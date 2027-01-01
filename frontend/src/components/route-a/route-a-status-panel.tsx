@@ -11,7 +11,9 @@ import {
   routeAContractLabel,
   routeAFlagEntries,
   routeAHealthTone,
+  routeARemoteStatusTone,
   routeAReturnStatusTone,
+  routeASignalRawStatuses,
   routeASignalStatusTone,
   routeASourceEventTone,
   summarizeRouteAStatus,
@@ -45,8 +47,8 @@ export function RouteAStatusPanel() {
           </h2>
           <p className="mt-0.5 text-xs text-muted-foreground">
             Source intake, canonical strategy push and signal publication to Main Kuber Alpha
-            only. Return events are consumed as read-only feedback; there are no trading
-            controls here.
+            only. Return events are consumed as read-only feedback; the mapping/deployment
+            actions live in the operator panel above, and there are no trading controls here.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -98,7 +100,7 @@ export function RouteAStatusPanel() {
         <div className="mt-3 space-y-4">
           <div className="grid gap-2 md:grid-cols-2">
             <div className="rounded-md border border-border/60 bg-muted/20 p-3">
-              <p className="text-xs font-medium text-foreground">Feature flags</p>
+              <p className="text-sm font-medium text-foreground">Feature flags</p>
               <p className="mt-0.5 text-xs text-muted-foreground">
                 Environment {status.config.environment} · contract{" "}
                 {routeAContractLabel(status.config.contractStatus)} · PAPER only{" "}
@@ -124,7 +126,7 @@ export function RouteAStatusPanel() {
               </p>
             </div>
             <div className="rounded-md border border-border/60 bg-muted/20 p-3">
-              <p className="text-xs font-medium text-foreground">Gates and blockers</p>
+              <p className="text-sm font-medium text-foreground">Gates and blockers</p>
               {status.configurationErrors.length > 0 ? (
                 <ul className="mt-1 list-disc space-y-1 pl-4 text-xs text-destructive">
                   {status.configurationErrors.map((error) => (
@@ -159,7 +161,7 @@ export function RouteAStatusPanel() {
 
           <div className="kpi-strip" data-testid="route-a-kpi-strip">
             <div className="kpi-tile">
-              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                 Canonical mappings
               </p>
               <p className="mt-1 font-mono text-lg font-semibold tabular-nums text-foreground">
@@ -170,7 +172,7 @@ export function RouteAStatusPanel() {
               </p>
             </div>
             <div className="kpi-tile">
-              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                 Signal outbox
               </p>
               <p className="mt-1 font-mono text-lg font-semibold tabular-nums text-foreground">
@@ -181,7 +183,7 @@ export function RouteAStatusPanel() {
               </p>
             </div>
             <div className="kpi-tile">
-              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                 Return events
               </p>
               <p className="mt-1 font-mono text-lg font-semibold tabular-nums text-foreground">
@@ -193,7 +195,7 @@ export function RouteAStatusPanel() {
               </p>
             </div>
             <div className="kpi-tile">
-              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                 Source events
               </p>
               <p className="mt-1 font-mono text-lg font-semibold tabular-nums text-foreground">
@@ -210,7 +212,7 @@ export function RouteAStatusPanel() {
           <div className="grid gap-3 xl:grid-cols-2">
             <div className="rounded-md border border-border/60">
               <div className="border-b border-border/60 px-3 py-2">
-                <p className="text-xs font-medium text-foreground">
+                <p className="text-sm font-medium text-foreground">
                   Canonical strategy mappings (S6)
                 </p>
               </div>
@@ -220,7 +222,7 @@ export function RouteAStatusPanel() {
                 </p>
               ) : (
                 <div className="max-h-64 overflow-auto">
-                  <table className="w-full text-left text-xs">
+                  <table className="w-full text-left text-sm">
                     <thead className="text-muted-foreground">
                       <tr className="border-b border-border/40">
                         <th className="px-3 py-1.5 font-medium">Strategy</th>
@@ -255,7 +257,7 @@ export function RouteAStatusPanel() {
 
             <div className="rounded-md border border-border/60">
               <div className="border-b border-border/60 px-3 py-2">
-                <p className="text-xs font-medium text-foreground">Recent return events</p>
+                <p className="text-sm font-medium text-foreground">Recent return events</p>
               </div>
               {status.routeA.returns.recent.length === 0 ? (
                 <p className="px-3 py-3 text-xs text-muted-foreground">
@@ -263,7 +265,7 @@ export function RouteAStatusPanel() {
                 </p>
               ) : (
                 <div className="max-h-64 overflow-auto">
-                  <table className="w-full text-left text-xs">
+                  <table className="w-full text-left text-sm">
                     <thead className="text-muted-foreground">
                       <tr className="border-b border-border/40">
                         <th className="px-3 py-1.5 font-medium">Event</th>
@@ -306,7 +308,7 @@ export function RouteAStatusPanel() {
 
             <div className="rounded-md border border-border/60">
               <div className="border-b border-border/60 px-3 py-2">
-                <p className="text-xs font-medium text-foreground">Recent signal outbox rows</p>
+                <p className="text-sm font-medium text-foreground">Recent signal outbox rows</p>
               </div>
               {status.routeA.signals.recent.length === 0 ? (
                 <p className="px-3 py-3 text-xs text-muted-foreground">
@@ -314,7 +316,7 @@ export function RouteAStatusPanel() {
                 </p>
               ) : (
                 <div className="max-h-64 overflow-auto">
-                  <table className="w-full text-left text-xs">
+                  <table className="w-full text-left text-sm">
                     <thead className="text-muted-foreground">
                       <tr className="border-b border-border/40">
                         <th className="px-3 py-1.5 font-medium">Signal</th>
@@ -336,9 +338,27 @@ export function RouteAStatusPanel() {
                             {signal.signalType}
                           </td>
                           <td className="px-3 py-1.5">
-                            <Badge variant={routeASignalStatusTone(signal.status)} size="sm">
-                              {signal.status}
-                            </Badge>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <Badge variant={routeASignalStatusTone(signal.status)} size="sm">
+                                {signal.status}
+                              </Badge>
+                              {routeASignalRawStatuses(signal).map((rawStatus) => (
+                                <Badge
+                                  key={rawStatus}
+                                  variant={routeARemoteStatusTone(rawStatus)}
+                                  size="sm"
+                                  title="Raw status reported by Main Kuber Alpha"
+                                >
+                                  Kuber: {rawStatus}
+                                </Badge>
+                              ))}
+                            </div>
+                            {signal.reasonCode ? (
+                              <p className="mt-1 break-words text-xs text-muted-foreground">
+                                {signal.reasonCode}
+                                {signal.reasonMessage ? ` — ${signal.reasonMessage}` : ""}
+                              </p>
+                            ) : null}
                           </td>
                           <td className="px-3 py-1.5 text-muted-foreground">
                             {signal.latestReturnStatus ?? "—"}
@@ -354,7 +374,7 @@ export function RouteAStatusPanel() {
 
             <div className="rounded-md border border-border/60">
               <div className="border-b border-border/60 px-3 py-2">
-                <p className="text-xs font-medium text-foreground">Recent source intake events</p>
+                <p className="text-sm font-medium text-foreground">Recent source intake events</p>
               </div>
               {status.routeA.sourceEvents.recent.length === 0 ? (
                 <p className="px-3 py-3 text-xs text-muted-foreground">
@@ -362,7 +382,7 @@ export function RouteAStatusPanel() {
                 </p>
               ) : (
                 <div className="max-h-64 overflow-auto">
-                  <table className="w-full text-left text-xs">
+                  <table className="w-full text-left text-sm">
                     <thead className="text-muted-foreground">
                       <tr className="border-b border-border/40">
                         <th className="px-3 py-1.5 font-medium">Source</th>
@@ -401,9 +421,10 @@ export function RouteAStatusPanel() {
           </div>
 
           <p className="text-xs text-muted-foreground">
-            Route A view is read-only: no strategy activation, deployment, order or position
-            action exists on this panel. Reconciliation is a signed status query to Main Kuber
-            Alpha performed by backend workers under explicit admin/trader endpoints.
+            This status view is read-only: no strategy activation, deployment, order or position
+            action exists on this panel. Mapping and canonical-push actions are available in the
+            operator panel above (admin/trader, flag-gated); reconciliation is a signed status
+            query to Main Kuber Alpha performed under explicit admin/trader endpoints.
             {status.routeA.reconciliation.lastReconcileHint
               ? ` ${status.routeA.reconciliation.lastReconcileHint}`
               : ""}

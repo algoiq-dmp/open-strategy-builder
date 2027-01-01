@@ -102,7 +102,7 @@ export default function SVLPage() {
             </div>
             <div>
               <h1 className="text-2xl md:text-3xl font-bold text-gray-900">Strategy Validation Lab (SVL)</h1>
-              <p className="text-sm text-gray-500">564 institutional-grade live validation test cases across 12 modules</p>
+              <p className="text-base text-gray-600">564 institutional-grade live validation test cases across 12 modules</p>
             </div>
           </div>
           <div className="flex items-center gap-4 mt-4">
@@ -167,7 +167,7 @@ export default function SVLPage() {
               <div className="flex items-center justify-between mb-4">
                 <div>
                   <h2 className="text-lg font-bold text-gray-900">{moduleMeta?.title}</h2>
-                  <p className="text-sm text-gray-500">{moduleMeta?.description} — {moduleMeta?.testCount} test cases, {moduleMeta?.requiredPassRate}% pass required</p>
+                  <p className="text-base text-gray-600">{moduleMeta?.description} — {moduleMeta?.testCount} test cases, {moduleMeta?.requiredPassRate}% pass required</p>
                 </div>
                 <div className="flex items-center gap-4 text-sm">
                   <span className="text-green-600 font-medium">{passed} passed</span>
@@ -177,7 +177,7 @@ export default function SVLPage() {
 
               <div className="space-y-3 max-h-[600px] overflow-y-auto pr-2">
                 {loading ? (
-                  <p className="py-10 text-center text-sm text-gray-500" data-testid="svl-loading">
+                  <p className="py-10 text-center text-base text-gray-600" data-testid="svl-loading">
                     Loading validation cases…
                   </p>
                 ) : loadError ? (
@@ -198,12 +198,12 @@ export default function SVLPage() {
                             </span>
                           </div>
                           <h4 className="text-sm font-semibold text-gray-900">{tc.title}</h4>
-                          <p className="text-xs text-gray-600 mt-1">{tc.description}</p>
+                          <p className="text-sm text-gray-600 mt-1">{tc.description}</p>
                           {isExpanded && (
                             <div className="mt-3 space-y-2 border-t border-gray-100 pt-3">
                               <p className="text-xs font-semibold text-gray-700">Expected Behaviors:</p>
                               {tc.expectedBehavior.map((b, i) => (
-                                <div key={i} className="flex items-start gap-2 text-xs text-gray-600">
+                                <div key={i} className="flex items-start gap-2 text-sm text-gray-600">
                                   <span className="text-green-500 mt-0.5">•</span>
                                   <span>{b}</span>
                                 </div>
@@ -212,7 +212,7 @@ export default function SVLPage() {
                               <p className="text-xs font-semibold text-gray-700 mt-3">Evidence Checklist:</p>
                               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-1.5">
                                 {(Object.keys(tc.evidence) as (keyof SVLEvidence)[]).map((key) => (
-                                  <label key={key} className="flex items-center gap-1.5 text-xs text-gray-600 cursor-pointer">
+                                  <label key={key} className="flex items-center gap-1.5 text-sm text-gray-600 cursor-pointer">
                                     <input
                                       type="checkbox"
                                       checked={tc.evidence[key]}
@@ -230,16 +230,21 @@ export default function SVLPage() {
                           <select
                             value={tc.status}
                             onChange={(e) => updateStatus(tc.id, e.target.value as any)}
-                            className="text-xs border border-gray-200 rounded-lg px-2 py-1 bg-white"
+                            className="text-sm border border-gray-200 rounded-lg px-2 py-1 bg-white"
                           >
                             <option value="pending">Pending</option>
-                            <option value="pass">✓ Pass</option>
-                            <option value="fail">✗ Fail</option>
-                            <option value="blocked">🔒 Blocked</option>
+                            <option value="pass">Pass</option>
+                            <option value="fail">Fail</option>
+                            <option value="blocked">Blocked</option>
                           </select>
-                          <button onClick={() => setExpandedId(isExpanded ? null : tc.id)}
-                            className="p-1 rounded hover:bg-gray-100 text-gray-400">
-                            <ChevronDown className={`w-4 h-4 transition-transform ${isExpanded ? "rotate-180" : ""}`} />
+                          <button
+                            onClick={() => setExpandedId(isExpanded ? null : tc.id)}
+                            className="p-1 rounded hover:bg-gray-100 text-gray-400"
+                            aria-label={isExpanded ? `Hide details for ${tc.id}` : `Show details for ${tc.id}`}
+                            aria-expanded={isExpanded}
+                            title={isExpanded ? "Hide details" : "Show details"}
+                          >
+                            <ChevronDown className={`w-4 h-4 transition-transform ${isExpanded ? "rotate-180" : ""}`} aria-hidden="true" />
                           </button>
                         </div>
                       </div>
@@ -269,7 +274,7 @@ export default function SVLPage() {
                     ].map((m) => (
                       <div key={m.label} className="bg-white rounded-xl p-3 text-center border border-purple-100">
                         <div className="text-lg font-bold text-gray-900">{m.value}</div>
-                        <div className="text-xs text-gray-500">{m.label}</div>
+                        <div className="text-sm text-gray-500">{m.label}</div>
                         <div className="text-xs text-purple-600 font-medium">{m.target}</div>
                       </div>
                     ))}

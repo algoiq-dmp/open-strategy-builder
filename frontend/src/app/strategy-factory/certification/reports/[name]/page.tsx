@@ -10,33 +10,49 @@ import { usePersistedStoreHydration } from "@/stores/certification/hydration";
 import { sanitizeDownloadFilename } from "@/lib/download-filename";
 import {
   ArrowLeft,
-  FileText,
-  Download,
-  ChevronDown,
+  Activity,
+  ArrowLeftRight,
+  BarChart3,
+  Bell,
+  BookOpen,
+  CheckCircle2,
+  ClipboardList,
   Copy,
   Check,
+  Download,
+  FileSpreadsheet,
+  FileText,
+  FlaskConical,
+  Gauge,
+  Landmark,
+  Lock,
+  Plug,
+  Rocket,
+  Ruler,
+  Shield,
+  TrendingUp,
 } from "lucide-react";
 import Link from "next/link";
 
 const reportSections = [
-  { key: "srd", label: "Strategy Requirement Document", icon: "📋" },
-  { key: "sdd", label: "Strategy Design Document", icon: "📐" },
-  { key: "functionalChecklist", label: "Functional Checklist", icon: "✅" },
-  { key: "triggerMatrix", label: "Trigger Validation Matrix", icon: "⚡" },
-  { key: "alertChecklist", label: "Alert Testing Report", icon: "🔔" },
-  { key: "orderManagement", label: "Order Management Testing", icon: "📊" },
-  { key: "riskManagement", label: "Risk Management Testing", icon: "🛡️" },
-  { key: "strategyLogic", label: "Strategy Logic Testing", icon: "🧪" },
-  { key: "apiTesting", label: "API Testing Report", icon: "🔌" },
-  { key: "brokerTesting", label: "Broker Testing Report", icon: "🏦" },
-  { key: "uatReport", label: "UAT Testing Report", icon: "📝" },
-  { key: "paperTradingReport", label: "Paper Trading Report", icon: "📈" },
-  { key: "livePilotReport", label: "Live Pilot Report", icon: "🚀" },
-  { key: "certificate", label: "Strategy Release Certificate", icon: "📜" },
-  { key: "goLiveApproval", label: "Go-Live Approval Checklist", icon: "🔐" },
-  { key: "performanceBenchmark", label: "Performance Benchmark Report", icon: "📊" },
-  { key: "postReleaseMonitoring", label: "Post-Release Monitoring Report", icon: "📡" },
-  { key: "rollbackPlan", label: "Rollback & Recovery Plan", icon: "🔄" },
+  { key: "srd", label: "Strategy Requirement Document", icon: ClipboardList },
+  { key: "sdd", label: "Strategy Design Document", icon: Ruler },
+  { key: "functionalChecklist", label: "Functional Checklist", icon: CheckCircle2 },
+  { key: "triggerMatrix", label: "Trigger Validation Matrix", icon: FileSpreadsheet },
+  { key: "alertChecklist", label: "Alert Testing Report", icon: Bell },
+  { key: "orderManagement", label: "Order Management Testing", icon: BarChart3 },
+  { key: "riskManagement", label: "Risk Management Testing", icon: Shield },
+  { key: "strategyLogic", label: "Strategy Logic Testing", icon: FlaskConical },
+  { key: "apiTesting", label: "API Testing Report", icon: Plug },
+  { key: "brokerTesting", label: "Broker Testing Report", icon: Landmark },
+  { key: "uatReport", label: "UAT Testing Report", icon: BookOpen },
+  { key: "paperTradingReport", label: "Paper Trading Report (external — Kuber Alpha)", icon: TrendingUp },
+  { key: "livePilotReport", label: "Live Pilot Report", icon: Rocket },
+  { key: "certificate", label: "Strategy Release Certificate", icon: FileText },
+  { key: "goLiveApproval", label: "Go-Live Approval Checklist", icon: Lock },
+  { key: "performanceBenchmark", label: "Performance Benchmark Report", icon: Gauge },
+  { key: "postReleaseMonitoring", label: "Post-Release Monitoring Report", icon: Activity },
+  { key: "rollbackPlan", label: "Rollback & Recovery Plan", icon: ArrowLeftRight },
 ];
 
 export default function ReportViewerPage() {
@@ -113,12 +129,14 @@ export default function ReportViewerPage() {
           <Link
             href="/strategy-factory/certification/reports"
             className="p-2 rounded-lg hover:bg-gray-50 text-gray-500 transition-colors"
+            aria-label="Back to saved reports"
+            title="Back to saved reports"
           >
-            <ArrowLeft className="w-5 h-5" />
+            <ArrowLeft className="w-5 h-5" aria-hidden="true" />
           </Link>
           <div className="flex-1">
             <h1 className="text-2xl font-bold text-gray-900">{report.strategyName}</h1>
-            <p className="text-sm text-gray-500">v{report.version} — Generated {new Date(report.generatedAt).toLocaleDateString("en-IN")}</p>
+            <p className="text-base text-gray-600">v{report.version} — Generated {new Date(report.generatedAt).toLocaleDateString("en-IN")}</p>
           </div>
           <div className="flex items-center gap-2">
             <button
@@ -140,17 +158,20 @@ export default function ReportViewerPage() {
         <div className="flex flex-col lg:flex-row gap-6">
           <div className="lg:w-64 shrink-0">
             <div className="bg-white border border-gray-100 rounded-2xl overflow-hidden sticky top-24">
-              {reportSections.map((section) => (
-                <button
-                  key={section.key}
-                  onClick={() => setActiveSection(section.key)}
-                  className={`w-full flex items-center gap-3 px-4 py-2.5 text-left text-sm transition-all border-b border-gray-50 last:border-0
-                    ${activeSection === section.key ? "bg-blue-50 border-l-2 border-l-blue-600 text-blue-700 font-medium" : "text-gray-600 hover:bg-gray-50"}`}
-                >
-                  <span className="text-base">{section.icon}</span>
-                  <span className="truncate">{section.label}</span>
-                </button>
-              ))}
+              {reportSections.map((section) => {
+                const SectionIcon = section.icon;
+                return (
+                  <button
+                    key={section.key}
+                    onClick={() => setActiveSection(section.key)}
+                    className={`w-full flex items-center gap-3 px-4 py-2.5 text-left text-sm transition-all border-b border-gray-50 last:border-0
+                      ${activeSection === section.key ? "bg-blue-50 border-l-2 border-l-blue-600 text-blue-700 font-medium" : "text-gray-600 hover:bg-gray-50"}`}
+                  >
+                    <SectionIcon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{section.label}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 

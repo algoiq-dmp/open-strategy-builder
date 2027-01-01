@@ -378,7 +378,7 @@ export default function AiBuilderPage() {
                           }`}
                         >
                           <div className="flex items-center justify-between gap-1">
-                            <span className="truncate text-xs font-medium">{item.title}</span>
+                            <span className="truncate text-sm font-medium">{item.title}</span>
                             <Badge variant={meta.variant} size="sm">{meta.label}</Badge>
                           </div>
                           <div className="mt-0.5 flex items-center justify-between text-xs text-muted-foreground">

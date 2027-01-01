@@ -82,7 +82,7 @@ const structuredData = {
   applicationCategory: "FinanceApplication",
   operatingSystem: "Web",
   description:
-    "Options strategy design, validation, compilation and paper-trading platform.",
+    "Options strategy design, validation and Kuber Alpha preparation platform. Strategy Factory never routes orders.",
   offers: {
     "@type": "Offer",
     price: "0",

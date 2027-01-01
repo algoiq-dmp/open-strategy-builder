@@ -91,7 +91,7 @@ export function TemplateVersionsDialog({ open, template, onClose }: TemplateVers
                     <Badge variant={version.version === template.configVersion ? "info" : "neutral"} size="sm">
                       v{version.version}
                     </Badge>
-                    <span className="text-xs font-medium text-foreground">
+                    <span className="text-sm font-medium text-foreground">
                       {version.name ?? template.name}
                     </span>
                     <span className="text-xs text-muted-foreground">

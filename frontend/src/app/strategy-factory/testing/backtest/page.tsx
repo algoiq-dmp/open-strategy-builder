@@ -32,7 +32,7 @@ export default function BacktestPage() {
                 <span className="text-sm font-medium text-gray-900">{m.label}</span>
                 <span className="text-sm font-bold text-green-700 font-mono">{m.target}</span>
               </div>
-              <p className="text-xs text-gray-500">{m.description}</p>
+              <p className="text-sm text-gray-500">{m.description}</p>
             </motion.div>
           ))}
         </div>
