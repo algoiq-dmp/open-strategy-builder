@@ -1,67 +1,141 @@
 "use client";
 
-import React from "react";
-import { Sidebar } from "@/components/layout/sidebar";
-import { Topbar } from "@/components/layout/topbar";
-import { PageContainer } from "@/components/layout/page-container";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, Badge, Button, Input, Select, AnimatedPage, StaggerContainer, StaggerItem, Breadcrumb, HoverScale } from "@/components/ui";
+import React, { useMemo, useState } from "react";
+import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
+import { AppShell } from "@/components/layout/app-shell";
+import { Badge, Input, Select, AnimatedPage, StaggerContainer, StaggerItem, EmptyState } from "@/components/ui";
+import { TemplateService } from "@/services/backend-service";
+import { PageHeader } from "@/components/layout";
 
-const templates = [
-  { name: "Iron Condor Monthly", type: "Strategy", market: "NIFTY", usage: 12, rating: 4.5, author: "Quant Desk" },
-  { name: "Bull Put Spread", type: "Strategy", market: "BANKNIFTY", usage: 8, rating: 4.2, author: "Options Team" },
-  { name: "Delta Hedge Template", type: "Adjustment", market: "ALL", usage: 24, rating: 4.8, author: "Risk Team" },
-  { name: "Stop Loss ATR Based", type: "Risk Rule", market: "ALL", usage: 31, rating: 4.6, author: "Risk Team" },
-  { name: "Entry RSI Crossover", type: "Entry Rule", market: "ALL", usage: 15, rating: 4.0, author: "Quant Desk" },
-  { name: "Premium Exit Logic", type: "Exit Rule", market: "ALL", usage: 19, rating: 4.3, author: "Options Team" },
-];
-
+/**
+ * P1-04 repaired read-only legacy adjustment-template catalogue.
+ * Cards are informational (no click affordance); active reusable rule templates
+ * live at /rule-templates. Fields shown are real; no fabricated usage/rating metrics.
+ */
 export default function TemplatesPage() {
-  return (
-    <>
-      <Sidebar /><Topbar />
-      <PageContainer>
-        <AnimatedPage>
-        <div className="space-y-6">
-          <StaggerContainer>
-          <StaggerItem>
-          <Breadcrumb items={[{ label: "Templates" }]} />
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-2xl font-bold">Templates</h1>
-              <p className="text-sm text-muted-foreground mt-1">Reusable strategy components and templates</p>
-            </div>
-            <div className="flex items-center gap-3">
-              <Input placeholder="Search templates..." className="w-64 h-9" />
-              <Select className="w-36" options={[{ value: "all", label: "All Types" }, { value: "strategy", label: "Strategy" }, { value: "adjustment", label: "Adjustment" }]} />
-            </div>
-          </div>
-          </StaggerItem>
+  const [search, setSearch] = useState("");
+  const [typeFilter, setTypeFilter] = useState("all");
 
-          <StaggerItem>
-          <div className="grid grid-cols-3 gap-4">
-            {templates.map((t) => (
-              <HoverScale key={t.name}>
-              <Card className="hover-glow cursor-pointer">
-                <CardContent className="p-4">
-                  <div className="flex items-start justify-between mb-2">
-                    <Badge variant="outline" size="sm">{t.type}</Badge>
-                    <Badge variant="info" size="sm">{t.market}</Badge>
-                  </div>
-                  <h3 className="text-sm font-medium text-foreground">{t.name}</h3>
-                  <p className="text-xs text-muted-foreground mt-2">
-                    Used {t.usage} times · {t.rating} ★
-                  </p>
-                  <p className="text-xs text-muted-foreground">by {t.author}</p>
-                </CardContent>
-              </Card>
-              </HoverScale>
-            ))}
-          </div>
-          </StaggerItem>
+  const { data: templates = [], isLoading, isError, refetch } = useQuery({
+    queryKey: ["templates"],
+    queryFn: TemplateService.list,
+  });
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return templates.filter((t) => {
+      const matchesType = typeFilter === "all" || String(t.type ?? "").toLowerCase() === typeFilter;
+      const matchesSearch =
+        !q ||
+        String(t.name ?? "").toLowerCase().includes(q) ||
+        String(t.description ?? "").toLowerCase().includes(q) ||
+        String(t.action ?? "").toLowerCase().includes(q);
+      return matchesType && matchesSearch;
+    });
+  }, [templates, search, typeFilter]);
+
+  return (
+    <AppShell>
+      <AnimatedPage>
+        <div className="space-y-3">
+          <StaggerContainer>
+            <StaggerItem>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <PageHeader
+                  helpTopic="templates"
+                  title="Templates"
+                  subtitle={`${templates.length} legacy adjustment template${templates.length === 1 ? "" : "s"} (read-only catalogue)`}
+                  className="pb-0"
+                />
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link
+                    href="/rule-templates"
+                    className="inline-flex h-8 items-center rounded-md border border-primary/40 bg-primary/10 px-3 text-xs font-medium text-primary hover:bg-primary/20"
+                  >
+                    Manage Rule Templates
+                  </Link>
+                  <Input
+                    placeholder="Search templates..."
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    className="w-52 h-8 text-xs"
+                    aria-label="Search templates"
+                  />
+                  <Select
+                    className="w-36 h-8 text-xs"
+                    value={typeFilter}
+                    onChange={(e) => setTypeFilter(e.target.value)}
+                    aria-label="Filter by type"
+                    options={[
+                      { value: "all", label: "All Types" },
+                      { value: "strategy", label: "Strategy" },
+                      { value: "adjustment", label: "Adjustment" },
+                    ]}
+                  />
+                </div>
+              </div>
+            </StaggerItem>
+
+            <StaggerItem>
+              {isLoading ? (
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                  {[1, 2, 3].map((i) => (
+                    <div key={i} className="h-24 animate-pulse rounded border border-border/50 bg-muted/30" />
+                  ))}
+                </div>
+              ) : isError ? (
+                <EmptyState
+                  title="Templates unavailable"
+                  description="The backend did not respond. Check your connection and retry."
+                  action={{ label: "Retry", onClick: () => void refetch() }}
+                />
+              ) : filtered.length === 0 ? (
+                <EmptyState
+                  title={templates.length === 0 ? "No legacy adjustment templates" : "No templates match your filters"}
+                  description={
+                    templates.length === 0
+                      ? "This read-only catalogue lists legacy AdjustmentTemplate rows. For active reusable rule templates (risk limits, versions, execution policy) open Rule Templates."
+                      : "Try a different search term or type. For active reusable configuration use Rule Templates."
+                  }
+                  action={{ label: "Open Rule Templates", onClick: () => { window.location.href = "/rule-templates"; } }}
+                />
+              ) : (
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                  {filtered.map((t) => (
+                    <article
+                      key={t.id}
+                      className="rounded-lg border border-border/50 bg-[hsl(var(--surface))] p-3"
+                      data-testid="legacy-template-card"
+                    >
+                      <div className="mb-1.5 flex items-start justify-between gap-2">
+                        <Badge variant="outline" size="sm">{t.type}</Badge>
+                        <Badge variant={t.enabled === false ? "neutral" : "info"} size="sm">
+                          {t.enabled === false ? "Disabled" : "Legacy row"}
+                        </Badge>
+                      </div>
+                      <h3 className="text-xs font-medium text-foreground">{t.name}</h3>
+                      {t.description ? (
+                        <p className="mt-1 text-xs text-muted-foreground">{t.description}</p>
+                      ) : null}
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {t.action ? `Action: ${t.action}` : "Action: —"}
+                        {t.priority ? ` · priority ${t.priority}` : ""}
+                      </p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Read-only legacy catalogue · active rule templates are managed in{" "}
+                        <Link href="/rule-templates" className="text-primary underline underline-offset-2">
+                          Rule Templates
+                        </Link>
+                      </p>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </StaggerItem>
           </StaggerContainer>
         </div>
       </AnimatedPage>
-      </PageContainer>
-    </>
+    </AppShell>
   );
 }

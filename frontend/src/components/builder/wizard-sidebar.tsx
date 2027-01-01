@@ -28,7 +28,7 @@ export function WizardSidebar() {
   const { currentStep, goToStep } = useStrategyStore();
 
   return (
-    <div className="w-72 border-r border-border bg-card overflow-y-auto">
+    <div className="w-72 shrink-0 border-r border-border bg-card overflow-y-auto">
       <div className="p-4 border-b border-border">
         <h2 className="text-sm font-semibold text-foreground">Strategy Builder</h2>
         <p className="text-xs text-muted-foreground mt-1">Step {currentStep} of 10</p>
@@ -48,15 +48,15 @@ export function WizardSidebar() {
                 "w-full flex items-center gap-3 rounded-md px-3 py-2.5 text-left transition-all",
                 isActive && "bg-primary/10 text-primary border border-primary/20",
                 isCompleted && "text-foreground hover:bg-muted",
-                isFuture && "text-muted-foreground/40 cursor-not-allowed opacity-50"
+                isFuture && "text-muted-foreground cursor-not-allowed opacity-50"
               )}
             >
               <div
                 className={cn(
                   "flex h-7 w-7 shrink-0 items-center justify-center rounded-md",
                   isActive && "bg-primary text-primary-foreground",
-                  isCompleted && "bg-green-500/20 text-green-400",
-                  isFuture && "bg-muted text-muted-foreground/40"
+                  isCompleted && "bg-market-bullish/20 text-market-bullish",
+                  isFuture && "bg-muted text-muted-foreground"
                 )}
               >
                 {isCompleted ? (
@@ -69,14 +69,14 @@ export function WizardSidebar() {
                 <div className={cn(
                   "text-xs font-medium",
                   isActive ? "text-primary" : "text-foreground",
-                  isFuture && "text-muted-foreground/40"
+                  isFuture && "text-muted-foreground"
                 )}>
                   {step.title}
                 </div>
                 <div className={cn(
-                  "text-[10px] mt-0.5",
-                  isActive ? "text-primary/70" : "text-muted-foreground",
-                  isFuture && "text-muted-foreground/40"
+                  "text-xs mt-0.5",
+                  isActive ? "text-primary" : "text-muted-foreground",
+                  isFuture && "text-muted-foreground"
                 )}>
                   {step.subtitle}
                 </div>

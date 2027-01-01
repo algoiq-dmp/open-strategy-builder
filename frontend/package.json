@@ -1,14 +1,24 @@
 {
-  "name": "kuber-alpha-osf",
+  "name": "strategy-factory-osf",
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "next dev -p 3001",
+    "dev": "next dev -p 8030 -H 0.0.0.0",
     "build": "next build",
-    "start": "next start",
+    "start": "next start -p 8030 -H 0.0.0.0",
     "lint": "next lint",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
+    "test:smoke": "playwright test e2e/route-smoke.spec.ts",
+    "bundle:budget": "node scripts/check-bundle-budget.mjs",
+    "test:e2e:full": "playwright test e2e/critical-flows.spec.ts e2e/p0-1920x1080.spec.ts e2e/p1-1920x1080.spec.ts e2e/p2-1920x1080.spec.ts e2e/p3-1920x1080.spec.ts e2e/a11y-smoke.spec.ts e2e/sprint2-journeys.spec.ts e2e/sprint4-perceived-latency.spec.ts",
+    "test:e2e:a11y": "playwright test e2e/a11y-smoke.spec.ts",
+    "test:e2e:journeys": "playwright test e2e/sprint2-journeys.spec.ts",
+    "data:generate": "node scripts/generate-static-data.cjs",
+    "build:help-pdf": "node scripts/build-help-pdf.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
@@ -41,7 +51,10 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "date-fns": "^4.1.0",
-    "framer-motion": "^11.11.17",
+    "framer-motion": "^11.18.2",
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.8",
+    "jszip": "^3.10.1",
     "lucide-react": "^0.460.0",
     "next": "^15.0.3",
     "next-themes": "^0.4.4",
@@ -56,6 +69,9 @@
     "zustand": "^5.0.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@next/bundle-analyzer": "^16.2.10",
+    "@playwright/test": "^1.61.1",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
     "@testing-library/user-event": "^14.6.1",
@@ -63,6 +79,7 @@
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^6.0.3",
+    "@vitest/coverage-v8": "^4.1.12",
     "autoprefixer": "^10.4.20",
     "jsdom": "^29.1.1",
     "postcss": "^8.4.49",

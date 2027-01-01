@@ -29,6 +29,19 @@ export function formatDateTime(date: Date | string): string {
   });
 }
 
+/** Compact date-time for dense tables and activity feeds ("11 Dec, 19:43"). */
+export function formatCompactDateTime(value: string | Date): string {
+  if (!value) return "—";
+  const d = typeof value === "string" ? new Date(value) : value;
+  if (Number.isNaN(d.getTime())) return typeof value === "string" ? value : "—";
+  return d.toLocaleString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
 export function debounce<T extends (...args: unknown[]) => unknown>(
   fn: T,
   delay: number
@@ -38,6 +51,15 @@ export function debounce<T extends (...args: unknown[]) => unknown>(
     clearTimeout(timeoutId);
     timeoutId = setTimeout(() => fn(...args), delay);
   };
+}
+
+/** Pretty-print a JSON string when possible; return it verbatim otherwise. */
+export function prettyJson(value: string): string {
+  try {
+    return JSON.stringify(JSON.parse(value), null, 2);
+  } catch {
+    return value;
+  }
 }
 
 export function truncate(str: string, length: number): string {

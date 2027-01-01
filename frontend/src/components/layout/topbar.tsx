@@ -1,71 +1,310 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { useUIStore } from "@/stores/ui-store";
-import { Input } from "@/components/ui";
+import { useAuth } from "@/lib/auth-context";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { menuItems } from "@/lib/menu-data";
+import { useHelpStore } from "@/stores/help-store";
+import { getHelpTopicForPath } from "@/lib/help-topics";
+import { Menu, Search, LogOut, Settings as SettingsIcon, ExternalLink, Keyboard, HelpCircle, Maximize2, Minimize2 } from "lucide-react";
+import { BrandLogo } from "@/components/brand";
+import { useToast } from "@/components/ui";
+
+const ENVIRONMENT_LABEL = (
+  process.env.NEXT_PUBLIC_APP_ENV || "paper"
+).toUpperCase();
+const IS_LIVE = ENVIRONMENT_LABEL === "LIVE";
+
+function resolveRoute(pathname: string): { section?: string; page?: string } {
+  if (pathname === "/compiler") {
+    return { section: "Validate", page: "Strategy Compiler" };
+  }
+  // Longest prefix wins so nested routes (e.g. /admin/users, /docs/slug)
+  // resolve to the most specific destination instead of their parent.
+  let best: (typeof menuItems)[number] | null = null;
+  for (const item of menuItems) {
+    const matches =
+      pathname === item.path || pathname.startsWith(`${item.path}/`);
+    if (!matches) continue;
+    if (!best || item.path.length > best.path.length) best = item;
+  }
+  if (best) {
+    return { section: best.section ?? "Account", page: best.label };
+  }
+  if (pathname === "/readiness") {
+    return { section: "Factory", page: "Kuber Alpha Readiness" };
+  }
+  return { section: "Factory" };
+}
+
+export function openCommandPalette() {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent("osf-open-palette"));
+}
 
 export function Topbar() {
-  const { sidebarOpen, toggleSidebar, searchQuery, setSearchQuery } = useUIStore();
+  const { sidebarOpen, toggleSidebar, focusMode, toggleFocusMode } = useUIStore();
+  const pathname = usePathname() || "/dashboard";
+  const router = useRouter();
+  const { user, logout, hasAccess } = useAuth();
+  const { addToast } = useToast();
+  const route = useMemo(() => resolveRoute(pathname), [pathname]);
+
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [menuOpen]);
+
+  const initials = (user?.name || "OSF")
+    .split(" ")
+    .map((n: string) => n[0])
+    .join("")
+    .substring(0, 2)
+    .toUpperCase();
+
+  const handleLogout = async () => {
+    setMenuOpen(false);
+    const ok = await logout();
+    if (ok) {
+      router.push("/login");
+    } else {
+      addToast({
+        type: "error",
+        title: "Sign out failed",
+        message: "The server could not revoke your session; you are still signed in. Check your connection and try again.",
+      });
+    }
+  };
 
   return (
-    <header
-      className={cn(
-        "fixed right-0 top-0 z-30 flex h-14 items-center gap-4 border-b border-border bg-background/80 backdrop-blur-sm px-6 transition-all duration-300",
-        sidebarOpen ? "left-64" : "left-16"
-      )}
-    >
-      <button
-        onClick={toggleSidebar}
-        className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-      >
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <line x1="3" y1="12" x2="21" y2="12" /><line x1="3" y1="6" x2="21" y2="6" /><line x1="3" y1="18" x2="21" y2="18" />
-        </svg>
-      </button>
-
-      <div className="flex-1 max-w-md">
-        <div className="relative">
-          <svg
-            className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-          >
-            <circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />
-          </svg>
-          <Input
-            placeholder="Search strategies, templates, components..."
-            className="pl-9 h-9 text-sm bg-muted/50 border-border"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
-          <div className="absolute right-3 top-1/2 -translate-y-1/2">
-            <kbd className="hidden sm:inline-flex items-center gap-1 rounded border border-border px-1.5 py-0.5 text-[10px] text-muted-foreground font-mono">
-              ⌘K
-            </kbd>
-          </div>
-        </div>
-      </div>
-
-      <div className="flex items-center gap-3">
-        <button className="relative rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.73 21a2 2 0 0 1-3.46 0" />
-          </svg>
-          <span className="absolute -right-0.5 -top-0.5 h-4 w-4 rounded-full bg-destructive text-[9px] font-medium text-destructive-foreground flex items-center justify-center">
-            3
-          </span>
+    <header className="app-topbar fixed inset-x-0 top-0 z-[var(--z-header)] h-[var(--header-h)] border-b border-border/60 bg-background transition-[left] duration-200 md:left-[var(--sidebar-w)]">
+      <div className="flex h-full items-center gap-2 px-3 sm:px-4">
+        <button
+          type="button"
+          onClick={toggleSidebar}
+          aria-label={sidebarOpen ? "Collapse navigation" : "Expand navigation"}
+          aria-expanded={sidebarOpen}
+          className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none"
+        >
+          <Menu className="h-4 w-4" />
         </button>
 
-        <div className="flex items-center gap-2 border-l border-border pl-3">
-          <span className="text-xs text-muted-foreground font-mono terminal-text">
-            <span className="text-terminal-green">●</span> LIVE
-          </span>
-          <span className="text-xs text-muted-foreground font-mono">
-            NIFTY 24,850 <span className="market-up">+0.42%</span>
-          </span>
+        <Link
+          href="/dashboard"
+          title="ALGO Strategy Factory by ALGO IQ"
+          className="flex shrink-0 items-center md:hidden"
+        >
+          <BrandLogo size={26} showTagline={false} decorative />
+          <span className="sr-only">ALGO Strategy Factory home</span>
+        </Link>
+
+        <div className="flex min-w-0 items-baseline gap-2">
+          {route.page ? (
+            <>
+              <span className="hidden truncate text-xs text-muted-foreground sm:inline">
+                {route.section}
+              </span>
+              <span
+                className="hidden text-xs text-muted-foreground sm:inline"
+                aria-hidden="true"
+              >
+                /
+              </span>
+              <span className="truncate text-[13px] font-medium text-foreground">
+                {route.page}
+              </span>
+            </>
+          ) : (
+            <span className="truncate text-[13px] font-medium text-foreground">
+              {route.section}
+            </span>
+          )}
+        </div>
+
+        <div className="flex-1" />
+
+        <div
+          className="hidden items-center gap-1 xl:flex"
+          data-testid="topbar-quick-actions"
+          aria-label="Quick actions"
+        >
+          <Link
+            href="/strategies"
+            className="rounded-md px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            Strategy Bank
+          </Link>
+          <Link
+            href="/testing"
+            className="rounded-md px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            Test &amp; Validate
+          </Link>
+          <Link
+            href="/readiness"
+            className="rounded-md px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            Readiness
+          </Link>
+          {hasAccess("trader") ? (
+            <Link
+              href="/builder?new=1"
+              className="inline-flex h-7 items-center gap-1 rounded-md bg-primary px-2.5 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            >
+              <span aria-hidden="true">+</span> New Strategy
+            </Link>
+          ) : null}
+        </div>
+
+        <button
+          type="button"
+          onClick={openCommandPalette}
+          className="hidden items-center justify-between gap-2 rounded-md border border-border/60 bg-muted/30 px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:border-border hover:text-foreground sm:flex xl:min-w-[220px] 2xl:min-w-[280px]"
+        >
+          <Search className="h-3.5 w-3.5" aria-hidden="true" />
+          <span className="hidden md:inline">Search or jump to a page</span>
+        </button>
+
+        <span
+          className={cn(
+            "hidden rounded border px-1.5 py-0.5 font-mono text-xs font-semibold tracking-wide md:inline",
+            IS_LIVE
+              ? "border-market-bearish/40 bg-market-bearish/10 text-market-bearish"
+              : "border-border/60 bg-muted/30 text-muted-foreground",
+          )}
+          title={
+            IS_LIVE
+              ? "Live trading environment"
+              : "Paper environment — no real orders are routed"
+          }
+        >
+          {ENVIRONMENT_LABEL}
+        </span>
+
+        <div className="flex items-center gap-1 border-l border-border/40 pl-1">
+          <button
+            type="button"
+            onClick={toggleFocusMode}
+            data-testid="focus-mode-toggle"
+            aria-label={focusMode ? "Exit focus mode" : "Enter focus mode"}
+            aria-pressed={focusMode}
+            title={focusMode ? "Exit focus mode (Esc)" : "Focus mode (Ctrl+Shift+F)"}
+            className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            {focusMode ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+          </button>
+          <ThemeToggle />
+        </div>
+
+        <div className="relative" ref={menuRef}>
+          <button
+            type="button"
+            onClick={() => setMenuOpen((v) => !v)}
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            aria-label="Account menu"
+            className="flex h-7 w-7 items-center justify-center rounded-full bg-primary/15 text-xs font-medium text-primary transition-colors hover:bg-primary/25 focus-visible:outline-none"
+          >
+            {initials}
+          </button>
+
+          {menuOpen && (
+            <div
+              role="menu"
+              aria-label="Account"
+              className="absolute right-0 top-[calc(100%+8px)] w-56 overflow-hidden rounded-lg border border-border bg-popover p-1 shadow-xl"
+            >
+              <div className="border-b border-border/60 px-3 py-2">
+                <p className="truncate text-xs font-medium text-foreground">
+                  {user?.name || "Not signed in"}
+                </p>
+                <p className="truncate text-xs text-muted-foreground">
+                  {user?.email || "offline session"}
+                </p>
+                {user?.role && (
+                  <p className="mt-1 inline-block rounded bg-muted/50 px-1.5 py-0.5 text-xs uppercase tracking-wide text-muted-foreground">
+                    {user.role} · {ENVIRONMENT_LABEL}
+                  </p>
+                )}
+              </div>
+
+              <Link
+                href="/strategy-factory"
+                role="menuitem"
+                onClick={() => setMenuOpen(false)}
+                className="flex items-center gap-2 rounded-md px-3 py-2 text-xs text-foreground transition-colors hover:bg-muted"
+              >
+                <ExternalLink className="h-3.5 w-3.5 text-muted-foreground" />
+                Platform overview
+              </Link>
+
+              <Link
+                href="/settings"
+                role="menuitem"
+                onClick={() => setMenuOpen(false)}
+                className="flex items-center gap-2 rounded-md px-3 py-2 text-xs text-foreground transition-colors hover:bg-muted"
+              >
+                <SettingsIcon className="h-3.5 w-3.5 text-muted-foreground" />
+                Settings
+              </Link>
+
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false);
+                  useHelpStore.getState().openPanel(getHelpTopicForPath(pathname) ?? undefined);
+                }}
+                className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-xs text-foreground transition-colors hover:bg-muted"
+              >
+                <HelpCircle className="h-3.5 w-3.5 text-muted-foreground" />
+                Help for this page
+              </button>
+
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false);
+                  window.dispatchEvent(new CustomEvent("osf-open-shortcuts"));
+                }}
+                className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-xs text-foreground transition-colors hover:bg-muted"
+              >
+                <Keyboard className="h-3.5 w-3.5 text-muted-foreground" />
+                Keyboard shortcuts
+              </button>
+
+              <button
+                type="button"
+                role="menuitem"
+                onClick={handleLogout}
+                className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-xs text-foreground transition-colors hover:bg-muted"
+              >
+                <LogOut className="h-3.5 w-3.5 text-muted-foreground" />
+                Sign out
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </header>

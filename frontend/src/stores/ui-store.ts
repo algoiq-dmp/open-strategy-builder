@@ -1,51 +1,64 @@
 import { create } from "zustand";
+import { persist } from "zustand/middleware";
 
+export type DensityMode = "compact" | "comfortable" | "presentation";
+
+const DENSITY_CYCLE: DensityMode[] = ["comfortable", "compact", "presentation"];
+
+/**
+ * UI state that is actually consumed.
+ *
+ * `searchQuery`, `notifications` and `activeModal` were removed: nothing read
+ * them (search is handled by the command palette, toasts by ToastProvider, and
+ * modals by their own components). Keeping unused state is a trap for future
+ * contributors.
+ *
+ * P3: `density` and `focusMode` are persisted display preferences. They are
+ * applied to `<html data-density data-focus-mode>` by AppFrame so CSS tokens
+ * (and the 12px type floor) stay in one place.
+ */
 interface UIState {
   sidebarOpen: boolean;
   theme: "dark" | "light";
-  searchQuery: string;
-  notifications: Notification[];
-  activeModal: string | null;
+  density: DensityMode;
+  focusMode: boolean;
 
   toggleSidebar: () => void;
   setSidebarOpen: (open: boolean) => void;
   setTheme: (theme: "dark" | "light") => void;
-  setSearchQuery: (query: string) => void;
-  addNotification: (notification: Notification) => void;
-  removeNotification: (id: string) => void;
-  setActiveModal: (modal: string | null) => void;
+  setDensity: (density: DensityMode) => void;
+  cycleDensity: () => void;
+  setFocusMode: (enabled: boolean) => void;
+  toggleFocusMode: () => void;
 }
 
-export interface Notification {
-  id: string;
-  type: "INFO" | "SUCCESS" | "WARNING" | "ERROR";
-  title: string;
-  message: string;
-  timestamp: Date;
-  read: boolean;
-}
+export const useUIStore = create<UIState>()(
+  persist(
+    (set) => ({
+      sidebarOpen: true,
+      theme: "dark",
+      density: "comfortable",
+      focusMode: false,
 
-export const useUIStore = create<UIState>((set, get) => ({
-  sidebarOpen: true,
-  theme: "dark",
-  searchQuery: "",
-  notifications: [],
-  activeModal: null,
-
-  toggleSidebar: () => set((state) => ({ sidebarOpen: !state.sidebarOpen })),
-  setSidebarOpen: (open) => set({ sidebarOpen: open }),
-  setTheme: (theme) => set({ theme }),
-  setSearchQuery: (query) => set({ searchQuery: query }),
-
-  addNotification: (notification) =>
-    set((state) => ({
-      notifications: [...state.notifications, notification],
-    })),
-
-  removeNotification: (id) =>
-    set((state) => ({
-      notifications: state.notifications.filter((n) => n.id !== id),
-    })),
-
-  setActiveModal: (modal) => set({ activeModal: modal }),
-}));
+      toggleSidebar: () => set((state) => ({ sidebarOpen: !state.sidebarOpen })),
+      setSidebarOpen: (open) => set({ sidebarOpen: open }),
+      setTheme: (theme) => set({ theme }),
+      setDensity: (density) => set({ density }),
+      cycleDensity: () =>
+        set((state) => {
+          const index = DENSITY_CYCLE.indexOf(state.density);
+          return { density: DENSITY_CYCLE[(index + 1) % DENSITY_CYCLE.length] };
+        }),
+      setFocusMode: (enabled) => set({ focusMode: enabled }),
+      toggleFocusMode: () => set((state) => ({ focusMode: !state.focusMode })),
+    }),
+    {
+      name: "osf-ui-preferences",
+      partialize: (state) => ({
+        theme: state.theme,
+        density: state.density,
+        focusMode: state.focusMode,
+      }),
+    },
+  ),
+);

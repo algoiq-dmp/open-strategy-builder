@@ -1,10 +1,15 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { useStrategyStore } from "@/stores/strategy-store";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, Input, Label, Button, Badge, Select, Separator } from "@/components/ui";
+import { Card, CardHeader, CardTitle, CardDescription, CardContent, Input, Label, Button, Badge, Select, ConfirmDialog, useToast } from "@/components/ui";
 import { strategyFamilies, getDefaultLegsForFamily } from "@/lib/strategy-families";
-import { StrategyFamily } from "@/types";
+import { LLMService } from "@/services/llm-service";
+import { StrategyFamily, StrategyInfo } from "@/types";
+import { StepContainer, StepCard } from "@/components/builder/step-container";
+import { HelpTrigger } from "@/components/help";
+import { KbSuggestions } from "@/components/builder/kb-suggestions";
+import { MarketEligibilitySection } from "@/components/builder/market-eligibility-section";
 
 const familyIcons: Record<string, React.ReactNode> = {
   straddle: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 2v20M2 12h20" /><circle cx="12" cy="12" r="8" opacity="0.3" /></svg>,
@@ -21,36 +26,127 @@ const familyIcons: Record<string, React.ReactNode> = {
   "multi-leg": <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 6h18M3 12h18M3 18h18" /><circle cx="6" cy="6" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="18" cy="18" r="1" /></svg>,
 };
 
+const OBJECTIVE_OPTIONS = [
+  { value: "INCOME", label: "Income Generation" },
+  { value: "GROWTH", label: "Capital Growth" },
+  { value: "HEDGE", label: "Hedging" },
+  { value: "SPECULATION", label: "Speculation" },
+  { value: "ARBITRAGE", label: "Arbitrage" },
+  { value: "RANGE_INCOME", label: "Range Income" },
+  { value: "THETA_PLAY", label: "Theta Play" },
+  { value: "VOLATILITY_LONG", label: "Volatility Long" },
+  { value: "DIRECTIONAL_BULLISH", label: "Directional Bullish" },
+  { value: "DIRECTIONAL_BEARISH", label: "Directional Bearish" },
+  { value: "HEDGED_LONG", label: "Hedged Long" },
+];
+
+function objectiveOptionsFor(current: string | undefined): { value: string; label: string }[] {
+  if (!current || OBJECTIVE_OPTIONS.some((option) => option.value === current)) {
+    return OBJECTIVE_OPTIONS;
+  }
+  return [...OBJECTIVE_OPTIONS, { value: current, label: current }];
+}
+
 export function FamilyStep() {
   const { strategy, updateStrategyInfo, setFamily, setLegs, nextStep } = useStrategyStore();
+  const { addToast } = useToast();
   const { info } = strategy;
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiSuggestion, setAiSuggestion] = useState<{ recommendedName: string; description: string; riskProfile: string; suggestions: { field: string; value: string; reason: string }[] } | null>(null);
+  const [pendingFamily, setPendingFamily] = useState<StrategyFamily | null>(null);
 
-  const handleSelectFamily = (family: StrategyFamily) => {
-    setFamily(family);
-    if (family !== "CUSTOM") {
-      const defaultLegs = getDefaultLegsForFamily(family);
-      setLegs(defaultLegs);
-    } else {
-      setLegs([]);
+  const handleAiSuggest = async () => {
+    if (!info.family || info.family === "CUSTOM") return;
+    setAiLoading(true);
+    try {
+      const s = await LLMService.suggestStrategy(info.family as string);
+      setAiSuggestion(s);
+    } catch (err) {
+      addToast({
+        type: "error",
+        title: "AI suggestion failed",
+        message: err instanceof Error ? err.message : "The AI service is unavailable. Check the backend LLM configuration.",
+      });
+    } finally {
+      setAiLoading(false);
     }
   };
 
+  const applyAiSuggestion = () => {
+    if (!aiSuggestion) return;
+    const patch: Partial<StrategyInfo> = {
+      name: aiSuggestion.recommendedName,
+      description: aiSuggestion.description,
+      riskProfile: aiSuggestion.riskProfile as StrategyInfo["riskProfile"],
+    };
+    // Apply the remaining suggestion rows as well, so the button does what the
+    // list above it promises.
+    for (const suggestion of aiSuggestion.suggestions ?? []) {
+      const value = suggestion.value;
+      switch (suggestion.field.toLowerCase()) {
+        case "owner":
+        case "desk":
+          patch.owner = value;
+          break;
+        case "objective":
+          patch.objective = value;
+          break;
+        case "version":
+          patch.version = value;
+          break;
+        case "notes":
+          patch.notes = value;
+          break;
+        default:
+          break;
+      }
+    }
+    updateStrategyInfo(patch);
+    setAiSuggestion(null);
+  };
+
+  const applyFamily = (family: StrategyFamily) => {
+    setFamily(family);
+    setLegs(family === "CUSTOM" ? [] : getDefaultLegsForFamily(family));
+  };
+
+  const handleSelectFamily = (family: StrategyFamily) => {
+    // Clicking the card that is already selected must never re-seed the legs.
+    if (family === info.family) return;
+    // Changing family would replace any leg customisation, so confirm first.
+    if (strategy.legs.length > 0) {
+      setPendingFamily(family);
+      return;
+    }
+    applyFamily(family);
+  };
+
+  const confirmFamilyChange = () => {
+    if (!pendingFamily) return;
+    applyFamily(pendingFamily);
+    setPendingFamily(null);
+  };
+
   return (
-    <div className="space-y-6 max-w-4xl">
+    <StepContainer className="space-y-6 max-w-4xl 2xl:max-w-none">
       <div>
-        <h2 className="text-xl font-bold text-foreground">Strategy Family</h2>
+        <div className="flex items-center gap-2">
+          <h2 className="text-xl font-bold text-foreground">Strategy Family</h2>
+          <HelpTrigger topicId="family-selection" />
+        </div>
         <p className="text-sm text-muted-foreground mt-1">
           Select the strategy family. This determines the default leg structure.
         </p>
       </div>
 
+      <StepCard delay={0.05}>
       <Card>
         <CardHeader>
           <CardTitle className="text-sm font-medium">Select Family</CardTitle>
           <CardDescription>Choose a pre-configured strategy template or start from scratch</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
             {strategyFamilies.map((fam) => (
               <button
                 key={fam.id}
@@ -88,7 +184,9 @@ export function FamilyStep() {
           </div>
         </CardContent>
       </Card>
+      </StepCard>
 
+      <StepCard delay={0.1}>
       <Card>
         <CardHeader>
           <CardTitle className="text-sm font-medium">Strategy Details</CardTitle>
@@ -125,11 +223,11 @@ export function FamilyStep() {
               onChange={(e) => updateStrategyInfo({ description: e.target.value })}
             />
           </div>
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
             <div className="space-y-2">
               <Label>Risk Profile</Label>
-              <div className="flex gap-2">
-                {(["LOW", "MEDIUM", "HIGH", "EXTREME"] as const).map((risk) => (
+              <div className="flex flex-wrap gap-2">
+                {(["LOW", "MEDIUM", "HIGH", "EXTREME", "DEFINED"] as const).map((risk) => (
                   <button key={risk} onClick={() => updateStrategyInfo({ riskProfile: risk })}
                     className={`flex-1 rounded-md border px-2 py-1.5 text-xs font-medium transition-all ${
                       info.riskProfile === risk ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:border-muted-foreground"
@@ -139,7 +237,7 @@ export function FamilyStep() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="objective">Objective</Label>
-              <Select id="objective" options={[{ value: "INCOME", label: "Income Generation" }, { value: "GROWTH", label: "Capital Growth" }, { value: "HEDGE", label: "Hedging" }, { value: "SPECULATION", label: "Speculation" }, { value: "ARBITRAGE", label: "Arbitrage" }]}
+              <Select id="objective" options={objectiveOptionsFor(info.objective)}
                 value={info.objective} onChange={(e) => updateStrategyInfo({ objective: e.target.value })} placeholder="Select objective" />
             </div>
             <div className="space-y-2">
@@ -149,6 +247,65 @@ export function FamilyStep() {
           </div>
         </CardContent>
       </Card>
+      </StepCard>
+
+      <StepCard delay={0.12}>
+        <MarketEligibilitySection />
+      </StepCard>
+
+      {info.family && info.family !== "CUSTOM" && (
+      <StepCard delay={0.15}>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <div>
+              <CardTitle className="text-sm font-medium">AI Assistant</CardTitle>
+              <CardDescription>Get AI-powered suggestions for your strategy</CardDescription>
+            </div>
+            <Button variant="outline" size="sm" onClick={handleAiSuggest} disabled={aiLoading}>
+              {aiLoading ? (
+                <span className="flex items-center gap-1.5">
+                  <svg className="h-3.5 w-3.5 animate-spin" viewBox="0 0 24 24" fill="none"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" /><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" /></svg>
+                  Thinking...
+                </span>
+              ) : (
+                <span className="flex items-center gap-1.5">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 2a4 4 0 0 0-4 4c0 2 4 6 4 6s4-4 4-6a4 4 0 0 0-4-4z" /><path d="M12 14v4" /><path d="M12 22v-2" /></svg>
+                  AI Suggest
+                </span>
+              )}
+            </Button>
+          </CardHeader>
+          {aiSuggestion && (
+            <CardContent className="border-t border-border/50 pt-4 space-y-3">
+              <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 space-y-2">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <p className="text-xs font-medium text-foreground">{aiSuggestion.recommendedName}</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">{aiSuggestion.description}</p>
+                  </div>
+                  <Badge variant={aiSuggestion.riskProfile === "HIGH" || aiSuggestion.riskProfile === "EXTREME" ? "warning" : "info"} size="sm">{aiSuggestion.riskProfile}</Badge>
+                </div>
+                <div className="space-y-1">
+                  {aiSuggestion.suggestions.map((s, i) => (
+                    <div key={i} className="flex items-center justify-between text-xs">
+                      <span className="text-muted-foreground">{s.field}:</span>
+                      <span className="text-foreground font-medium">{s.value}</span>
+                    </div>
+                  ))}
+                </div>
+                <Button size="sm" variant="outline" className="w-full text-xs" onClick={applyAiSuggestion}>
+                  Apply Suggestions
+                </Button>
+              </div>
+            </CardContent>
+          )}
+        </Card>
+      </StepCard>
+      )}
+
+      {info.family && info.family !== "CUSTOM" && (
+        <KbSuggestions searchTerm={info.family.replace(/_/g, " ")} />
+      )}
 
       <div className="flex items-center justify-between">
         <div />
@@ -157,6 +314,16 @@ export function FamilyStep() {
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="9 18 15 12 9 6" /></svg>
         </Button>
       </div>
-    </div>
+
+      <ConfirmDialog
+        open={!!pendingFamily}
+        onClose={() => setPendingFamily(null)}
+        onConfirm={confirmFamilyChange}
+        title="Replace leg configuration?"
+        message={`Your ${strategy.legs.length} configured leg(s) will be replaced by the ${pendingFamily ?? "new"} family defaults, and per-leg targets will be cleared.`}
+        confirmLabel="Replace legs"
+        variant="destructive"
+      />
+    </StepContainer>
   );
 }

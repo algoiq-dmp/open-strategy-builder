@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Strategy Builder — Kuber Alpha OSF",
+  title: "Strategy Builder — Strategy Factory",
   description: "Design algorithmic options strategies without code",
 };
 

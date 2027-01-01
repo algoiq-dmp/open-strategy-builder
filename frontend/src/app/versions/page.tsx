@@ -1,215 +1,266 @@
 "use client";
 
 import React, { useState } from "react";
-import { Sidebar } from "@/components/layout/sidebar";
-import { Topbar } from "@/components/layout/topbar";
-import { PageContainer } from "@/components/layout/page-container";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { AppShell } from "@/components/layout/app-shell";
 import {
-  Card, CardContent, Badge, Button, Separator,
-  AnimatedPage, StaggerContainer, StaggerItem, Breadcrumb,
-  Tabs, TabsList, TabsTrigger, TabsContent, ConfirmDialog, useToast,
+  Card, CardContent, Badge, Button, AnimatedPage, StaggerContainer, StaggerItem,
+  Tabs, TabsList, TabsTrigger, TabsContent, ConfirmDialog, EmptyState, useToast,
 } from "@/components/ui";
-
-interface VersionEntry {
-  id: string;
-  strategy: string;
-  version: number;
-  status: string;
-  date: string;
-  changes: string;
-  author: string;
-  snapshot?: Record<string, unknown>;
-}
-
-const versions: VersionEntry[] = [
-  { id: "v1", strategy: "Delta Neutral Iron Condor", version: 7, status: "ACTIVE", date: "2026-07-10", changes: "Updated hedge parameters", author: "Quant Desk" },
-  { id: "v2", strategy: "Bull Put Spread V2", version: 3, status: "READY", date: "2026-07-08", changes: "Added trailing stop", author: "Options Team" },
-  { id: "v3", strategy: "IV Crush Capture", version: 2, status: "DRAFT", date: "2026-07-05", changes: "Adjustment order changed", author: "Vol Arb" },
-  { id: "v4", strategy: "Delta Neutral Iron Condor", version: 6, status: "ARCHIVED", date: "2026-07-01", changes: "Risk limits updated", author: "Quant Desk" },
-  { id: "v5", strategy: "Short Straddle Monthly", version: 5, status: "ACTIVE", date: "2026-06-28", changes: "Exit logic refined", author: "Income Desk" },
-];
-
-const auditLog = [
-  { id: "a1", action: "VERSION_CREATED", strategy: "Delta Neutral Iron Condor", detail: "v7 created", user: "Quant Desk", timestamp: "2026-07-10T14:30:00Z" },
-  { id: "a2", action: "STRATEGY_UPDATED", strategy: "Bull Put Spread V2", detail: "Stop loss modified", user: "Options Team", timestamp: "2026-07-08T11:20:00Z" },
-  { id: "a3", action: "VERSION_ROLLBACK", strategy: "IV Crush Capture", detail: "Rolled back to v1", user: "Vol Arb", timestamp: "2026-07-05T09:15:00Z" },
-  { id: "a4", action: "STRATEGY_CLONED", strategy: "Theta Decay Scalper", detail: "Cloned from Short Straddle v5", user: "Scalping Desk", timestamp: "2026-07-03T16:45:00Z" },
-  { id: "a5", action: "STRATEGY_EXPORTED", strategy: "Delta Neutral Iron Condor", detail: "Exported as JSON", user: "Quant Desk", timestamp: "2026-07-02T10:00:00Z" },
-];
-
-const compareVersions = [
-  { field: "Entry Rules", v6: "RSI > 70, Price < EMA20", v7: "RSI > 65, Price < EMA20, Volume > 1.5x" },
-  { field: "Stop Loss", v6: "Combined Premium: 5000", v7: "Combined Premium: 4500, ATR Trailing" },
-  { field: "Hedge", v6: "Fixed 2% OTM", v7: "Dynamic Delta Hedge" },
-  { field: "Position Size", v6: "Fixed 2 Lots", v7: "Capital %: 15%" },
-  { field: "Adjustments", v6: "1 template", v7: "3 templates (Price, Delta, Premium)" },
-];
+import { StrategyService } from "@/services/backend-service";
+import { PageHeader } from "@/components/layout";
+import { formatCompactDateTime } from "@/lib/utils";
 
 export default function VersionsPage() {
+  const { addToast } = useToast();
+  const queryClient = useQueryClient();
   const [rollbackTarget, setRollbackTarget] = useState<string | null>(null);
   const [compareTarget, setCompareTarget] = useState<string | null>(null);
-  const { addToast } = useToast();
+  const [rollingBack, setRollingBack] = useState(false);
+  const [tab, setTab] = useState("versions");
 
-  const handleRollback = (id: string) => {
-    addToast({ type: "success", title: "Version restored", message: "Strategy has been rolled back to the selected version." });
-    setRollbackTarget(null);
+  const { data, isLoading, isError, refetch } = useQuery({
+    queryKey: ["versions"],
+    queryFn: async () => {
+      const [versions, auditLog] = await Promise.all([
+        StrategyService.getVersions(),
+        StrategyService.getAuditLog(),
+      ]);
+      return { versions, auditLog };
+    },
+  });
+
+  const versions = data?.versions ?? [];
+  const auditLog = data?.auditLog ?? [];
+  const selected = versions.find((v) => v.id === compareTarget) ?? null;
+
+  const handleRollback = async (versionId: string) => {
+    const target = versions.find((v) => v.id === versionId);
+    const strategyId = target?.strategyId;
+    if (!target || !strategyId) {
+      addToast({
+        type: "error",
+        title: "Rollback unavailable",
+        message: "This version has no strategy reference to roll back to.",
+      });
+      setRollbackTarget(null);
+      return;
+    }
+    setRollingBack(true);
+    try {
+      await StrategyService.rollbackVersion(strategyId, versionId);
+      await queryClient.invalidateQueries({ queryKey: ["versions"] });
+      await queryClient.invalidateQueries({ queryKey: ["strategies"] });
+      addToast({
+        type: "success",
+        title: "Version restored",
+        message: `${target.strategyName} was rolled back to v${target.version}.`,
+      });
+    } catch (err) {
+      addToast({
+        type: "error",
+        title: "Rollback failed",
+        message: err instanceof Error ? err.message : "The backend rejected the rollback.",
+      });
+    } finally {
+      setRollingBack(false);
+      setRollbackTarget(null);
+    }
   };
 
   return (
-    <>
-      <Sidebar /><Topbar />
-      <PageContainer>
-        <AnimatedPage>
-          <div className="space-y-6">
-            <StaggerContainer>
-              <StaggerItem>
-                <Breadcrumb items={[{ label: "Version History" }]} />
-                <div>
-                  <h1 className="text-2xl font-bold">Version History</h1>
-                  <p className="text-sm text-muted-foreground mt-1">Track changes, rollback, and compare versions</p>
-                </div>
-              </StaggerItem>
+    <AppShell>
+      <AnimatedPage>
+        <div className="space-y-3">
+          <StaggerContainer>
+            <StaggerItem>
+              <PageHeader helpTopic="versions"
+                title="Version History"
+                subtitle="Track changes, rollback and audit history"
+                className="pb-0"
+              />
+            </StaggerItem>
 
-              <StaggerItem>
-                <Tabs value="versions" onValueChange={() => {}}>
-                  <TabsList>
-                    <TabsTrigger value="versions" badge={versions.length}>Versions</TabsTrigger>
-                    <TabsTrigger value="compare">Compare</TabsTrigger>
-                    <TabsTrigger value="audit" badge={auditLog.length}>Audit Log</TabsTrigger>
-                  </TabsList>
+            <StaggerItem>
+              <Tabs value={tab} onValueChange={setTab}>
+                <TabsList>
+                  <TabsTrigger value="versions" badge={versions.length}>Versions</TabsTrigger>
+                  <TabsTrigger value="compare">Compare</TabsTrigger>
+                  <TabsTrigger value="audit" badge={auditLog.length}>Audit Log</TabsTrigger>
+                </TabsList>
 
-                  <TabsContent value="versions">
-                    <Card>
+                <TabsContent value="versions">
+                  <Card className="border border-border/50 bg-[hsl(var(--surface))]">
+                    {isLoading ? (
+                      <div className="space-y-px p-3">
+                        {[1, 2, 3].map((i) => (
+                          <div key={i} className="h-14 animate-pulse rounded bg-muted/30" />
+                        ))}
+                      </div>
+                    ) : isError ? (
+                      <EmptyState
+                        title="Version history unavailable"
+                        description="The backend did not respond."
+                        action={{ label: "Retry", onClick: () => void refetch() }}
+                      />
+                    ) : versions.length === 0 ? (
+                      <EmptyState
+                        title="No versions recorded"
+                        description="Saving a strategy creates its first version snapshot."
+                      />
+                    ) : (
                       <div className="divide-y divide-border">
                         {versions.map((v) => (
-                          <div key={v.id} className="flex items-center justify-between p-4 hover:bg-muted/30 transition-colors group">
-                            <div className="flex items-center gap-4">
-                              <div className="flex h-8 w-8 items-center justify-center rounded-md bg-muted text-xs font-mono font-bold text-muted-foreground">
+                          <div key={v.id} className="group flex flex-wrap items-center justify-between gap-3 p-3 transition-colors hover:bg-muted/30">
+                            <div className="flex min-w-0 flex-1 items-center gap-4">
+                              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-muted font-mono text-xs font-bold text-muted-foreground">
                                 v{v.version}
                               </div>
-                              <div>
-                                <p className="text-sm font-medium text-foreground">{v.strategy}</p>
-                                <div className="flex items-center gap-2 mt-1">
-                                  <span className="text-xs text-muted-foreground">{v.date}</span>
-                                  <span className="text-xs text-muted-foreground">by {v.author}</span>
+                              <div className="min-w-0 flex-1">
+                                <p className="truncate text-sm font-medium text-foreground" title={v.strategyName}>{v.strategyName}</p>
+                                <div className="mt-1 flex min-w-0 flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                                  <span className="shrink-0">{v.date}</span>
+                                  <span className="shrink-0">by {v.author}</span>
+                                  <span className="min-w-0 max-w-full truncate" title={String(v.changes)}>{v.changes}</span>
                                 </div>
                               </div>
                             </div>
-                            <div className="flex items-center gap-3">
-                              <Badge variant={v.status === "ACTIVE" ? "success" : v.status === "READY" ? "info" : v.status === "DRAFT" ? "neutral" : "destructive"} size="sm">
-                                {v.status}
+                            <div className="flex shrink-0 items-center gap-3">
+                              <Badge
+                                variant={
+                                  v.status === "ACTIVE" ? "success"
+                                    : v.status === "READY" ? "info"
+                                      : v.status === "DRAFT" ? "neutral"
+                                        : "destructive"
+                                }
+                                size="sm"
+                              >
+                                {v.status || "SNAPSHOT"}
                               </Badge>
-                              <span className="text-xs text-muted-foreground max-w-[180px] truncate hidden sm:block">{v.changes}</span>
-                              <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                                <button
+                              <div className="flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+                                <Button
+                                  size="icon-sm"
+                                  variant="ghost"
+                                  aria-label={`Compare ${v.strategyName} v${v.version}`}
                                   onClick={() => setCompareTarget(v.id)}
-                                  className="p-1.5 rounded text-muted-foreground hover:text-foreground hover:bg-muted"
-                                  aria-label="Compare version"
                                 >
                                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="20" x2="18" y2="10" /><line x1="12" y1="20" x2="12" y2="4" /><line x1="6" y1="20" x2="6" y2="14" /></svg>
-                                </button>
-                                <button
+                                </Button>
+                                <Button
+                                  size="icon-sm"
+                                  variant="ghost"
+                                  aria-label={`Roll back to v${v.version}`}
                                   onClick={() => setRollbackTarget(v.id)}
-                                  className="p-1.5 rounded text-muted-foreground hover:text-yellow-400 hover:bg-yellow-500/10"
-                                  aria-label="Rollback to this version"
                                 >
                                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="1 4 1 10 7 10" /><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" /></svg>
-                                </button>
+                                </Button>
                               </div>
                             </div>
                           </div>
                         ))}
                       </div>
-                    </Card>
-                  </TabsContent>
+                    )}
+                  </Card>
+                </TabsContent>
 
-                  <TabsContent value="compare">
-                    <Card>
-                      <CardContent className="p-4">
-                        {compareTarget ? (
-                          <div className="space-y-4">
-                            <div className="flex items-center justify-between mb-2">
-                              <h3 className="text-sm font-semibold text-foreground">
-                                Delta Neutral Iron Condor: v6 vs v7
-                              </h3>
-                              <Button variant="outline" size="sm" onClick={() => setCompareTarget(null)}>
-                                Clear
-                              </Button>
-                            </div>
-                            <div className="overflow-hidden rounded-lg border border-border">
-                              <table className="w-full text-sm">
-                                <thead>
-                                  <tr className="border-b border-border bg-muted/50">
-                                    <th className="text-left p-3 text-xs font-medium text-muted-foreground">Component</th>
-                                    <th className="text-left p-3 text-xs font-medium text-muted-foreground">v6 (Previous)</th>
-                                    <th className="text-left p-3 text-xs font-medium text-muted-foreground">v7 (Current)</th>
+                <TabsContent value="compare">
+                  <Card className="border border-border/50 bg-[hsl(var(--surface))]">
+                    <CardContent className="p-3">
+                      {selected ? (
+                        <div className="space-y-3">
+                          <div className="flex items-center justify-between">
+                            <h3 className="text-sm font-semibold text-foreground">
+                              {selected.strategyName} · v{selected.version}
+                            </h3>
+                            <Button variant="outline" size="sm" onClick={() => setCompareTarget(null)}>
+                              Clear
+                            </Button>
+                          </div>
+                          <div className="overflow-hidden rounded-lg border border-border">
+                            <table className="w-full text-sm">
+                              <tbody className="divide-y divide-border">
+                                {[
+                                  ["Snapshot date", selected.date],
+                                  ["Author", selected.author],
+                                  ["Change", selected.changes],
+                                  ["Status", selected.status || "SNAPSHOT"],
+                                ].map(([field, value]) => (
+                                  <tr key={field}>
+                                    <td className="w-40 p-3 text-xs font-medium text-muted-foreground">{field}</td>
+                                    <td className="p-3 text-xs text-foreground">{value}</td>
                                   </tr>
-                                </thead>
-                                <tbody className="divide-y divide-border">
-                                  {compareVersions.map((cmp) => (
-                                    <tr key={cmp.field} className="hover:bg-muted/20">
-                                      <td className="p-3 text-xs font-medium text-foreground">{cmp.field}</td>
-                                      <td className="p-3 text-xs text-muted-foreground">{cmp.v6}</td>
-                                      <td className="p-3 text-xs text-foreground">{cmp.v7}</td>
-                                    </tr>
-                                  ))}
-                                </tbody>
-                              </table>
-                            </div>
+                                ))}
+                              </tbody>
+                            </table>
                           </div>
-                        ) : (
-                          <div className="text-center py-8">
-                            <p className="text-sm text-muted-foreground">Select a version to compare</p>
-                            <p className="text-xs text-muted-foreground mt-1">Click the compare icon on any version to see changes</p>
-                          </div>
-                        )}
-                      </CardContent>
-                    </Card>
-                  </TabsContent>
+                          <p className="text-xs text-muted-foreground">
+                            Field-level diffs require both package snapshots; use Export in the
+                            builder to compare generated packages offline.
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="py-8 text-center">
+                          <p className="text-sm text-muted-foreground">Select a version to inspect</p>
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            Use the compare icon on any version row.
+                          </p>
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+                </TabsContent>
 
-                  <TabsContent value="audit">
-                    <Card>
+                <TabsContent value="audit">
+                  <Card className="border border-border/50 bg-[hsl(var(--surface))]">
+                    {auditLog.length === 0 ? (
+                      <EmptyState
+                        title="No audit entries"
+                        description="Mutations are recorded here once the backend has history."
+                      />
+                    ) : (
                       <div className="divide-y divide-border">
                         {auditLog.map((entry) => (
-                          <div key={entry.id} className="flex items-start gap-4 p-4">
-                            <div className={`mt-0.5 h-2 w-2 rounded-full shrink-0 ${
-                              entry.action.startsWith("VERSION") ? "bg-blue-400" :
-                              entry.action === "STRATEGY_UPDATED" ? "bg-yellow-400" :
-                              "bg-green-400"
-                            }`} />
-                            <div className="flex-1 min-w-0">
+                          <div key={entry.id} className="flex items-start gap-3 p-3">
+                            <div
+                              className={`mt-0.5 h-2 w-2 shrink-0 rounded-full ${
+                                entry.action.startsWith("VERSION") ? "bg-primary"
+                                  : entry.action === "STRATEGY_UPDATED" ? "bg-accent"
+                                    : "bg-market-bullish"
+                              }`}
+                            />
+                            <div className="min-w-0 flex-1">
                               <div className="flex items-center gap-2">
-                                <Badge variant="outline" size="sm" className="font-mono text-[10px]">
+                                <Badge variant="outline" size="sm" className="font-mono text-xs">
                                   {entry.action}
                                 </Badge>
-                                <span className="text-xs font-medium text-foreground">{entry.strategy}</span>
+                                <span className="text-xs font-medium text-foreground">{entry.strategyName}</span>
                               </div>
-                              <p className="text-xs text-muted-foreground mt-0.5">{entry.detail}</p>
-                              <p className="text-[10px] text-muted-foreground mt-0.5">
-                                {entry.user} · {new Date(entry.timestamp).toLocaleString()}
+                              <p className="mt-0.5 text-xs text-muted-foreground">Version {entry.version || "—"}</p>
+                              <p className="mt-0.5 font-mono text-xs text-muted-foreground">
+                                {entry.user} · {formatCompactDateTime(entry.timestamp)}
                               </p>
                             </div>
                           </div>
                         ))}
                       </div>
-                    </Card>
-                  </TabsContent>
-                </Tabs>
-              </StaggerItem>
-            </StaggerContainer>
-          </div>
-        </AnimatedPage>
-      </PageContainer>
+                    )}
+                  </Card>
+                </TabsContent>
+              </Tabs>
+            </StaggerItem>
+          </StaggerContainer>
+        </div>
+      </AnimatedPage>
 
       <ConfirmDialog
         open={!!rollbackTarget}
-        onClose={() => setRollbackTarget(null)}
-        onConfirm={() => rollbackTarget && handleRollback(rollbackTarget)}
-        title="Rollback Version"
-        message="Are you sure you want to rollback to this version? The current configuration will be replaced."
-        confirmLabel="Rollback"
+        onClose={() => (rollingBack ? null : setRollbackTarget(null))}
+        onConfirm={() => rollbackTarget && void handleRollback(rollbackTarget)}
+        title="Roll back version"
+        message="Restore this snapshot? The strategy configuration will be replaced by the selected version."
+        confirmLabel={rollingBack ? "Restoring…" : "Roll back"}
         variant="destructive"
       />
-    </>
+    </AppShell>
   );
 }
