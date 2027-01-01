@@ -1,9 +1,11 @@
 # Strategy Builder Readiness Score with Kavach Parameters & Adjustment Trades — Phase 0 Spec Freeze
 
 **Date:** 02 Jan 2027
-**Status:** **PHASE 0 COMPLETE — SPEC FROZEN / APPROVED FOR IMPLEMENTATION**
+**Status:** **PHASES 0–4 IMPLEMENTED — PHASE 5 CLOSEOUT**
 **Feature:** Additive Strategy Builder readiness score (0–100) covering core configuration, Kavach parameters, adjustment plan/actions and read-only adjustment-trade evidence.
-**Scope of this phase:** documentation + shared scoring vectors only. **No application code, schema, config, flag, external call or deployment changed in Phase 0.**
+**Implementation commits:** `278bc52` (Phase 0), `a7b7491` (Phase 1), `e778562` (Phase 2), `c15a94f` (Phase 3), `fbb855a` (Phase 4), plus Phase 5 docs/help/evidence closeout.
+**Completion report:** `docs/READINESS_SCORE_COMPLETION_REPORT_2027-01-02.md`; **evidence:** `docs/readiness-score-evidence-2027-01-02.json`.
+**Scope note:** Phase 0 changed documentation + shared vectors only; Phases 1–4 implement the pure engine, Builder UI, backend mirror/metrics/alerts and readiness/dashboard/strategy-details UI. Advisory only; no schema/config/flag/activation/order/external-call change in the metrics/overview loops; no deployment.
 **Guardrails:** advisory only; never approves/activates a strategy or places orders; all Route A flags remain OFF; Gate 4 remains **NOT SIGNED**; no PAPER/live validation; no fabricated adjustment-trade evidence; Kuber Alpha owns execution and adjustment trades.
 
 ---
@@ -259,3 +261,13 @@ Phase 1 frontend engine and Phase 3 backend mirror must both pass every vector; 
 **Non-goals:** changing the existing handoff score, activating/approving strategies, placing orders, direct Kuber Alpha/Vega/Middleware calls, claiming executed adjustment trades without Kuber evidence.
 
 **Verification for Phase 0:** JSON fixture parses; every vector's expected values match the frozen formula (checked with a one-off calculation); no source/config/flag change.
+
+---
+
+## 7. Implementation status (Phases 1–5, 02 Jan 2027)
+
+- **Phase 1:** `frontend/src/lib/strategy-builder-readiness.ts` (pure scorer, facts extraction, runtime classifier) + `builder-summary.ts` exposure + **29 frontend tests** (12 shared vectors, extraction, classifier, Builder summary).
+- **Phase 2:** `frontend/src/components/builder/builder-readiness-section.tsx`, context panel integration with read-only saved-strategy Kavach fetch, Step 7 inline summary + **5 UI tests**.
+- **Phase 3:** `backend/src/modules/strategy-testing/builder-readiness.ts` mirror + `readiness-summary.ts` metrics + `strategy-testing.service.ts` overview fields/summary + `monitoring.controller.ts` metrics + `alerts.yml` Builder/Kavach alerts + **7 backend tests** (12 shared vectors, extraction, overview, metrics, Prometheus/NaN).
+- **Phase 4:** `frontend/src/components/readiness/builder-readiness-ui.tsx`, readiness page per-row Builder breakdown + on-demand read-only trade evidence + bank summary, dashboard compact summary/bank Builder score, strategy details Builder readiness card + **5 new UI tests** + row propagation test.
+- **Phase 5:** help articles (`kuber-alpha-readiness`, `builder-overview`, `strategy-details`) + help coverage guard + completion report/evidence + full verification and clean-checkout checks. See `docs/READINESS_SCORE_COMPLETION_REPORT_2027-01-02.md`.

@@ -1,0 +1,82 @@
+{
+  "schema": "strategy-builder-readiness-evidence/v1",
+  "date": "2027-01-02",
+  "branch": "feature/route-a-alignment",
+  "status": "PHASES_0_TO_5_COMPLETE",
+  "spec": "docs/READINESS_SCORE_WITH_KAVACH_AND_ADJUSTMENTS_2027-01-02.md",
+  "report": "docs/READINESS_SCORE_COMPLETION_REPORT_2027-01-02.md",
+  "vectors": "docs/contract-parity/builder-readiness-vectors.json",
+  "commits": {
+    "phase0": "278bc52",
+    "phase1": "a7b7491",
+    "phase2": "e778562",
+    "phase3": "c15a94f",
+    "phase4": "fbb855a",
+    "phase5": "this closeout commit"
+  },
+  "model": {
+    "type": "additive-builder-score-v1",
+    "weights": { "core": 20, "risk": 20, "kavach": 25, "adjustments": 20, "runtime": 15 },
+    "handoffScoreUnchanged": { "tests": 35, "health": 20, "safety": 15, "sync": 20, "link": 10 },
+    "runtimeEvidenceStatuses": ["UNAVAILABLE", "NOT_EXERCISED", "ATTENTION", "FAILED", "READY"],
+    "advisoryOnly": true,
+    "activationOrOrders": false
+  },
+  "verificationMain": {
+    "backendTsc": "exit 0",
+    "backendFullSuite": {
+      "filesPassed": 76,
+      "filesSkipped": 13,
+      "filesTotal": 89,
+      "testsPassed": 829,
+      "testsSkipped": 66,
+      "testsTotal": 895,
+      "exitCode": 0
+    },
+    "backendTargetedReadiness": {
+      "filesPassed": 7,
+      "testsPassed": 52,
+      "builderReadinessSpec": "7/7",
+      "exitCode": 0
+    },
+    "frontendTsc": "exit 0",
+    "frontendFullSuite": {
+      "filesPassed": 60,
+      "testsPassed": 550,
+      "exitCode": 0
+    },
+    "frontendTargetedReadiness": {
+      "filesPassed": 4,
+      "testsPassed": 31,
+      "suites": {
+        "readiness-builder-ui": 5,
+        "strategy-readiness": 15,
+        "kavach-status-audit": 6,
+        "builder-readiness-panel": 5
+      }
+    },
+    "frontendReadinessRelated": {
+      "strategy-builder-readiness": 29,
+      "help-coverage": 16,
+      "ui-ux-guards": 12,
+      "ui-p1-guardrails": 6
+    },
+    "preflight": {
+      "exitCode": 1,
+      "readyForPaperE2E": false,
+      "blockers": 5,
+      "warnings": 1,
+      "gate4": "NOT_SIGNED"
+    }
+  },
+  "cleanCheckout": null,
+  "safety": {
+    "routeAFlags": "OFF",
+    "paperOrLiveExecuted": false,
+    "activation": false,
+    "orders": false,
+    "schemaChange": false,
+    "externalCallsInMetricsLoop": false,
+    "gate4": "NOT_SIGNED"
+  }
+}

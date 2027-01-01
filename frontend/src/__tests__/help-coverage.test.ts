@@ -256,8 +256,26 @@ describe("help coverage", () => {
     expect(article!.sections.some((s) => /never activates|Import never activates/i.test(s.body))).toBe(true);
     expect(article!.sections.some((s) => /Queue sync|Retry sync/i.test(s.body))).toBe(true);
     expect(article!.sections.some((s) => /Readiness score/i.test(s.heading) && /Hard caps/i.test(s.body))).toBe(true);
+    expect(article!.keywords).toContain("kavach parameters");
+    expect(article!.keywords).toContain("adjustment trades");
+    expect(
+      article!.sections.some(
+        (s) => /Strategy Builder readiness/i.test(s.heading) && /Kavach/i.test(s.body) && /25/.test(s.body),
+      ),
+    ).toBe(true);
+    expect(
+      article!.sections.some(
+        (s) => /Kavach parameters/i.test(s.body) && /read-only/i.test(s.body) && /never/i.test(s.body),
+      ),
+    ).toBe(true);
     const dashboard = getArticleById("dashboard");
     expect(dashboard!.sections.some((s) => /Overall readiness/i.test(s.body))).toBe(true);
+    const builder = getArticleById("builder-overview");
+    expect(builder).toBeDefined();
+    expect(builder!.sections.some((s) => /Builder readiness/i.test(s.heading) && /Kavach/i.test(s.body))).toBe(true);
+    const details = getArticleById("strategy-details");
+    expect(details).toBeDefined();
+    expect(details!.sections.some((s) => /Builder readiness/i.test(s.heading) && /Kavach/i.test(s.body))).toBe(true);
   });
 
   it("covers the builder steps and the AI / external modes in detail", () => {

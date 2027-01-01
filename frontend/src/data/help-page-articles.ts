@@ -302,6 +302,10 @@ export const pageHelpArticles: HelpArticle[] = [
         body: "Next validates the current step; Save draft shows validation issues but still persists the incomplete draft as DRAFT; Finish & Save requires all 10 steps to pass and blocks completion otherwise. Errors appear in a red summary listing every problem. Each step renders inside an error boundary, so a rendering fault in one step does not blank the whole builder. A load error shows the server message with Retry, and save failures leave the wizard state intact so you can retry. Local drafts are auto-saved in the browser; server persistence still requires a successful save.",
       },
       {
+        heading: "Builder readiness panel (score, Kavach and adjustment trades)",
+        body: "The Builder context panel shows a live **Builder readiness** score (0–100) with breakdown: Core 20, Entry / exit / risk 20, Kavach parameters 25, Adjustment plan 20 and Adjustment trades 15. Blockers are actionable: step-related blockers are buttons that jump to the relevant wizard step, while runtime/evidence blockers are informational. Step 7 (Risk Rules / Kavach Adjustment Rules) also shows a compact inline readiness line. For an unsaved draft no Kuber Alpha request is made and runtime trade evidence is shown as unavailable/not checked; for a saved strategy the panel reads the existing read-only Kavach adjustment-status proxy and displays verified / no trades yet / attention / failed / unavailable honestly. It never fabricates adjustment trades, never activates a strategy and never sends orders; the score is advisory only.",
+      },
+      {
         heading: "After saving",
         body: "Open **Test & Validate** for the saved strategy (`/testing/<id>`) to run the health and safety checks, then open **Kuber Alpha Readiness** (`/readiness`) to review test approval, queue or retry sync, and confirm the import. The Strategy Bank lists every saved strategy with an Edit link back to this builder, and the strategy details page gives a read-only full summary.",
       },
@@ -486,6 +490,10 @@ export const pageHelpArticles: HelpArticle[] = [
       {
         heading: "Kavach adjustment and Kuber Alpha status",
         body: "A dedicated section reports the Kavach adjustment status for the strategy version: monitoring binding, sync/effective status, config versions and hashes, alerts and adjustment execution history, loaded read-only from Kuber Alpha through the API. If Kuber Alpha is unavailable or no binding exists, the page says so explicitly; it never shows fake status, fake configs or fake executions. Refresh reloads the read-only data.",
+      },
+      {
+        heading: "Builder readiness card",
+        body: "A **Builder readiness** card near the top shows the advisory 0–100 configuration score (Core 20, Entry / exit / risk 20, Kavach parameters 25, Adjustment plan 20, Adjustment trades 15) with cap reason, blockers and runtime evidence status/detail. It reuses the same read-only Kavach adjustment-status query as the status/audit card below; when Kuber Alpha is loading or unavailable, trade evidence is shown as pending/unavailable (never fabricated), and the server-side configuration score remains capped below ready until read-only trade evidence is verified.",
       },
       {
         heading: "When to use it",
@@ -714,7 +722,7 @@ export const pageHelpArticles: HelpArticle[] = [
     title: "Kuber Alpha Readiness",
     category: "platform",
     order: 23,
-    keywords: ["readiness", "readiness score", "score", "0-100", "kuber alpha", "send", "queue", "sync", "outbox", "import", "retry", "handoff", "route a", "canonical push", "return events", "reconciliation", "source intake"],
+    keywords: ["readiness", "readiness score", "score", "0-100", "kuber alpha", "send", "queue", "sync", "outbox", "import", "retry", "handoff", "route a", "canonical push", "return events", "reconciliation", "source intake", "builder readiness", "kavach parameters", "adjustment trades", "adjustment plan"],
     relatedTopics: ["kuber-alpha-integration", "strategy-testing", "strategies", "external-sources"],
     sections: [
       {
@@ -732,6 +740,10 @@ export const pageHelpArticles: HelpArticle[] = [
       {
         heading: "Readiness score (0–100)",
         body: "Each strategy's score is calculated from observed data only:\n- **Tests 0–35** — 35 when release is PAPER_APPROVED or LIVE_APPROVED (and not emergency-stopped); 10 while TESTING; 0 otherwise.\n- **Health 0–20** — `round(healthScore / 100 × 20)` from the latest test overview, or 0 when no test result exists.\n- **Safety 0–15** — 15 when a test run exists, is not emergency-stopped, has no open critical bugs and passed loop prevention; otherwise 0.\n- **Sync 0–20** — 20 when synced to Kuber Alpha; 10 while queued; 0 otherwise.\n- **Import link 0–10** — 10 when a Kuber Alpha strategy id or IMPORTED/DUPLICATE import link exists; otherwise 0.\nHard caps prevent misleading totals: emergency stop caps at **20**; BLOCKED release or critical safety override at **40**; open critical bugs or rejected sync at **50**; retrying sync or unavailable sync/test visibility at **60**. Bands: **85–100 Ready for handoff**, **65–84 Almost ready**, **40–64 In progress**, **1–39 Needs work**, **0 Not started**. The overall score is the rounded average of all strategies in the bank. Scores are advisory only and never grant test approval, Kuber Alpha lifecycle approval or live-trading authorisation.",
+      },
+      {
+        heading: "Strategy Builder readiness (Kavach parameters & adjustment trades)",
+        body: "Alongside the handoff score, the page shows an advisory **Strategy Builder readiness** score (0–100) for core configuration, Kavach parameters, adjustment plan/actions and read-only adjustment-trade evidence. Components: **Core structure 20**, **Entry / exit / risk 20**, **Kavach parameters 25**, **Adjustment plan / actions 20**, **Adjustment-trade evidence 15**. The bank summary panel shows the average Builder score, average Kavach component (/25), average adjustment-plan component (/20) and how many strategies have unverified trade evidence. Each row shows the Builder score, component breakdown, cap reason and top blocker; **Check trades** loads that strategy's read-only Kuber Alpha Kavach adjustment-trade evidence on demand (no external call on page load for every row) with a Refresh action and honest loading/error states. Server-side Builder metrics are configuration-only (runtime evidence unavailable, capped at 80 and requiring read-only evidence for 'ready'); Builder caps include emergency stop 20, invalid Kavach plan 40, blocked tests 40, incomplete adjustment config or open critical bugs 50, failed trade evidence 60, missing Kavach plan or invalid binding 70, evidence needing attention 75 and unavailable/not-exercised evidence 80. **No trade evidence is fabricated**: unavailable or not-exercised states are labelled explicitly and never award runtime points. The Builder score is advisory only and never grants approval, activation or live-trading authorisation.",
       },
       {
         heading: "Queueing and retrying sync",
