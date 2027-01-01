@@ -9,12 +9,15 @@
   - Contains the frontend typography/readability pass, shared `StatusBadge`/`ErrorState`/`EmptyState`, mock-data removals (`ai-ask.tsx` canned answers, `animated-kpis.tsx` random counters, `PAPER` default env label), icon/accessibility fixes, `docs/UI_UX_IMPROVEMENT_2027-01-01.md`, the Route A read-only raw-status badges + frontend tests (`route-a.test.tsx` 8/8; `ui-ux-2027-01-01.test.ts` 10 guard tests).
   - Includes the `frontend/src/app/strategy-factory/page.tsx` UI copy/typography edits previously described as an incidental comma fix, and the approval-centre toast expectation updates (emoji removal).
 - **Unrelated concurrent work left untouched:** pre-existing modified backend service/test files, help-content data files, `frontend/src/api/route-a.ts` operator-action additions, the concurrent Route A operator-panel files and the other uncommitted docs were **not** staged into the UI/UX commit or this follow-up commit. They remain owned by their workstreams.
-- **Clean-checkout verification:** performed on a fresh `git worktree` of this branch's HEAD after the follow-up commit (with read-only dependency junctions so no repository files were changed):
-  - backend `npx tsc --noEmit` — exit 0
-  - frontend `npx tsc --noEmit` — exit 0
-  - backend Route A targeted tests (`route-a-canonical-push.spec.ts`, `route-a-signal-dispatch.spec.ts`) — pass
-  - frontend Route A test (`route-a.test.tsx`) — 8/8 pass
-  - Note: the clean worktree contains only committed files; the concurrent untracked operator-panel work is intentionally absent from this commit's clean tree.
+- **Clean-checkout compile repair (`b54fb21`):** clean-worktree verification found that the committed branch HEAD did **not** compile: `backend/src/modules/strategy-testing/strategy-testing.service.ts` was truncated mid-line at `afterStrategyChange` (line 1979) and tracked backend files imported two modules that had never been committed (`backend/src/modules/engine-registry/engine-catalog.ts`, `backend/src/modules/strategy-testing/trading-holidays.ts`). Commit `b54fb21` (`fix(backend): restore clean-branch compile after truncation and missing modules`) commits the complete working-tree versions of only those three files. No Route A logic or flag changed.
+- **Raw-status test commit note:** the new backend assertions were swept into the concurrent operator-panel commit `6beda3f` before this follow-up commit; this follow-up commit `43c4285` carries the separate follow-up report. Both remain traceable.
+- **Clean-checkout verification (PASS):** performed on a fresh `git worktree` at `b54fb21` (with copied frontend `node_modules` and a backend dependency junction so no repository source files were changed):
+  - backend `npx tsc --noEmit` — **exit 0**
+  - backend Route A targeted 7 spec files — **98/98 passed** (canonical push 22, source intake 15, signal dispatch 16, signal producer 18, return flow 13, security/arch guard 11, contract matrix 3)
+  - frontend `npx tsc --noEmit` — **exit 0**
+  - frontend `route-a.test.tsx` + `ui-ux-2027-01-01.test.ts` — **18/18 passed** (route-a 8, UI guards 10)
+  - frontend `npx next build` — **compiled successfully**
+  - Note: the clean worktree contains only committed files; untracked concurrent work-in-progress is intentionally absent. The compile repair commit `b54fb21` was required before this clean check because HEAD previously had a truncated service file and two uncommitted modules.
 
 ## 2. Commit `79e5382` scope note
 
@@ -48,5 +51,5 @@ Commit `79e5382` (`fix(route-a): harden Kuber validation, status mapping, return
 | Frontend `route-a.test.tsx` | **8/8 passed** (includes raw-status UI badges test) |
 | Backend `tsc --noEmit` | exit 0 |
 | Frontend `tsc --noEmit` | exit 0 |
-| Clean worktree verification | backend + frontend `tsc` exit 0; targeted tests pass (details above) |
+| Clean worktree verification (`b54fb21`) | backend tsc exit 0; frontend tsc exit 0; backend Route A 7 specs **98/98 passed**; frontend route-a + UI guards **18/18 passed**; frontend `next build` compiled successfully |
 | Flags / live state | unchanged: all Route A flags OFF; no external calls; no Kuber Alpha config edit; no activation/orders |
