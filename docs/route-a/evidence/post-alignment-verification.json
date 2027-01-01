@@ -1,0 +1,105 @@
+{
+  "schema": "route-a-post-alignment-verification/v1",
+  "generatedAt": "2027-01-01T13:50:00Z",
+  "branch": "feature/route-a-alignment",
+  "baselineHead": "b9a8ffd5a4c9891ed2d5d39f0d20b748a670792c",
+  "scope": "Strategy Factory alignment to Kuber Alpha Route A implementation/E1-E8 response (01 Jan 2027); internal/mock tests only; no PAPER E2E",
+  "contractStatus": "TBD",
+  "routeAFlags": "OFF",
+  "gate4": "NOT_SIGNED",
+  "liveTradingAuthorized": false,
+  "paperE2EStarted": false,
+  "noExternalPaperOrLiveCalls": true,
+  "noKuberAlphaChanges": true,
+  "tests": {
+    "backend": {
+      "tsc": "exit 0",
+      "fullSuite": {
+        "filesPassed": 71,
+        "filesSkipped": 13,
+        "filesTotal": 84,
+        "testsPassed": 787,
+        "testsSkipped": 66,
+        "testsTotal": 853,
+        "exitCode": 0
+      },
+      "routeATargeted": {
+        "filesPassed": 7,
+        "testsPassed": 91,
+        "exitCode": 0,
+        "files": {
+          "route-a-canonical-push.spec.ts": 19,
+          "route-a-signal-producer.spec.ts": 18,
+          "route-a-signal-dispatch.spec.ts": 14,
+          "route-a-source-intake.spec.ts": 14,
+          "route-a-return-flow.spec.ts": 12,
+          "route-a-security-guard.spec.ts": 11,
+          "route-a-contract-matrix.spec.ts": 3
+        }
+      }
+    },
+    "frontend": {
+      "tsc": "exit 0",
+      "fullSuite": {
+        "filesPassed": 54,
+        "testsPassed": 488,
+        "exitCode": 0
+      },
+      "routeATest": { "passed": 6, "total": 6 },
+      "helpCoverage": { "passed": 16, "total": 16 }
+    }
+  },
+  "alignment": {
+    "signalToken": "positive Int64 numeric string/integer only; numeric strings normalised to canonical digits; non-numeric/zero/negative/decimal/out-of-Int64 rejected with INVALID_SIGNAL_TOKEN; source intake holds non-numeric token as ROUTE_A_SOURCE_EXECUTION_FIELDS_MISSING (signal.token)",
+    "statusUnknown": "HTTP 404 SIGNAL_NOT_FOUND handled as remote not-found; UNKNOWN POST requeues same signalId/payload/Idempotency-Key; accepted/pending local row flags mismatch without overwriting local status (covered by dispatch tests)",
+    "returnEvents": "Kuber currently emits SIGNAL_REJECTED + ORDER_ACKNOWLEDGED/ORDER_PARTIALLY_FILLED/ORDER_FILLED/ORDER_REJECTED/ORDER_CANCELLED/ORDER_MODIFIED; SF treats synchronous 202 ACCEPTED/200 replay as acceptance and does not require SIGNAL_ACCEPTED/TRADE/POSITION (dedicated test added; full 10-type set still validated read-only)",
+    "callbackSecret": "dedicated ROUTE_A_RETURN_CALLBACK_SECRET preferred; shared KUBER_ALPHA_SERVICE_SECRET PAPER fallback allowed and reported as preflight warning ROUTE_A_RETURN_CALLBACK_SECRET_SHARED; missing any secret remains blocker",
+    "strictPaperPrerequisites": "Kuber Alpha is validating authority: owner Sub Login ACTIVE + Customer ownership; canonical STR-...-Kxx-yy ACTIVE via Kuber PAPER four-eyes activation; S6 external map match; active same-owner source + strategy-source binding; exactly one ACTIVE execution-eligible broker account; active Rulebook/PAPER policy; Vega mapping. SF local eligibility necessary but not sufficient.",
+    "definitionSha256": "64 hex; Kuber fingerprint version|definitionSha256|canonicalDefinition; canonical-definition scope still to confirm with owner before PAPER (E6)"
+  },
+  "preflight": {
+    "script": "backend/scripts/route-a-paper-preflight.cjs",
+    "exitCode": 1,
+    "readyForPaperE2E": false,
+    "blockers": [
+      "ROUTE_A_FLAGS_NOT_ALL_ENABLED: ROUTE_A_CANONICAL_PUSH_ENABLED, ROUTE_A_SIGNAL_FEED_ENABLED, ROUTE_A_SOURCE_INTAKE_ENABLED, ROUTE_A_RETURN_CALLBACK_ENABLED, ROUTE_A_RECONCILIATION_ENABLED",
+      "ROUTE_A_CONTRACT_NOT_SIGNED: ROUTE_A_CONTRACT_STATUS is TBD",
+      "ROUTE_A_PAPER_STRATEGY_ALLOWLIST_EMPTY",
+      "ROUTE_A_SOURCE_IDS_EMPTY",
+      "ROUTE_A_PAPER_SIGNOFF_MISSING"
+    ],
+    "warnings": [
+      "ROUTE_A_RETURN_CALLBACK_SECRET_SHARED: using KUBER_ALPHA_SERVICE_SECRET fallback; dedicated ROUTE_A_RETURN_CALLBACK_SECRET recommended"
+    ]
+  },
+  "kuberAlphaResponseStatus": {
+    "e1": "PENDING owner/external - S6 endpoint exists default OFF; local signed health 401 = credential/principal mismatch",
+    "e2": "PENDING PAPER DEPLOY - Ka2RouteAController/Ka2RouteASignalService implemented in code, RouteASignalTests 6/6; not deployed/restarted; PAPER base URL/TLS/flags pending",
+    "e3": "PENDING owner - SF-STRAT-* accepted, ownerSubLogin Kxx-yy, source ACTIVE same-owner bound; test selection/IDs not supplied",
+    "e4": "BLOCKED_OWNER - Aalap CONFIG_ONLY; Stock Options/Spread Watch/Delta Screener BLOCKED_OWNER; test source PAPER-only not a connector",
+    "e5": "PENDING Programme/owner - strategy selection, expected Rulebook/Risk/Vega PAPER outcomes, strict Kuber prerequisites not supplied",
+    "e6": "PENDING owner sign-off - contract TBD; definitionSha256 scope to confirm",
+    "e7": "PENDING secure channel - callback URL/secret/allowlist/TLS and reconciliation expectations",
+    "e8": "PENDING operator/owner - PAPER Customer/Sub Login/broker/Vega/Rulebook mapping"
+  },
+  "findingStatus": {
+    "SF-01": "OPEN_PARTIAL",
+    "SF-02": "PARTIAL",
+    "SF-03": "OPEN",
+    "SF-04": "PARTIAL",
+    "ADM-03/MKA-03": "PARTIAL_CONTRIBUTION_ONLY",
+    "RET-02": "OPEN_PARTIAL"
+  },
+  "docs": [
+    "docs/route-a/CONTRACT_V1_GAPS.md",
+    "docs/route-a/CONTRACT_V1_RC1_RESPONSE.md",
+    "docs/route-a/KUBER_ALPHA_ROUTE_A_ALIGNMENT_CONFIRMATION_2027-01-01.md",
+    "docs/route-a/PAPER_E2E_RUNBOOK.md",
+    "docs/route-a/PAPER_TEST_STRATEGY_PLAN.md",
+    "docs/route-a/SPRINT8_ENTRY_GATE_PREFLIGHT.md",
+    "docs/route-a/ROUTE_A_COMPLETION_REPORT.md",
+    "docs/route-a/ROUTE_A_GAP_ANALYSIS.md",
+    "docs/route-a/evidence/COMMANDS_AND_RESULTS.md",
+    "docs/route-a/evidence/sprint8-preflight.json"
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "mode": "PAPER_E2E_PREFLIGHT",
+  "generatedAt": "2027-01-01T13:47:04.226Z",
+  "readyForPaperE2E": false,
+  "blockers": [
+    "ROUTE_A_FLAGS_NOT_ALL_ENABLED: ROUTE_A_CANONICAL_PUSH_ENABLED, ROUTE_A_SIGNAL_FEED_ENABLED, ROUTE_A_SOURCE_INTAKE_ENABLED, ROUTE_A_RETURN_CALLBACK_ENABLED, ROUTE_A_RECONCILIATION_ENABLED",
+    "ROUTE_A_CONTRACT_NOT_SIGNED: ROUTE_A_CONTRACT_STATUS is TBD",
+    "ROUTE_A_PAPER_STRATEGY_ALLOWLIST_EMPTY",
+    "ROUTE_A_SOURCE_IDS_EMPTY",
+    "ROUTE_A_PAPER_SIGNOFF_MISSING"
+  ],
+  "warnings": [
+    "ROUTE_A_RETURN_CALLBACK_SECRET_SHARED: using KUBER_ALPHA_SERVICE_SECRET fallback; dedicated ROUTE_A_RETURN_CALLBACK_SECRET recommended"
+  ],
+  "health": {
+    "status": "DISABLED",
+    "flagsEnabledCount": 0,
+    "configurationErrors": [],
+    "healthBlockers": [
+      "ROUTE_A_FLAGS_DISABLED: all Route A feature flags are OFF"
+    ]
+  },
+  "config": {
+    "environment": "DISABLED",
+    "paperOnly": true,
+    "contractStatus": "TBD",
+    "flags": {
+      "canonicalPush": false,
+      "signalFeed": false,
+      "sourceIntake": false,
+      "returnCallback": false,
+      "reconciliation": false
+    },
+    "baseUrl": "http://127.0.0.1:5002",
+    "serviceId": "strategy-factory",
+    "hasServiceSecret": true,
+    "hasReturnCallbackSecret": false,
+    "signalPath": "/api/v2/route-a/signals",
+    "statusPath": "/api/v2/route-a/signals/{signalId}/status",
+    "callbackPath": "/api/integration/kuber-alpha/route-a/return-events",
+    "timeoutMs": 10000,
+    "callbackToleranceSeconds": 300,
+    "paperStrategyAllowlistCount": 0,
+    "sourceIdsCount": 0,
+    "defaultOwnerSubLoginConfigured": false,
+    "pushIntervalMs": 15000,
+    "signalIntervalMs": 10000,
+    "reconcileIntervalMs": 60000,
+    "sourcePollIntervalMs": 60000
+  },
+  "inputs": {
+    "flagsEnabled": {
+      "ROUTE_A_CANONICAL_PUSH_ENABLED": false,
+      "ROUTE_A_SIGNAL_FEED_ENABLED": false,
+      "ROUTE_A_SOURCE_INTAKE_ENABLED": false,
+      "ROUTE_A_RETURN_CALLBACK_ENABLED": false,
+      "ROUTE_A_RECONCILIATION_ENABLED": false
+    },
+    "allowlistCount": 0,
+    "sourceIdsCount": 0,
+    "defaultOwnerSubLoginConfigured": false,
+    "hasServiceSecret": true,
+    "hasReturnCallbackSecret": false,
+    "signoffRefConfigured": false,
+    "signoffFilePresent": false,
+    "signoffFileValid": false
+  },
+  "externalInputsStillRequired": [
+    "E1 PAPER S6 push enablement / PO-9 service principal + shared secret verification",
+    "E2 Main Kuber Alpha Route A RC1 endpoints (POST /api/v2/route-a/signals, GET .../status) + PAPER base URL",
+    "E3 ownerSubLogin/sourceId mapping rules + externalStrategyId convention + 27-strategy mapping",
+    "E4 real source owner APIs/credentials/contracts (Aalap, Stock Options, Spread Watch, Delta Screener)",
+    "E5 PAPER test strategies / expected Rulebook & Risk outcomes / source event examples",
+    "E6 formal RC1 acceptance / PAPER_APPROVED + contract change sign-off",
+    "E7 callback secret/key choice + callback network allowlist + reconciliation expectations",
+    "E8 Kuber identity/Vega explicit operator mapping confirmation for PAPER"
+  ],
+  "noExternalCallsMade": true,
+  "noFlagsChanged": true,
+  "gate4": "NOT_SIGNED"
+}
