@@ -826,6 +826,60 @@ describe('Route A canonical push HTTP client, status and worker', () => {
     expect(status.routeA.reconciliation.candidates).toBe(15);
   });
 
+  it('getStatus signal rows expose raw Kuber status (mainStatus / latestStatus) alongside local mapped status', async () => {
+    setEnv();
+    const strategy = fixtureStrategy();
+    const db = makeFakeDb(strategy, {
+      mapping: { id: 'map-1', strategyId: strategy.id, externalStrategyId: `SF-STRAT-${strategy.id}`, ownerSubLogin: 'K01-01', canonicalStrategyId: null },
+    });
+    db.routeASignalOutbox = {
+      findMany: vi.fn(async () => [
+        {
+          id: 'sig-row-raw-1',
+          signalId: 'SF-SIG-RAW00001',
+          strategyId: strategy.id,
+          status: 'ACCEPTED',
+          mainStatus: 'CANCELLED',
+          latestStatus: 'PARTIALLY_FILLED',
+          latestStatusAt: new Date('2027-01-02T05:00:00.000Z'),
+          routeARequestId: 'ra-raw-1',
+          latestReturnStatus: 'ORDER_PARTIALLY_FILLED',
+          latestReturnAt: new Date('2027-01-02T05:00:01.000Z'),
+          createdAt: new Date('2027-01-02T04:59:00.000Z'),
+          updatedAt: new Date('2027-01-02T05:00:01.000Z'),
+        },
+        {
+          id: 'sig-row-raw-2',
+          signalId: 'SF-SIG-RAW00002',
+          strategyId: strategy.id,
+          status: 'REJECTED',
+          mainStatus: 'UNKNOWN_RECONCILIATION_REQUIRED',
+          latestStatus: 'UNKNOWN_RECONCILIATION_REQUIRED',
+          reasonCode: 'VEGA_TIMEOUT',
+          reasonMessage: 'ambiguous venue state',
+          createdAt: new Date('2027-01-02T04:58:00.000Z'),
+          updatedAt: new Date('2027-01-02T04:58:05.000Z'),
+        },
+      ]),
+    };
+    const service = new RouteACanonicalPushService(db as any);
+    const status = await service.getStatus(25);
+    expect(status.routeA.signals.recent).toHaveLength(2);
+    expect(status.routeA.signals.recent[0]).toMatchObject({
+      signalId: 'SF-SIG-RAW00001',
+      status: 'ACCEPTED',
+      mainStatus: 'CANCELLED',
+      latestStatus: 'PARTIALLY_FILLED',
+    });
+    expect(status.routeA.signals.recent[1]).toMatchObject({
+      signalId: 'SF-SIG-RAW00002',
+      status: 'REJECTED',
+      mainStatus: 'UNKNOWN_RECONCILIATION_REQUIRED',
+      latestStatus: 'UNKNOWN_RECONCILIATION_REQUIRED',
+      reasonCode: 'VEGA_TIMEOUT',
+    });
+  });
+
   it('health check, retryOutbox reset and status read model never expose the service secret', async () => {
     setEnv();
     const strategy = fixtureStrategy();

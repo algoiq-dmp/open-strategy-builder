@@ -496,6 +496,59 @@ describe('Route A signal status reconciliation', () => {
     } finally { await fake.close(); }
   });
 
+  it('preserves raw Kuber progress status on reconcile for FILLED / PARTIALLY_FILLED / CANCELLED', async () => {
+    for (const raw of ['FILLED', 'PARTIALLY_FILLED', 'CANCELLED']) {
+      const db = makeDispatchDb([makeRow({ status: 'PENDING_MAIN', mainStatus: 'PENDING', attempts: 1, sentAt: new Date() })]);
+      const fake = await listen((req, _body, res) => {
+        sendJson(res, 200, { success: true, data: { signalId: SIGNAL_ID, routeARequestId: 'ra-rec-raw', status: raw, correlationId: CORRELATION_ID } });
+      });
+      try {
+        setEnv({ KUBER_ALPHA_BASE_URL: fake.url });
+        const service = new RouteASignalDispatchService(db as any);
+        const result = await service.reconcileSignal(SIGNAL_ID);
+        expect(result, raw).toMatchObject({
+          ok: true,
+          remoteFound: true,
+          remoteStatus: raw,
+          mappedStatus: 'ACCEPTED',
+          mismatch: true,
+        });
+        expect(result.outbox.status).toBe('ACCEPTED');
+        expect(result.outbox.mainStatus, raw).toBe(raw);
+        expect(result.outbox.latestStatus, raw).toBe(raw);
+      } finally {
+        await fake.close();
+      }
+    }
+  });
+
+  it('reconcile surfaces UNKNOWN_RECONCILIATION_REQUIRED as terminal REJECTED with raw status preserved', async () => {
+    const db = makeDispatchDb([makeRow({ status: 'PENDING_MAIN', mainStatus: 'PENDING', attempts: 1, sentAt: new Date() })]);
+    const fake = await listen((_req, _body, res) => {
+      sendJson(res, 200, {
+        success: true,
+        data: { signalId: SIGNAL_ID, status: 'UNKNOWN_RECONCILIATION_REQUIRED', reasonCode: 'VEGA_TIMEOUT', reasonMessage: 'ambiguous venue state' },
+      });
+    });
+    try {
+      setEnv({ KUBER_ALPHA_BASE_URL: fake.url });
+      const service = new RouteASignalDispatchService(db as any);
+      const result = await service.reconcileSignal(SIGNAL_ID);
+      expect(result).toMatchObject({
+        ok: true,
+        remoteFound: true,
+        remoteStatus: 'UNKNOWN_RECONCILIATION_REQUIRED',
+        mappedStatus: 'REJECTED',
+      });
+      expect(result.outbox.status).toBe('REJECTED');
+      expect(result.outbox.mainStatus).toBe('UNKNOWN_RECONCILIATION_REQUIRED');
+      expect(result.outbox.latestStatus).toBe('UNKNOWN_RECONCILIATION_REQUIRED');
+      expect(result.outbox.reasonCode).toBe('VEGA_TIMEOUT');
+    } finally {
+      await fake.close();
+    }
+  });
+
   it('flags mismatch for accepted row when remote reports SIGNAL_NOT_FOUND without changing local status', async () => {
     const db = makeDispatchDb([makeRow({ status: 'ACCEPTED', mainStatus: 'ACCEPTED', attempts: 1 })]);
     const fake = await listen((_req, _body, res) => {

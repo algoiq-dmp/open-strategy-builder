@@ -301,31 +301,45 @@ describe('Route A architecture guard (no order/Vega/broker/execution path)', () 
     expect(violations).toEqual([]);
   });
 
-  it('route-a frontend API/helpers/panel are read-only (GET only, no order/execution controls)', () => {
-    const files = [
-      path.resolve(REPO_ROOT, 'frontend', 'src', 'api', 'route-a.ts'),
-      path.resolve(REPO_ROOT, 'frontend', 'src', 'lib', 'route-a.ts'),
-      path.resolve(REPO_ROOT, 'frontend', 'src', 'components', 'route-a', 'route-a-status-panel.tsx'),
-    ];
+  it('route-a frontend API/helpers/panels expose only mapping/canonical deployment actions and never trading/execution controls', () => {
+    const apiFile = path.resolve(REPO_ROOT, 'frontend', 'src', 'api', 'route-a.ts');
+    const libFile = path.resolve(REPO_ROOT, 'frontend', 'src', 'lib', 'route-a.ts');
+    const statusPanelFile = path.resolve(REPO_ROOT, 'frontend', 'src', 'components', 'route-a', 'route-a-status-panel.tsx');
+    const operatorPanelFile = path.resolve(REPO_ROOT, 'frontend', 'src', 'components', 'route-a', 'route-a-operator-panel.tsx');
+    const files = [apiFile, libFile, statusPanelFile, operatorPanelFile];
     for (const file of files) {
       expect(fs.existsSync(file), `${file} should exist`).toBe(true);
       const source = fs.readFileSync(file, 'utf8');
       const forbidden = [
-        /apiPost|apiPut|apiPatch|apiDelete/,
         /\/api\/(?:orders|execution|strategy\/)/i,
         /placeOrder|squareOff|startStrategy|terminateStrategy|activateStrategy/i,
         /EXECUTION_TRANSPORT/i,
         /VEGA_BASE_URL|VEGA_PASSWORD/i,
+        /\bfetch\s*\(/,
       ];
       for (const pattern of forbidden) {
         expect(pattern.test(source), `${path.basename(file)} matched ${pattern}`).toBe(false);
       }
     }
-    const apiSource = fs.readFileSync(files[0], 'utf8');
+    // The status panel/helpers stay read-only; only api/route-a.ts (mapping + S6 push) may mutate.
+    for (const file of [libFile, statusPanelFile]) {
+      const source = fs.readFileSync(file, 'utf8');
+      expect(/apiPost|apiPut|apiPatch|apiDelete/.test(source), `${path.basename(file)} should be read-only`).toBe(false);
+    }
+    const apiSource = fs.readFileSync(apiFile, 'utf8');
     const importMatch = apiSource.match(/import\s*\{([^}]+)\}\s*from\s*["']\.\/client["']/);
     expect(importMatch).toBeTruthy();
-    const imported = importMatch![1].split(',').map((name) => name.trim()).filter(Boolean);
-    expect(imported).toEqual(['apiGet']);
+    const imported = importMatch![1].split(',').map((name) => name.trim()).filter(Boolean).sort();
+    expect(imported).toEqual(['apiGet', 'apiPost', 'apiPut']);
+    const pathLiterals = [...apiSource.matchAll(/["'`](\/[^"'`]*)["'`]/g)].map((match) => match[1]);
+    expect(pathLiterals.length).toBeGreaterThan(3);
+    for (const literal of pathLiterals) {
+      expect(literal.startsWith('/route-a/'), `unexpected frontend API path ${literal}`).toBe(true);
+    }
+    const operatorSource = fs.readFileSync(operatorPanelFile, 'utf8');
+    expect(operatorSource).toMatch(/mapping &amp; canonical deployment/);
+    expect(operatorSource).not.toMatch(/\/api\/v2/);
+    expect(operatorSource).not.toMatch(/\bhttp:\/\/|\bhttps:\/\//);
   });
 });
 

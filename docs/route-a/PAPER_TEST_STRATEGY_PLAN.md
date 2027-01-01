@@ -61,7 +61,7 @@ For each selected strategy record explicit expected outcomes per case. **Expecte
 | T10 | Idempotency conflict/replay | Duplicate provider event/same signalId/key | Duplicate/replay handled idempotently; one logical signal; Kuber 200 replay / 409 conflict mapped | Outbox/source event rows, responses |
 | T11 | Timeout/503/504 failure | Simulated Main/Middleware timeout/503/504 in PAPER scope | SF `UNKNOWN` → signed status query (404 `SIGNAL_NOT_FOUND` → requeue same key/payload); `UNKNOWN_RECONCILIATION_REQUIRED` via status/reconcile; no direct fallback; retry per outcome | Outbox status history, status query, no duplicate POST |
 | T12 | Callback failure modes | Duplicate eventId, nonce replay, stale sequence, gap, unknown signal/mismatch, invalid signature (using current `SIGNAL_REJECTED`/`ORDER_*` subset) | 200 duplicate/stale/gap/dead-letter as designed; 401 replay/invalid; nothing corrupted | `RouteAReturnEvent` rows/acks/statuses |
-| T13 | Read-only UI check | Open `/readiness`, `/external-sources` PAPER runtime | Route A panel/column/card show PAPER state; single Refresh; no trading controls | Screenshot/notes; no activation/order controls |
+| T13 | UI check | Open `/readiness`, `/external-sources` PAPER runtime | Route A operator panel (admin/trader mapping + flag-gated S6 push/reconcile) and status panel/column/card show PAPER state; no strategy activation/order/execution controls; no secret leak | Screenshot/notes; audit log for mapping/push actions; no activation/order controls |
 
 ---
 

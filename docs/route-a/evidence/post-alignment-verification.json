@@ -23,19 +23,19 @@
         "filesPassed": 73,
         "filesSkipped": 13,
         "filesTotal": 86,
-        "testsPassed": 802,
+        "testsPassed": 805,
         "testsSkipped": 66,
-        "testsTotal": 868,
+        "testsTotal": 871,
         "exitCode": 0
       },
       "routeATargeted": {
         "filesPassed": 7,
-        "testsPassed": 95,
+        "testsPassed": 98,
         "exitCode": 0,
         "files": {
-          "route-a-canonical-push.spec.ts": 21,
+          "route-a-canonical-push.spec.ts": 22,
           "route-a-signal-producer.spec.ts": 18,
-          "route-a-signal-dispatch.spec.ts": 14,
+          "route-a-signal-dispatch.spec.ts": 16,
           "route-a-source-intake.spec.ts": 15,
           "route-a-return-flow.spec.ts": 13,
           "route-a-security-guard.spec.ts": 11,
@@ -46,11 +46,12 @@
     "frontend": {
       "tsc": "exit 0",
       "fullSuite": {
-        "filesPassed": 55,
-        "testsPassed": 501,
+        "filesPassed": 56,
+        "testsPassed": 506,
         "exitCode": 0
       },
-      "routeATest": { "passed": 6, "total": 6 },
+      "routeATest": { "passed": 8, "total": 8 },
+      "routeAOperatorTest": { "passed": 3, "total": 3 },
       "helpCoverage": { "passed": 16, "total": 16 }
     }
   },

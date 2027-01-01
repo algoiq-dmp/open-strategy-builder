@@ -30,7 +30,7 @@
 
 - `/external-sources` shows a **Route A** column with the non-secret binding badge (not configured / binding off / paper test source / bound) and the connector matrix label (`Aalap — config only`, `Stock Options/Spread Watch/Delta Screener — blocked on owner`, `declarative HTTP — config only`).
 - `/external-sources/[id]` shows a read-only **Route A binding & connector matrix** card with sourceId, type, ownerSubLogin, allowlist count, polling, paper-test flag, execution defaults and the exact source blocker.
-- `/readiness` shows the read-only **Route A alignment** panel (flags/contract/blockers, mappings, signals, return events, source events) with a single Refresh action; no activation, deployment or order controls exist. All Route A flags default OFF.
+- `/readiness` shows the **Route A mapping & canonical deployment** operator panel (admin/trader: explicit mapping save; S6 enqueue/process/retry/refresh/reconcile only while canonical push flag is ON) and the read-only **Route A alignment** panel (flags/contract/blockers, mappings, signals, return events, source events) with Refresh. No strategy activation, order, position or execution controls exist; all Route A flags default OFF and backend RBAC/audit remain enforced.
 
 ## Finding impact (honest)
 

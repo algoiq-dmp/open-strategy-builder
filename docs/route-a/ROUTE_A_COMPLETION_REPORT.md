@@ -5,7 +5,9 @@
 **Prompt / contract:** `STRATEGY_FACTORY_AI_DEVELOPER_IMPLEMENTATION_PROMPT_ROUTE_A_MIDDLEWARE.md` v1.0; Route A chain Input Sources → **Strategy Factory** → Main Kuber Alpha → common Middleware (Rulebook + Risk/RMS) → Vega → return flow.
 **Report status:** **DRAFT — INTERNAL CODE-COMPLETE; PAPER E2E NOT STARTED; FINDINGS NOT CLOSED; GATE 4 NOT SIGNED.**
 
-> **Post-response alignment update (01 Jan 2027):** Kuber Alpha has implemented its Route A endpoints in code (`Ka2RouteAController`/`Ka2RouteASignalService`, tests `RouteASignalTests` 6/6; **not deployed/restarted**, PAPER flags OFF) and issued its E1–E8 response. SF alignment is recorded in `KUBER_ALPHA_ROUTE_A_ALIGNMENT_CONFIRMATION_2027-01-01.md` and `CONTRACT_V1_GAPS.md`: numeric-only `signal.token` (also enforced at source intake), HTTP 404 `SIGNAL_NOT_FOUND` handling confirmed, current Kuber return-event subset (`SIGNAL_REJECTED` + `ORDER_*`; no `SIGNAL_ACCEPTED`/`TRADE`/`POSITION` required), callback secret dedicated/fallback policy. Current repo total is **27 migrations** (Route A 4 core + 2 Sprint 9B additive bugfix migrations; see `evidence/MIGRATION_AND_ROLLBACK.md` §5). Latest Route A targeted run after the subsequent bug-fix/hardening pass: **7 files / 95 tests passed** (initial alignment 91); preflight remains **exit 1** with **5 blockers + 1 warning**; E1–E8 all still pending/blocked; no finding closed. Bug-fix details: `BUGFIX_AND_HARDENING_2027-01-01.md`.
+> **Post-audit activation/completion pass (01 Jan 2027):** bug-fix/hardening fixes + admin/trader Route A mapping & canonical deployment operator panel added; classification of READY/ACTIVATE/FIX REQUIRED/DEVELOPMENT REQUIRED/AUTHORIZATION REQUIRED/NOT APPLICABLE in `PRODUCTION_ACTIVATION_CLASSIFICATION_2027-01-01.md`. All flags remain OFF; no PAPER/live calls; no finding closed; Gate 4 NOT SIGNED.
+>
+> **Post-response alignment update (01 Jan 2027):** Kuber Alpha has implemented its Route A endpoints in code (`Ka2RouteAController`/`Ka2RouteASignalService`, tests `RouteASignalTests` 6/6; **not deployed/restarted**, PAPER flags OFF) and issued its E1–E8 response. SF alignment is recorded in `KUBER_ALPHA_ROUTE_A_ALIGNMENT_CONFIRMATION_2027-01-01.md` and `CONTRACT_V1_GAPS.md`: numeric-only `signal.token` (also enforced at source intake), HTTP 404 `SIGNAL_NOT_FOUND` handling confirmed, current Kuber return-event subset (`SIGNAL_REJECTED` + `ORDER_*`; no `SIGNAL_ACCEPTED`/`TRADE`/`POSITION` required), callback secret dedicated/fallback policy. Current repo total is **27 migrations** (Route A 4 core + 2 Sprint 9B additive bugfix migrations; see `evidence/MIGRATION_AND_ROLLBACK.md` §5). Latest Route A targeted run after the subsequent bug-fix/hardening and operator-panel pass: **7 files / 98 tests passed** (initial alignment 91; bug-fix 95); preflight remains **exit 1** with **5 blockers + 1 warning**; E1–E8 all still pending/blocked; no finding closed. Bug-fix details: `BUGFIX_AND_HARDENING_2027-01-01.md`.
 
 ---
 
@@ -13,10 +15,10 @@
 
 Sprints 0–7 of the approved Route A sprint plan are delivered internally:
 
-- Strategy Factory implements its Route A segment only: source Route A binding/intake, strict signal contract/eligibility/producer/outbox, signed dispatch to **Main Kuber Alpha Route A paths only**, S6 canonical strategy push, signed return-event consumer with read-only feedback, reconciliation, read-only status/health APIs and read-only UI/help.
+- Strategy Factory implements its Route A segment only: source Route A binding/intake, strict signal contract/eligibility/producer/outbox, signed dispatch to **Main Kuber Alpha Route A paths only**, S6 canonical strategy push, signed return-event consumer with read-only feedback, reconciliation, read-only status/health APIs and read-only status UI/help plus an admin/trader **Route A mapping & canonical deployment** operator panel (mapping save + flag-gated S6 push/reconcile actions only; no activation/order/execution controls).
 - All Route A feature flags default **OFF** and require `ROUTE_A_ENV=PAPER`, `ROUTE_A_PAPER_ONLY=true`, non-production and valid Main Kuber Alpha service-auth configuration (startup fails fast otherwise).
 - **No** execution/order/Vega/broker path or trading UI exists in Strategy Factory. Architecture guard tests enforce this.
-- Internal verification is green: backend full suite **777 passed / 65 skipped** (Sprint 7 snapshot; latest post-fix run **802 passed / 66 skipped / 868** including concurrent tests), frontend **482 passed** (latest concurrent run included approval-centre fixes), Route A targeted suites **95/95** (post bug-fix hardening), scratch PostgreSQL from zero (**25 migrations at Sprint 7; current total 27 after Sprint 9B additive bugfix migrations**) + Route A persistence integration **2/2**, rollback drill clean, live flags-OFF checks clean, `verify:readiness` **14/14**.
+- Internal verification is green: backend full suite **777 passed / 65 skipped** (Sprint 7 snapshot; latest post-fix run **805 passed / 66 skipped / 871** including concurrent tests), frontend **482 passed** (latest run **56 files / 506 passed** incl. operator-panel/concurrent work), Route A targeted suites **98/98** (post bug-fix hardening), scratch PostgreSQL from zero (**25 migrations at Sprint 7; current total 27 after Sprint 9B additive bugfix migrations**) + Route A persistence integration **2/2**, rollback drill clean, live flags-OFF checks clean, `verify:readiness` **14/14**.
 - **No external PAPER evidence exists yet.** Kuber Alpha implemented Route A endpoints in code (`Ka2RouteAController`/`Ka2RouteASignalService`, `RouteASignalTests` 6/6) but they are **not deployed/restarted**; PAPER S6 enablement/PO-9, real source credentials/contracts, owner/source mapping confirmation and RC1 sign-off are not supplied. Sprint 8 is blocked only by those external inputs.
 - Findings SF-01, SF-02, SF-03, SF-04, ADM-03/MKA-03, RET-02 remain **OPEN/PARTIAL** as detailed in §8. No finding is closed on documents/unit/scratch tests alone.
 - Gate 4 remains **NOT SIGNED**; live trading remains NOT AUTHORISED; 27 strategies remain `READY` with 0 ACTIVE/orders/activation.
@@ -33,7 +35,7 @@ Sprints 0–7 of the approved Route A sprint plan are delivered internally:
 | PAPER-only, flags OFF default, production refusal | Enforced | `route-a.config.ts` startup validation; `main.ts` fail-fast; all flags false live; `.env.example` placeholders |
 | Secrets never in status/errors/evidence | Enforced | `hasServiceSecret`/`hasReturnCallbackSecret` booleans only; sanitized base URL; sanitized payloads (broadened secret/credential key stripping); live secret-leak check false |
 | Signed inbound return callback | Enforced | Raw-body HMAC over frozen path, `X-Service-Id: kuber-alpha`, timestamp tolerance, single-use nonce, header consistency; 401/503 cases tested |
-| Stage 2 no-trading boundary | Preserved | Read-only UI panels/columns only; no activation/deploy/order controls |
+| Stage 2 no-trading boundary | Preserved | Read-only status UI/columns + admin/trader mapping & canonical S6 push operator panel only; no strategy activation/order/position/execution controls; flags/RBAC/audit enforced; architecture guard checks frontend API paths remain under `/route-a/` only |
 
 ---
 
@@ -92,7 +94,7 @@ Replay nonces reuse existing `IdempotencyRecord` (scope `route-a-return-nonce`).
 
 All action endpoints fail closed with **503 `ROUTE_A_*_DISABLED`** when the corresponding flag is OFF.
 
-**Read-only UI:** `/readiness` → **Route A alignment (read-only)** panel; `/external-sources` → Route A column; `/external-sources/[id]` → **Route A binding & connector matrix (read-only)** card. Single refresh control; no trading controls.
+**UI:** `/readiness` → **Route A mapping & canonical deployment** operator panel (admin/trader: save explicit mapping, flag-gated S6 enqueue/process/retry/refresh/reconcile; no activation/order/execution controls) + **Route A alignment (read-only)** status panel; `/external-sources` → Route A column; `/external-sources/[id]` → **Route A binding & connector matrix (read-only)** card. See `PRODUCTION_ACTIVATION_CLASSIFICATION_2027-01-01.md`.
 
 ---
 

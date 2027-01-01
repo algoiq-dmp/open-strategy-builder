@@ -1,4 +1,4 @@
-import { apiGet } from "./client";
+import { apiGet, apiPost, apiPut } from "./client";
 
 /**
  * Route A alignment read-only status client (Sprint 6).
@@ -222,4 +222,79 @@ export function getRouteAStatus(limit = 100) {
 
 export function getRouteAHealth() {
   return apiGet<RouteAHealthResponse>("/route-a/health");
+}
+
+export interface RouteAMappingInput {
+  ownerSubLogin?: string;
+  sourceId?: string | null;
+  externalStrategyId?: string;
+}
+
+export interface RouteACanonicalPushSummary {
+  processed: number;
+  sent: number;
+  pendingAck: number;
+  rejected: number;
+  failed: number;
+  deadLetter: number;
+  skipped: number;
+}
+
+export interface RouteACanonicalReconcileResult {
+  checked: number;
+  succeeded: number;
+  failed: number;
+  results: Array<{ strategyId: string; ok: boolean; error?: string }>;
+}
+
+/**
+ * Route A mapping/deployment operator actions (admin/trader, audited by the
+ * backend). These configure the explicit S6 mapping and trigger canonical
+ * strategy push / status reconciliation to Main Kuber Alpha only. They never
+ * activate strategies, place orders or call Vega/Middleware/brokers directly.
+ * All action endpoints fail closed while their Route A flag is OFF.
+ */
+export function upsertRouteAMapping(strategyId: string, input: RouteAMappingInput) {
+  return apiPut<RouteAMappingRow>(
+    `/route-a/strategies/${encodeURIComponent(strategyId)}/mapping`,
+    input,
+  );
+}
+
+export function enqueueRouteACanonicalPush(
+  strategyId: string,
+  input: { notes?: string; exportedBy?: string } = {},
+) {
+  return apiPost<RouteACanonicalOutboxRow>(
+    `/route-a/canonical-push/strategies/${encodeURIComponent(strategyId)}/enqueue`,
+    input,
+  );
+}
+
+export function processRouteACanonicalPush(limit = 20) {
+  return apiPost<RouteACanonicalPushSummary>(
+    `/route-a/canonical-push/process?limit=${encodeURIComponent(String(limit))}`,
+    {},
+  );
+}
+
+export function retryRouteACanonicalPush(outboxId: string) {
+  return apiPost<RouteACanonicalOutboxRow>(
+    `/route-a/canonical-push/${encodeURIComponent(outboxId)}/retry`,
+    {},
+  );
+}
+
+export function refreshRouteACanonicalStatus(strategyId: string) {
+  return apiPost<{ mapping: RouteAMappingRow; remoteStatus: Record<string, unknown> }>(
+    `/route-a/canonical-push/strategies/${encodeURIComponent(strategyId)}/refresh-status`,
+    {},
+  );
+}
+
+export function reconcileRouteACanonicalStatuses(limit = 50) {
+  return apiPost<RouteACanonicalReconcileResult>(
+    `/route-a/canonical-push/reconcile?limit=${encodeURIComponent(String(limit))}`,
+    {},
+  );
 }

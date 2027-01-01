@@ -69,7 +69,7 @@ Run one controlled PAPER entry signal through the full chain and record IDs/time
 5. **Return flow** — Main Kuber Alpha sends signed `POST /api/integration/kuber-alpha/route-a/return-events` (currently `SIGNAL_REJECTED` + `ORDER_*` events as applicable; SF accepts full 10-type set read-only if added later) to SF callback; confirm `RouteAReturnEvent` rows APPLIED with sequence progression, `RouteASignalOutbox.latestReturnStatus`/`returnFeedback`/`filledQuantity`/`averagePrice` updated as read-only feedback.
 6. **Reconciliation** — `POST /api/route-a/returns/reconcile` / `POST /api/route-a/signals/reconcile`; confirm signed `GET /api/v2/route-a/signals/{signalId}/status` matches stored state (no mismatch unless intentionally tested), no duplicate signals created.
 7. **Exit / square-off path** (if in PAPER scope): repeat source → signal (`EXIT`/`SQUARE_OFF`) → Main/Middleware/Vega PAPER → return events; confirm read-only feedback and no SF order path.
-8. **UI read-only check** — `/readiness` Route A panel and `/external-sources` show the PAPER mappings/signals/return events; confirm no trading controls and no secret leak.
+8. **UI check** — `/readiness` Route A mapping/deployment operator panel (admin/trader) and read-only alignment panel, plus `/external-sources`, show the PAPER mappings/signals/return events; confirm S6 actions respect flag/RBAC, no strategy activation/order/execution controls, and no secret leak.
 
 ### Evidence capture template (save redacted samples under `docs/route-a/evidence/`)
 

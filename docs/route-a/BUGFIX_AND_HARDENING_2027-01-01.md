@@ -19,6 +19,7 @@ This pass closed the remaining internal code-level issues identified in the post
 | 8 | Source owner mismatch | Eligibility did not check source binding `settings.routeA.ownerSubLogin` against the mapped owner | Eligibility now blocks with `ROUTE_A_SOURCE_OWNER_MISMATCH` when a bound source has a different owner; legacy/no-owner rows remain allowed only when consistent |
 | 9 | Callback path override | Config allowed `ROUTE_A_CALLBACK_PATH` override but controller route and signature verification use the frozen path, creating a silent mismatch | Startup/health validation rejects non-frozen callback path (`ROUTE_A_CALLBACK_PATH_FROZEN`) |
 | 10 | Read-only UI text/summary | Status panel blocker text was stale post Kuber response; canonical total used truncated outbox row list | Blockers text updated to current Kuber code-implemented/PAPER-pending status; canonical total uses summary.total fallback to outbox length |
+| 11 | Deployment/mapping UI completion | Route A mapping and S6 canonical push operations were backend-only (raw API calls required) | Added admin/trader **Route A mapping & canonical deployment** operator panel on `/readiness`: mapping save (audited) + flag-gated S6 enqueue/process/retry/refresh/reconcile; architecture guard updated to allow only `/route-a/...` config/deployment API paths while still forbidding order/execution/Vega/broker controls; status panel remains read-only |
 
 ### Incidental frontend compile/test fixes (concurrent working-tree edits)
 - Fixed missing comma in `frontend/src/app/strategy-factory/page.tsx` that broke `tsc --noEmit` (concurrent edit; no content change).
@@ -28,12 +29,13 @@ This pass closed the remaining internal code-level issues identified in the post
 
 | Check | Result |
 |---|---|
-| Route A targeted 7 spec files | **95/95 passed** (canonical push 21, source intake 15, signal dispatch 14, signal producer 18, return flow 13, security/arch guard 11, contract matrix 3) |
-| Backend full suite | **73 files passed / 13 skipped (86); 802 passed / 66 skipped (868)**, exit 0 (includes concurrent new tests; no failures) |
+| Route A targeted 7 spec files | **98/98 passed** (canonical push 22, source intake 15, signal dispatch 16, signal producer 18, return flow 13, security/arch guard 11, contract matrix 3) |
+| Backend full suite | **73 files passed / 13 skipped (86); 805 passed / 66 skipped (871)**, exit 0 (includes concurrent new tests; no failures) |
 | Backend `tsc --noEmit` | exit 0 |
 | Frontend `tsc --noEmit` | exit 0 |
-| Frontend Route A test | **6/6 passed** |
+| Frontend Route A tests / operator panel / help coverage | **27/27 passed** (route-a 8, operator 3, help-coverage 16); full frontend **56 files / 506 passed** |
 | `route-a:paper-preflight` | exit 1; `readyForPaperE2E:false`; 5 blockers + 1 shared-callback-secret warning (unchanged fail-closed) |
+| Review follow-up (raw status tests) | `route-a-signal-dispatch.spec.ts` + `route-a-canonical-push.spec.ts`: **38/38 passed**; frontend `route-a.test.tsx`: **8/8 passed**; backend + frontend `tsc --noEmit`: exit 0 |
 
 ## 3. What remains (external only)
 

@@ -44,7 +44,7 @@ Kuber Alpha `Ka2RouteASignalService.ParseToken` requires a positive Int64 numeri
 - Error code remains `INVALID_SIGNAL_TOKEN`.
 - Source intake (`buildRouteASignalFromEnvelope`) now also enforces the numeric token constraint and normalises numeric strings (e.g. `"00058626"` → `"58626"`); provider events with non-numeric/zero tokens are held at intake (`ROUTE_A_SOURCE_EXECUTION_FIELDS_MISSING` containing `signal.token`) rather than emitting an invalid request.
 - Updated files: `backend/src/modules/route-a/route-a-signal.contract.ts`, `backend/src/modules/route-a/route-a-source-intake.service.ts`, `backend/src/__tests__/route-a-signal-producer.spec.ts`, `backend/src/__tests__/route-a-source-intake.spec.ts`, and `docs/route-a/CONTRACT_V1_RC1_RESPONSE.md`.
-- Verification after change: Route A targeted tests **7 files / 91 tests passed** at initial alignment; after the subsequent bug-fix/hardening pass **7 files / 95 tests passed**; backend `tsc --noEmit` exit 0. Selected PAPER instruments must use their numeric exchange/Surya tokens.
+- Verification after change: Route A targeted tests **7 files / 91 tests passed** at initial alignment; after the subsequent bug-fix/hardening and operator-panel pass **7 files / 98 tests passed**; backend `tsc --noEmit` exit 0. Selected PAPER instruments must use their numeric exchange/Surya tokens.
 
 ### 2.2 Unknown status query — HTTP 404 `SIGNAL_NOT_FOUND` (Kuber alignment note 2/§3 item 6)
 
@@ -95,12 +95,13 @@ A follow-up code audit fixed remaining internal Route A bugs without changing ex
 
 | Check | Result |
 |---|---|
-| Route A targeted tests (7 spec files) | **95/95 passed** (post bug-fix hardening) |
+| Route A targeted tests (7 spec files) | **98/98 passed** (post bug-fix hardening + operator-panel guard) |
 | Backend `tsc --noEmit` | **exit 0** |
 | Route A flags in local env | **OFF** (no `ROUTE_A_*` keys in `backend/.env` / `backend/.env.local`; defaults in `.env.example` are OFF/TBD) |
 | Contract status | **TBD** (unchanged; owner sign-off pending) |
 | PAPER preflight | **still exit 1 / not ready** — 5 blockers (flags not enabled, contract not signed, allowlist empty, source IDs empty, PAPER sign-off missing) + 1 warning (`ROUTE_A_RETURN_CALLBACK_SECRET_SHARED`: shared service-secret fallback in use; dedicated callback secret recommended) |
 | Findings | **OPEN/PARTIAL — unchanged** (SF-01 OPEN/PARTIAL, SF-02 PARTIAL, SF-03 OPEN, SF-04 PARTIAL, ADM-03/MKA-03 PARTIAL contribution, RET-02 OPEN/PARTIAL) |
+| UI/deployment capability | Admin/trader **Route A mapping & canonical deployment** operator panel added on `/readiness` (mapping save; flag-gated S6 enqueue/process/retry/refresh/reconcile; no activation/order/execution controls) — see `PRODUCTION_ACTIVATION_CLASSIFICATION_2027-01-01.md` |
 | Branch state | `feature/route-a-alignment`; Route A commits `97fe263` (backend), `23d03de` (frontend), `17c4c84` (docs/evidence); pushed to origin; PR #1 https://github.com/algoiq-dmp/open-strategy-builder/pull/1 |
 | Gate 4 / live | **NOT SIGNED / NOT AUTHORIZED; no activation/orders** |
 
