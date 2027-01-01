@@ -1976,4 +1976,19 @@ export class StrategyTestingService implements OnModuleInit, OnModuleDestroy {
   /** Triggered automatically by StrategiesService after logic/safety configuration changes. */
   async afterStrategyChange(strategyId: string, changedFields: string[], actor?: ActorInfo) {
     this.overviewCache.clear();
-    if (process.env.STRATEGY
+    if (process.env.STRATEGY_TESTING_AUTO_REGRESSION === 'false') return null;
+    if (process.env.NODE_ENV === 'test' && process.env.STRATEGY_TESTING_FORCE_AUTO !== 'true') return null;
+    const fields = (changedFields ?? []).filter(Boolean);
+    if (fields.length === 0) return null;
+    const critical = fields.some((f) => isStrategyRegressionField(f));
+    if (!critical) return null;
+    const affected = determineAffectedModules(fields);
+    return this.runStrategyTests(strategyId, {
+      scope: 'AFFECTED',
+      trigger: 'CHANGE_REGRESSION',
+      affectedModules: affected,
+      userId: actor?.userId ?? undefined,
+      actorEmail: actor?.email ?? undefined,
+    });
+  }
+}
