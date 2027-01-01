@@ -26,6 +26,10 @@
 | **Manual input** | `MANUAL` | **CONFIG_ONLY** (operator/test path) | Manual API input (admin/trader) | `POST /api/route-a/signals/enqueue` / PAPER test source `/api/route-a/test-source/events` | Strict contract + eligibility gate + outbox; labelled test-only for test source | `route-a-signal-producer.spec.ts` | Not a real external connector; requires approved/mapped strategy and allowlist |
 | **PAPER test source** | `MANUAL` (test-only) | **TEST_ONLY** | Labelled test endpoint | `POST /api/route-a/test-source/events` | Same producer with `ruleReference=PAPER_TEST_SOURCE`, non-empty allowlist, `testOnly:true` | `route-a-signal-producer.spec.ts` | Not counted for SF-01 closure; validates pipeline before real source is live |
 
+## Mandatory owner-bound source binding (all source types)
+
+Every source type and intake path (webhook, poll, replay) must have an owner-bound Route A binding: `settings.routeA.enabled=true`, `sourceId`, `sourceType`, and `ownerSubLogin` matching the mapped strategy owner / canonical `STR-…-Kxx-yy` suffix. A missing/invalid `ownerSubLogin` is rejected fail-closed before event creation (`403 ROUTE_A_SOURCE_OWNER_BINDING_REQUIRED`); an actual source-row owner mismatch is held/rejected even if `ROUTE_A_SOURCE_IDS` allowlists it. Legacy/unbound sources are therefore expected to be rejected until explicitly bound; source owners must provide the ownership mapping before E4 activation (see `SOURCE_ADAPTER_CONTRACT.md` and `GATED_HANDOFF_PACK_E1_E8.md` E4). The PAPER test source remains TEST_ONLY.
+
 ## Read-only UI visibility (Sprint 6)
 
 - `/external-sources` shows a **Route A** column with the non-secret binding badge (not configured / binding off / paper test source / bound) and the connector matrix label (`Aalap — config only`, `Stock Options/Spread Watch/Delta Screener — blocked on owner`, `declarative HTTP — config only`).
