@@ -287,4 +287,13 @@ Completion-pass facts:
 - UI guard **12/12** incl. tightened sub-13px utility/CSS floor and truthful marketing/FAQ copy (removed "Paper Trading Engine" / "one-click live deployment" claims); frontend full **57 files / 510 tests**.
 - Preflight still fail-closed: exit 1, `readyForPaperE2E:false`, 5 blockers + 1 warning; all Route A flags OFF; contract TBD; no PAPER/live/DB mutation; no finding closed; Gate 4 NOT SIGNED.
 - Docs added: `../CANONICAL_STRATEGY_COMPATIBILITY_MATRIX.md`, `../GATED_HANDOFF_PACK_E1_E8.md`, `../CODE_COMPLETION_REPORT_2027-01-01.md`; `REVIEW_FOLLOWUP_2027-01-01.md` preserved unchanged.
-- Clean-checkout verification (fresh git worktree at the completion-pass commit, linked node_modules only, no source edits): recorded in `../CODE_COMPLETION_REPORT_2027-01-01.md` / updated below after commit.
+- Clean-checkout verification at commit `a695740` (fresh git worktree; no source edits; frontend node_modules copied so Next webpack resolves normally):
+  - backend `tsc --noEmit --incremental false` → exit 0
+  - backend Route A targeted (8 files) + canonical matrix (1 file) → **9 files / 115 tests passed**, exit 0
+  - backend `npm run build` → exit 0
+  - clean preflight (no ignored local `.env`/secret config present) → **exit 1; readyForPaperE2E:false; 8 blockers / 0 warnings** (fail-closed, no live claims)
+  - frontend `tsc --noEmit` → exit 0
+  - frontend targeted Route A/operator/dashboard/UI guards/help → **5 files / 41 tests passed**, exit 0
+  - frontend `npx next build` → **exit 0** (compiled production build)
+- Pre-commit hook verified without `--no-verify` on commits `b2afee1` and `a695740` (`pre-commit: frontend tsc --noEmit` / `pre-commit: backend tsc --noEmit` ran and passed).
+- Not run: scratch PostgreSQL integration (no schema/migration change in this pass; prior 27-migration / 66-test scratch evidence remains), clean-worktree full backend suite (existing tracked `kuber-alpha-compat.spec.ts` depends on untracked generated knowledgebase JSON; new matrix suite made self-contained), Playwright/UI screenshots, PAPER/live validation (owner no-PAPER decision).
