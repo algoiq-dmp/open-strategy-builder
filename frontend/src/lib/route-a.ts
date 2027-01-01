@@ -30,8 +30,8 @@ export interface RouteAFlagEntry {
 }
 
 export const ROUTE_A_EXTERNAL_BLOCKERS: string[] = [
-  "Main Kuber Alpha Route A RC1 endpoints and PAPER enablement are owned externally and not yet live.",
-  "PAPER S6 canonical push enablement (StrategyFactory:PushEnabled) and PO-9 service principal are required before any live PAPER run.",
+  "Main Kuber Alpha Route A RC1 endpoints are implemented in Kuber Alpha code but the PAPER deployment/restart, approved flags and PAPER base URL remain pending.",
+  "PAPER S6 canonical push enablement (StrategyFactory:PushEnabled) and matching PO-9 service principal/shared secret are required before any live PAPER run.",
   "Real input-source owner contracts, credentials and PAPER handshakes (Aalap, Stock Options, Spread Watch, Delta Screener) remain open.",
   "Formal RC1 contract sign-off and callback secret/allowlist confirmation are pending; all Route A feature flags stay OFF by default.",
 ];
@@ -190,7 +190,7 @@ export function summarizeRouteAStatus(
     anyFlagEnabled: enabledFlagCount > 0,
     enabledFlagCount,
     mappingCount: status.mappings.length,
-    canonicalTotal: status.outbox.length,
+    canonicalTotal: status.summary.total ?? status.outbox.length,
     canonicalSent: status.summary.sent ?? 0,
     canonicalAttention,
     signalTotal: status.routeA.signals.summary.total ?? 0,

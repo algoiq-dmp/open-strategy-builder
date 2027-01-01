@@ -191,6 +191,7 @@ export interface RouteAStatusResponse {
   config: RouteAPublicConfig;
   configurationErrors: string[];
   summary: {
+    total?: number;
     pending: number;
     processing: number;
     sent: number;
