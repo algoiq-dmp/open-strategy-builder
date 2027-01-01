@@ -776,6 +776,56 @@ describe('Route A canonical push HTTP client, status and worker', () => {
     }
   });
 
+  it('fails closed on retryOutbox when canonical push flag is OFF (no mutation)', async () => {
+    setEnv();
+    const strategy = fixtureStrategy();
+    const db = makeFakeDb(strategy, {
+      mapping: { id: 'map-1', strategyId: strategy.id, externalStrategyId: `SF-STRAT-${strategy.id}`, ownerSubLogin: 'K01-01', canonicalStrategyId: null },
+    });
+    const service = new RouteACanonicalPushService(db as any);
+    const row = await service.enqueueStrategy(strategy.id);
+    const stored = Array.from(db.__outbox.values())[0] as any;
+    stored.status = 'ACK_REJECTED';
+    setEnv({ ROUTE_A_CANONICAL_PUSH_ENABLED: 'false' });
+    await expect(service.retryOutbox(row.id)).rejects.toBeInstanceOf(ServiceUnavailableException);
+    expect((Array.from(db.__outbox.values())[0] as any).status).toBe('ACK_REJECTED');
+  });
+
+  it('getStatus summary uses groupBy counts and reconcile candidates use DB count when rows are truncated', async () => {
+    setEnv();
+    const strategy = fixtureStrategy();
+    const db = makeFakeDb(strategy, {
+      mapping: { id: 'map-1', strategyId: strategy.id, externalStrategyId: `SF-STRAT-${strategy.id}`, ownerSubLogin: 'K01-01', canonicalStrategyId: null },
+    });
+    // Recent row list intentionally empty/small; counts must still reflect full tables.
+    db.routeACanonicalPushOutbox.findMany = vi.fn(async () => []);
+    db.routeACanonicalPushOutbox.groupBy = vi.fn(async () => [
+      { status: 'PENDING', _count: { _all: 2 } },
+      { status: 'FAILED', _count: { _all: 3 } },
+      { status: 'DEAD_LETTER', _count: { _all: 7 } },
+      { status: 'ACK_PENDING', _count: { _all: 1 } },
+      { status: 'ACK_REJECTED', _count: { _all: 4 } },
+      { status: 'SENT', _count: { _all: 5 } },
+      { status: 'PROCESSING', _count: { _all: 6 } },
+    ]);
+    db.routeASignalOutbox = {
+      count: vi.fn(async ({ where }: any) => {
+        if (where?.status === 'UNKNOWN') return 4;
+        if (where?.status === 'FAILED') return 2;
+        if (where?.status === 'DEAD_LETTER') return 1;
+        if (where?.status === 'ACCEPTED' && 'latestReturnAt' in (where || {})) return 3;
+        if (where?.status === 'PENDING_MAIN' && 'latestReturnAt' in (where || {})) return 5;
+        return 0;
+      }),
+    };
+    const service = new RouteACanonicalPushService(db as any);
+    const status = await service.getStatus(10);
+    expect(status.summary).toEqual({
+      total: 28, pending: 2, processing: 6, sent: 5, ackPending: 1, ackRejected: 4, failed: 3, deadLetter: 7,
+    });
+    expect(status.routeA.reconciliation.candidates).toBe(15);
+  });
+
   it('health check, retryOutbox reset and status read model never expose the service secret', async () => {
     setEnv();
     const strategy = fixtureStrategy();

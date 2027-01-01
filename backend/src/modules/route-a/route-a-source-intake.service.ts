@@ -22,7 +22,7 @@ import type {
   ProviderContext,
   ProviderSignalEnvelope,
 } from '../external-source/provider-adapters/provider-adapter';
-import { canonicalJson, sha256Hex } from '../strategies/canonical-strategy';
+import { canonicalJson, sha256Hex } from '../../common/canonical-strategy/canonical-strategy';
 import {
   assertRouteAConfigOrThrow,
   loadRouteAConfig,
@@ -175,6 +175,22 @@ export function buildRouteASignalFromEnvelope(
     typeof leg.limitPrice === 'number' && Number.isFinite(leg.limitPrice) && leg.limitPrice >= 0
       ? leg.limitPrice
       : undefined;
+  const triggerPrice =
+    typeof leg.triggerPrice === 'number' && Number.isFinite(leg.triggerPrice) && leg.triggerPrice >= 0
+      ? leg.triggerPrice
+      : undefined;
+  // Kuber Alpha requires price > 0 for LIMIT/SL and triggerPrice > 0 for SL/SL-M;
+  // never invent a price/trigger from spot or another field.
+  const orderRuleMissing: string[] = [];
+  if ((orderType === 'LIMIT' || orderType === 'SL') && (price === undefined || price <= 0)) {
+    orderRuleMissing.push('signal.price');
+  }
+  if ((orderType === 'SL' || orderType === 'SL-M') && (triggerPrice === undefined || triggerPrice <= 0)) {
+    orderRuleMissing.push('signal.triggerPrice');
+  }
+  if (orderRuleMissing.length > 0) {
+    return { ok: false, missing: Array.from(new Set([...missing, ...orderRuleMissing])) };
+  }
   const legId = leg.externalLegId ? String(leg.externalLegId).slice(0, 64) : undefined;
   return {
     ok: true,
@@ -191,6 +207,7 @@ export function buildRouteASignalFromEnvelope(
       token,
       quantity,
       ...(price !== undefined ? { price } : {}),
+      ...(triggerPrice !== undefined ? { triggerPrice } : {}),
       ...(legId ? { legId } : {}),
     },
   };
@@ -617,9 +634,13 @@ export class RouteASourceIntakeService implements OnModuleInit, OnModuleDestroy 
       const reasonCode = String(
         response?.error || (error as any)?.code || 'ROUTE_A_SOURCE_SIGNAL_BLOCKED',
       ).slice(0, 200);
-      const reasonMessage = String(
+      const detailList = Array.isArray(response?.details)
+        ? response.details.map((item: unknown) => String(item)).slice(0, 8)
+        : [];
+      const baseMessage = String(
         response?.message || (error as Error)?.message || 'Signal was blocked by eligibility/validation.',
-      ).slice(0, 1000);
+      );
+      const reasonMessage = (detailList.length > 0 ? `${baseMessage}: ${detailList.join('; ')}` : baseMessage).slice(0, 1000);
       return hold(reasonCode, reasonMessage);
     }
   }

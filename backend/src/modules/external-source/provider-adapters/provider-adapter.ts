@@ -214,6 +214,7 @@ export interface ProviderSignalLeg {
   instrumentToken?: string | null;
   orderType?: string | null;
   limitPrice?: number | null;
+  triggerPrice?: number | null;
 }
 
 export interface ProviderSignalEnvelope {

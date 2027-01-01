@@ -228,8 +228,15 @@ describe('Route A signal client/dispatch helpers', () => {
     expect(parseRemoteSignalStatus({ success: true, data: { status: 'ACCEPTED', routeARequestId: 'ra-9' } }))
       .toMatchObject({ found: true, status: 'ACCEPTED', routeARequestId: 'ra-9' });
     expect(parseRemoteSignalStatus({ data: { status: 'PENDING' } }).status).toBe('PENDING_MAIN');
+    expect(parseRemoteSignalStatus({ data: { status: 'VALIDATED' } })).toMatchObject({ status: 'PENDING_MAIN', rawStatus: 'VALIDATED' });
+    for (const progressing of ['FILLED', 'PARTIALLY_FILLED', 'CANCELLED']) {
+      expect(parseRemoteSignalStatus({ found: true, status: progressing }))
+        .toMatchObject({ found: true, status: 'ACCEPTED', rawStatus: progressing });
+    }
     expect(parseRemoteSignalStatus({ data: { status: 'REJECTED', reasonCode: 'RISK_REJECTED' } }))
       .toMatchObject({ found: true, status: 'REJECTED', reasonCode: 'RISK_REJECTED' });
+    expect(parseRemoteSignalStatus({ found: true, status: 'UNKNOWN_RECONCILIATION_REQUIRED', reasonCode: 'VEGA_TIMEOUT', reasonMessage: 'ambiguous' }))
+      .toMatchObject({ found: true, status: 'REJECTED', rawStatus: 'UNKNOWN_RECONCILIATION_REQUIRED', reasonCode: 'VEGA_TIMEOUT' });
     expect(parseRemoteSignalStatus({ data: { found: false } }).found).toBe(false);
     expect(extractRouteAError({ error: { code: 'AUTH_FAILED', message: 'bad signature' } }, 401)).toEqual({ code: 'AUTH_FAILED', message: 'bad signature' });
     expect(extractRouteAError({ code: 'STRATEGY_INACTIVE', message: 'inactive' }, 422).code).toBe('STRATEGY_INACTIVE');

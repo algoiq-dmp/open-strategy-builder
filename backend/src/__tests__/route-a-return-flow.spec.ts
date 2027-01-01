@@ -112,6 +112,7 @@ function makeReturnDb(outbox: any = outboxRow()) {
         if (where?.signalId) rows = rows.filter((e) => e.signalId === where.signalId);
         if ('clientOrderId' in (where || {})) rows = rows.filter((e) => (e.clientOrderId ?? null) === where.clientOrderId);
         if (where?.processingStatus?.in) rows = rows.filter((e) => where.processingStatus.in.includes(e.processingStatus));
+        if (typeof where?.processingStatus === 'string') rows = rows.filter((e) => e.processingStatus === where.processingStatus);
         rows.sort((a, b) => Number(b.sequence) - Number(a.sequence));
         return rows[0] ?? null;
       }),
@@ -281,7 +282,7 @@ describe('Route A return callback authentication', () => {
     expect(db.__nonces.size).toBe(0);
   });
 
-  it('supports dedicated ROUTE_A_RETURN_CALLBACK_SECRET and rejects nonce replay', async () => {
+  it('supports dedicated ROUTE_A_RETURN_CALLBACK_SECRET, does not accept shared-fallback signature when dedicated is set, and rejects nonce replay', async () => {
     setEnv({ ROUTE_A_RETURN_CALLBACK_SECRET: 'dedicated-callback-secret' });
     const db = makeReturnDb();
     const { service } = makeService(db);
@@ -293,6 +294,11 @@ describe('Route A return callback authentication', () => {
 
     const replay = signedRequest(eventInput({ eventId: 'evt-nonce-2' }), { secret: 'dedicated-callback-secret', nonce });
     await expect(service.handleReturnEvent(replay.raw, replay.headers)).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(db.__events).toHaveLength(1);
+
+    // With a dedicated callback secret configured, the shared service secret must not be accepted.
+    const sharedSigned = signedRequest(eventInput({ eventId: 'evt-shared-1' }), { secret: 'test-secret-value' });
+    await expect(service.handleReturnEvent(sharedSigned.raw, sharedSigned.headers)).rejects.toBeInstanceOf(UnauthorizedException);
     expect(db.__events).toHaveLength(1);
   });
 });
@@ -363,6 +369,27 @@ describe('Route A return event processing', () => {
     expect(gapDb.__events[0].processingStatus).toBe('GAP');
     expect(gapDb.__outbox.latestReturnStatus).toBeNull();
     expect(gapDb.__outbox.status).toBe('PENDING_MAIN');
+  });
+
+  it('does not let a GAP watermark poison delayed lower sequence; missing sequence applies and retried gap event applies', async () => {
+    setEnv();
+    const db = makeReturnDb(outboxRow({ status: 'ACCEPTED', mainStatus: 'ACCEPTED' }));
+    const { service } = makeService(db);
+    const base = { clientOrderId: 'CO-GAP', status: 'ACKNOWLEDGED' };
+    const seq1 = signedRequest(eventInput({ ...base, eventId: 'evt-gap-1', eventType: 'ORDER_ACKNOWLEDGED', sequence: 1 }));
+    expect(await service.handleReturnEvent(seq1.raw, seq1.headers)).toMatchObject({ applied: true, processingStatus: 'APPLIED' });
+    const seq3 = signedRequest(eventInput({ ...base, eventId: 'evt-gap-3', eventType: 'ORDER_FILLED', sequence: 3, status: 'FILLED', filledQuantity: 65 }));
+    expect(await service.handleReturnEvent(seq3.raw, seq3.headers)).toMatchObject({ applied: false, processingStatus: 'GAP' });
+    expect(db.__outbox.filledQuantity).toBeNull();
+    // Delayed lower sequence arrives: must apply (not be marked STALE because of the GAP).
+    const seq2 = signedRequest(eventInput({ ...base, eventId: 'evt-gap-2', eventType: 'ORDER_PARTIALLY_FILLED', sequence: 2, status: 'PARTIAL', filledQuantity: 30 }));
+    expect(await service.handleReturnEvent(seq2.raw, seq2.headers)).toMatchObject({ applied: true, processingStatus: 'APPLIED' });
+    expect(db.__outbox.filledQuantity).toBe(30);
+    // Retry of the gap event with a fresh eventId now applies once the watermark is 2.
+    const retriedSeq3 = signedRequest(eventInput({ ...base, eventId: 'evt-gap-3-retry', eventType: 'ORDER_FILLED', sequence: 3, status: 'FILLED', filledQuantity: 65 }));
+    expect(await service.handleReturnEvent(retriedSeq3.raw, retriedSeq3.headers)).toMatchObject({ applied: true, processingStatus: 'APPLIED' });
+    expect(db.__outbox.filledQuantity).toBe(65);
+    expect(db.__outbox.latestReturnStatus).toBe('FILLED');
   });
 
   it('dead-letters unknown signals and mismatched strategy/owner/source fields', async () => {

@@ -245,8 +245,13 @@ describe('Route A signal request contract v1.0', () => {
     const cases: any[] = [
       validRequest({ schemaVersion: '2.0' }),
       validRequest({ signalId: 'BAD-1' }),
+      validRequest({ idempotencyKey: 'bad idem key!' }),
       validRequest({ correlationId: 'not-a-uuid' }),
+      validRequest({ externalStrategyId: 'SF STRAT 1' }),
+      validRequest({ sourceId: 'SRC 1' }),
       validRequest({ canonicalStrategyId: 'NOT-CANONICAL' }),
+      validRequest({ canonicalStrategyId: 'STR-1-K01-01' }),
+      validRequest({ canonicalStrategyId: 'STR-abcdef-K01-01' }),
       validRequest({ ownerSubLogin: 'K1-1' }),
       validRequest({ configVersion: 0 }),
       validRequest({ sourceType: 'UNKNOWN_SOURCE' }),
@@ -256,7 +261,13 @@ describe('Route A signal request contract v1.0', () => {
       validRequest({ signal: validSignal({ exchange: 'MCX' }) }),
       validRequest({ signal: validSignal({ segment: 'EQ' }) }),
       validRequest({ signal: validSignal({ quantity: 0 }) }),
+      validRequest({ signal: validSignal({ quantity: 65.5 }) }),
+      validRequest({ signal: validSignal({ quantity: 2147483648 }) }),
       validRequest({ signal: validSignal({ orderType: 'LIMIT_STOP' }) }),
+      validRequest({ signal: validSignal({ orderType: 'LIMIT', price: undefined }) }),
+      validRequest({ signal: validSignal({ orderType: 'LIMIT', price: 0 }) }),
+      validRequest({ signal: validSignal({ orderType: 'SL', price: 10, triggerPrice: undefined }) }),
+      validRequest({ signal: validSignal({ orderType: 'SL-M', triggerPrice: 0 }) }),
       validRequest({ signal: validSignal({ product: 'DELIVERY' }) }),
       validRequest({ signal: validSignal({ validity: 'GTC' }) }),
       validRequest({ signal: validSignal({ price: -1 }) }),
@@ -285,7 +296,7 @@ describe('Route A signal request contract v1.0', () => {
 
   it('omits optional signal/context fields when absent', () => {
     const result = validateRouteASignalRequest(validRequest({
-      signal: { signalType: 'EXIT', side: 'SELL', exchange: 'BSE', segment: 'CM', symbol: 'RELIANCE', token: '2885', quantity: 10, orderType: 'LIMIT', product: 'MIS', validity: 'IOC' },
+      signal: { signalType: 'EXIT', side: 'SELL', exchange: 'BSE', segment: 'CM', symbol: 'RELIANCE', token: '2885', quantity: 10, orderType: 'MARKET', product: 'MIS', validity: 'IOC' },
       strategyContext: { strategyName: 'S', signalReason: 'Exit rule' },
     }));
     expect(result.ok).toBe(true);
@@ -294,6 +305,25 @@ describe('Route A signal request contract v1.0', () => {
     expect(result.value.signal.triggerPrice).toBeUndefined();
     expect(result.value.signal.legId).toBeUndefined();
     expect(result.value.strategyContext.ruleReference).toBeUndefined();
+
+    const limit = validateRouteASignalRequest(validRequest({
+      signal: { signalType: 'EXIT', side: 'SELL', exchange: 'BSE', segment: 'CM', symbol: 'RELIANCE', token: '2885', quantity: 10, orderType: 'LIMIT', price: 125.5, product: 'MIS', validity: 'IOC' },
+      strategyContext: { strategyName: 'S', signalReason: 'Exit rule' },
+    }));
+    expect(limit.ok).toBe(true);
+    if (limit.ok) {
+      expect(limit.value.signal.price).toBe(125.5);
+      expect(limit.value.signal.triggerPrice).toBeUndefined();
+    }
+    for (const validSl of [
+      { orderType: 'SL', price: 120, triggerPrice: 118 },
+      { orderType: 'SL-M', triggerPrice: 118 },
+    ]) {
+      const sl = validateRouteASignalRequest(validRequest({
+        signal: { ...validSignal(validSl), quantity: 10 },
+      }));
+      expect(sl.ok, JSON.stringify(validSl)).toBe(true);
+    }
   });
 });
 
@@ -373,6 +403,15 @@ describe('Route A signal eligibility gate', () => {
 
     const connected = new RouteASignalEligibilityService(makeDb({ externalSource: { id: SOURCE_ID, isEnabled: true, status: 'CONNECTED' } }) as any);
     expect(await connected.resolve({ strategyId: STRATEGY_ID, sourceId: SOURCE_ID })).toMatchObject({ eligible: true });
+
+    const ownerMismatch = new RouteASignalEligibilityService(makeDb({
+      externalSource: {
+        id: SOURCE_ID, isEnabled: true, status: 'CONNECTED',
+        settings: { routeA: { enabled: true, sourceId: SOURCE_ID, ownerSubLogin: 'K02-02' } },
+      },
+    }) as any);
+    expect(await ownerMismatch.resolve({ strategyId: STRATEGY_ID, sourceId: SOURCE_ID }))
+      .toMatchObject({ eligible: false, reasonCode: 'ROUTE_A_SOURCE_OWNER_MISMATCH' });
   });
 
   it('enforces PAPER strategy allowlist when configured', async () => {

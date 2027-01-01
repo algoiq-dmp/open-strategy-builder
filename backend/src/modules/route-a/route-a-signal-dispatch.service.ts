@@ -112,9 +112,23 @@ export function parseRemoteSignalStatus(body: any): RouteARemoteStatus {
   const rawStatusRaw = data?.status ?? data?.mainStatus ?? body?.status ?? null;
   const rawStatus = rawStatusRaw === null || rawStatusRaw === undefined ? null : String(rawStatusRaw).toUpperCase();
   let status: RouteARemoteStatus['status'] = null;
-  if (rawStatus === 'ACCEPTED') status = 'ACCEPTED';
-  else if (rawStatus === 'PENDING' || rawStatus === 'QUEUED') status = 'PENDING_MAIN';
-  else if (rawStatus === 'REJECTED' || rawStatus === 'DENIED' || rawStatus === 'FAILED') status = 'REJECTED';
+  // Main Kuber Alpha GetStatusAsync maps the authority state to ACCEPTED /
+  // PENDING / REJECTED / FILLED / PARTIALLY_FILLED / CANCELLED /
+  // UNKNOWN_RECONCILIATION_REQUIRED. All progressing accepted states map to
+  // SF outbox ACCEPTED while rawStatus preserves the authoritative detail;
+  // UNKNOWN_RECONCILIATION_REQUIRED is terminal-reject upstream with reason.
+  if (rawStatus === 'ACCEPTED' || rawStatus === 'FILLED' || rawStatus === 'PARTIALLY_FILLED' || rawStatus === 'CANCELLED') {
+    status = 'ACCEPTED';
+  } else if (rawStatus === 'PENDING' || rawStatus === 'QUEUED' || rawStatus === 'RECEIVED' || rawStatus === 'VALIDATED') {
+    status = 'PENDING_MAIN';
+  } else if (
+    rawStatus === 'REJECTED' ||
+    rawStatus === 'DENIED' ||
+    rawStatus === 'FAILED' ||
+    rawStatus === 'UNKNOWN_RECONCILIATION_REQUIRED'
+  ) {
+    status = 'REJECTED';
+  }
   const reasonCode =
     data?.reasonCode ?? body?.reasonCode ?? body?.error?.code ?? body?.error?.reasonCode ?? null;
   const reasonMessage =
@@ -353,7 +367,7 @@ export class RouteASignalDispatchService implements OnModuleInit, OnModuleDestro
             status: 'REJECTED',
             mainStatus: 'REJECTED',
             attempts,
-            routeARequestId: ack.routeARequestId,
+            routeARequestId: ack.routeARequestId ?? row.routeARequestId ?? null,
             reasonCode,
             reasonMessage,
             lastError: reasonMessage,
@@ -372,7 +386,7 @@ export class RouteASignalDispatchService implements OnModuleInit, OnModuleDestro
         data: {
           status: mappedStatus,
           mainStatus: ack.status,
-          routeARequestId: ack.routeARequestId,
+          routeARequestId: ack.routeARequestId ?? row.routeARequestId ?? null,
           idempotentReplay: ack.idempotentReplay,
           attempts,
           sentAt: row.sentAt ?? finishNow,

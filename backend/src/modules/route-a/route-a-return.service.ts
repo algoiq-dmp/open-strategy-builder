@@ -11,7 +11,7 @@ import {
 import { timingSafeEqual } from 'crypto';
 import { PrismaService } from '../../common/prisma.service';
 import { buildServiceAuthSignature } from '../../common/service-auth/service-auth';
-import { sha256Hex } from '../strategies/canonical-strategy';
+import { sha256Hex } from '../../common/canonical-strategy/canonical-strategy';
 import {
   assertRouteAConfigOrThrow,
   loadRouteAConfig,
@@ -165,7 +165,13 @@ export class RouteAReturnService implements OnModuleInit, OnModuleDestroy {
     if (!/^[0-9a-f]{64}$/.test(receivedHex)) {
       throw new UnauthorizedException({ statusCode: 401, error: 'SIGNATURE_INVALID', message: 'x-service-signature must be 64 hex characters.' });
     }
-    const secrets = [config.returnCallbackSecret, config.serviceSecret].filter((s) => s && s.trim().length > 0);
+    // Dedicated callback secret takes precedence when configured; shared service
+    // secret is used only as the documented PAPER fallback when no dedicated
+    // callback secret is set (do not accept both simultaneously).
+    const secrets = (config.returnCallbackSecret.trim()
+      ? [config.returnCallbackSecret]
+      : [config.serviceSecret]
+    ).filter((s) => s && s.trim().length > 0);
     if (secrets.length === 0) {
       throw new ServiceUnavailableException({
         statusCode: 503,
@@ -352,12 +358,16 @@ export class RouteAReturnService implements OnModuleInit, OnModuleDestroy {
     }
 
     const clientOrderId = value.clientOrderId ?? null;
+    // Only APPLIED events advance the sequence watermark. A previously recorded
+    // GAP must not poison later sequence handling: the missing lower sequence
+    // may still arrive (and then the gap event can be retried/applied with a new
+    // eventId or resolved through reconciliation).
     const previous = this.db.routeAReturnEvent?.findFirst
       ? await this.db.routeAReturnEvent.findFirst({
           where: {
             signalId: value.signalId,
             clientOrderId,
-            processingStatus: { in: ['APPLIED', 'GAP'] },
+            processingStatus: 'APPLIED',
           },
           orderBy: { sequence: 'desc' },
         })

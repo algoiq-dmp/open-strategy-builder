@@ -171,6 +171,7 @@ describe('Route A Sprint 6 config hardening and health redaction', () => {
     expect(has(envWith({ ROUTE_A_SIGNAL_FEED_ENABLED: 'true', ROUTE_A_DEFAULT_OWNER_SUB_LOGIN: 'bad-owner' }), 'ROUTE_A_DEFAULT_OWNER_SUB_LOGIN_INVALID')).toBe(true);
     expect(has(envWith({ ROUTE_A_RECONCILIATION_ENABLED: 'true', ROUTE_A_SIGNAL_FEED_ENABLED: 'false' }), 'ROUTE_A_RECONCILIATION_REQUIRES_SIGNAL_FEED')).toBe(true);
     expect(has(envWith({ ROUTE_A_CANONICAL_PUSH_ENABLED: 'true', ROUTE_A_SIGNAL_PATH: 'v2/route-a/signals' }), 'ROUTE_A_PATH_INVALID')).toBe(true);
+    expect(has(envWith({ ROUTE_A_RETURN_CALLBACK_ENABLED: 'true', ROUTE_A_CALLBACK_PATH: '/api/other-callback' }), 'ROUTE_A_CALLBACK_PATH_FROZEN')).toBe(true);
     expect(buildRouteAHealthReport(envWith({
       ROUTE_A_CANONICAL_PUSH_ENABLED: 'true',
       NODE_ENV: 'production',

@@ -65,25 +65,38 @@ export class RouteASignalEligibilityService {
     return config.sourceIds.includes(sourceId);
   }
 
-  private rowIsActiveRouteASource(row: any, sourceId: string): boolean {
-    if (!row || row.isEnabled !== true) return false;
-    if (String(row.status ?? '').toUpperCase() !== 'CONNECTED') return false;
+  private classifyRouteASourceRow(
+    row: any,
+    sourceId: string,
+    expectedOwner?: string | null,
+  ): 'ACTIVE' | 'INACTIVE' | 'OWNER_MISMATCH' {
+    if (!row || row.isEnabled !== true) return 'INACTIVE';
+    if (String(row.status ?? '').toUpperCase() !== 'CONNECTED') return 'INACTIVE';
     const settings = row.settings && typeof row.settings === 'object' ? row.settings : {};
     const routeA = (settings as any).routeA;
     if (routeA && typeof routeA === 'object') {
-      if (routeA.enabled !== true) return false;
+      if (routeA.enabled !== true) return 'INACTIVE';
       const label = String(routeA.sourceId ?? '').trim() || String(row.id);
-      return label === sourceId;
+      if (label !== sourceId) return 'INACTIVE';
+      const boundOwner = normalizeOwnerSubLogin(routeA.ownerSubLogin);
+      if (expectedOwner && routeA.ownerSubLogin && boundOwner !== expectedOwner) {
+        return 'OWNER_MISMATCH';
+      }
+      return 'ACTIVE';
     }
     // Legacy connections without a routeA binding: only their own id is active.
-    return String(row.id) === sourceId;
+    return String(row.id) === sourceId ? 'ACTIVE' : 'INACTIVE';
   }
 
-  private async isActiveExternalSource(sourceId: string): Promise<boolean> {
-    if (this.isConfiguredPaperSource(sourceId)) return true;
-    if (!this.db.externalSourceConnection?.findUnique) return false;
+  private async classifyExternalSource(
+    sourceId: string,
+    expectedOwner?: string | null,
+  ): Promise<'ACTIVE' | 'INACTIVE' | 'OWNER_MISMATCH'> {
+    if (this.isConfiguredPaperSource(sourceId)) return 'ACTIVE';
+    if (!this.db.externalSourceConnection?.findUnique) return 'INACTIVE';
     const direct = await this.db.externalSourceConnection.findUnique({ where: { id: sourceId } }).catch(() => null);
-    if (this.rowIsActiveRouteASource(direct, sourceId)) return true;
+    const directStatus = this.classifyRouteASourceRow(direct, sourceId, expectedOwner);
+    if (directStatus !== 'INACTIVE') return directStatus;
     // Route A sourceId labels (settings.routeA.sourceId) may differ from the
     // connection row id; scan configured connections for a matching active label.
     if (this.db.externalSourceConnection?.findMany) {
@@ -93,11 +106,14 @@ export class RouteASignalEligibilityService {
         const routeA = (settings as any)?.routeA;
         if (routeA && typeof routeA === 'object' && routeA.enabled === true) {
           const label = String(routeA.sourceId ?? '').trim() || String(row.id);
-          if (label === sourceId && this.rowIsActiveRouteASource(row, sourceId)) return true;
+          if (label === sourceId) {
+            const status = this.classifyRouteASourceRow(row, sourceId, expectedOwner);
+            if (status !== 'INACTIVE') return status;
+          }
         }
       }
     }
-    return false;
+    return 'INACTIVE';
   }
 
   async resolve(input: RouteASignalEligibilityInput): Promise<RouteASignalEligibilityResult> {
@@ -204,10 +220,18 @@ export class RouteASignalEligibilityService {
         `sourceId ${sourceId} does not match the strategy mapping sourceId ${mapping.sourceId}.`,
       );
     }
-    if (!(await this.isActiveExternalSource(sourceId))) {
+    const sourceOwner = String(mapping.ownerSubLogin).toUpperCase();
+    const sourceState = await this.classifyExternalSource(sourceId, sourceOwner);
+    if (sourceState === 'OWNER_MISMATCH') {
+      return this.blocked(
+        'ROUTE_A_SOURCE_OWNER_MISMATCH',
+        `Input source ${sourceId} binding ownerSubLogin does not match the mapped owner ${sourceOwner}.`,
+      );
+    }
+    if (sourceState !== 'ACTIVE') {
       return this.blocked(
         'ROUTE_A_SOURCE_NOT_ACTIVE',
-        `Input source ${sourceId} is not active (not a configured PAPER source and not a CONNECTED enabled external source).`,
+        `Input source ${sourceId} is not active (not a configured PAPER source and not a CONNECTED enabled external source with a matching owner binding).`,
       );
     }
 

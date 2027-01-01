@@ -108,7 +108,12 @@ const FORBIDDEN_KEY_PATTERN =
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SIGNAL_ID_PATTERN = /^SF-SIG-[A-Za-z0-9._:-]{1,118}$/;
-const CANONICAL_STRATEGY_ID_PATTERN = /^STR-[A-Za-z0-9._:-]{1,124}$/;
+// Aligned with Kuber Alpha Ka2RouteASignalService validation patterns.
+const IDEMPOTENCY_KEY_PATTERN = /^[A-Za-z0-9._:@|-]{1,160}$/;
+const EXTERNAL_STRATEGY_ID_PATTERN = /^[A-Za-z0-9._:-]{1,128}$/;
+const SOURCE_ID_PATTERN = /^[A-Za-z0-9._:-]{1,128}$/;
+const CANONICAL_STRATEGY_ID_PATTERN = /^STR-[A-Z0-9]{6}-K[0-9]{2}-[0-9]{2}$/;
+const MAX_SIGNAL_QUANTITY = 2147483647;
 // Kuber Alpha Execution Authority ParseToken requires a positive Int64 numeric token
 // (JSON integer or numeric string). Normalise numeric strings to canonical decimal digits.
 const MAX_INT64_TOKEN = '9223372036854775807';
@@ -245,9 +250,11 @@ export function validateRouteASignalRequest(input: unknown): RouteASignalValidat
   const signalId = requiredString(input.signalId, 'signalId', errors, 128);
   if (signalId && !SIGNAL_ID_PATTERN.test(signalId)) errors.push('INVALID_SIGNAL_ID');
   const idempotencyKey = requiredString(input.idempotencyKey, 'idempotencyKey', errors, 160);
+  if (idempotencyKey && !IDEMPOTENCY_KEY_PATTERN.test(idempotencyKey)) errors.push('INVALID_IDEMPOTENCY_KEY');
   const correlationId = requiredString(input.correlationId, 'correlationId', errors, 64);
   if (correlationId && !UUID_PATTERN.test(correlationId)) errors.push('INVALID_CORRELATION_ID');
   const externalStrategyId = requiredString(input.externalStrategyId, 'externalStrategyId', errors, 128);
+  if (externalStrategyId && !EXTERNAL_STRATEGY_ID_PATTERN.test(externalStrategyId)) errors.push('INVALID_EXTERNAL_STRATEGY_ID');
   const canonicalStrategyId = requiredString(input.canonicalStrategyId, 'canonicalStrategyId', errors, 128);
   if (canonicalStrategyId && !CANONICAL_STRATEGY_ID_PATTERN.test(canonicalStrategyId)) {
     errors.push('INVALID_CANONICAL_STRATEGY_ID');
@@ -256,6 +263,7 @@ export function validateRouteASignalRequest(input: unknown): RouteASignalValidat
   const ownerSubLogin = requiredString(input.ownerSubLogin, 'ownerSubLogin', errors, 16).toUpperCase();
   if (ownerSubLogin && !OWNER_SUB_LOGIN_PATTERN.test(ownerSubLogin)) errors.push('INVALID_OWNER_SUB_LOGIN');
   const sourceId = requiredString(input.sourceId, 'sourceId', errors, 128);
+  if (sourceId && !SOURCE_ID_PATTERN.test(sourceId)) errors.push('INVALID_SOURCE_ID');
   const sourceType = enumString(input.sourceType, ROUTE_A_SOURCE_TYPES, 'sourceType', errors);
   const generatedAtUtc = requiredString(input.generatedAtUtc, 'generatedAtUtc', errors, 64);
   if (generatedAtUtc && Number.isNaN(new Date(generatedAtUtc).getTime())) errors.push('INVALID_GENERATED_AT_UTC');
@@ -281,7 +289,13 @@ export function validateRouteASignalRequest(input: unknown): RouteASignalValidat
   const token = normalizeRouteASignalToken(rawSignal.token) ?? '';
   if (!token) errors.push('INVALID_SIGNAL_TOKEN');
   const quantity = rawSignal.quantity;
-  if (typeof quantity !== 'number' || !Number.isFinite(quantity) || quantity <= 0) {
+  if (
+    typeof quantity !== 'number' ||
+    !Number.isFinite(quantity) ||
+    !Number.isInteger(quantity) ||
+    quantity <= 0 ||
+    quantity > MAX_SIGNAL_QUANTITY
+  ) {
     errors.push('INVALID_SIGNAL_QUANTITY');
   }
   const orderType = enumString(rawSignal.orderType, ROUTE_A_SIGNAL_ORDER_TYPES, 'signal.orderType', errors);
@@ -289,6 +303,20 @@ export function validateRouteASignalRequest(input: unknown): RouteASignalValidat
   const validity = enumString(rawSignal.validity, ROUTE_A_SIGNAL_VALIDITIES, 'signal.validity', errors);
   const price = optionalNonNegativeNumber(rawSignal.price, 'signal.price', errors);
   const triggerPrice = optionalNonNegativeNumber(rawSignal.triggerPrice, 'signal.triggerPrice', errors);
+  // Align with Kuber Alpha Ka2RouteASignalService order-type price/trigger rules so
+  // invalid orders are rejected/hold locally instead of consuming a Main request.
+  if (
+    (orderType === 'LIMIT' || orderType === 'SL') &&
+    (price === undefined || price <= 0)
+  ) {
+    errors.push('SIGNAL_PRICE_REQUIRED');
+  }
+  if (
+    (orderType === 'SL' || orderType === 'SL-M') &&
+    (triggerPrice === undefined || triggerPrice <= 0)
+  ) {
+    errors.push('SIGNAL_TRIGGER_PRICE_REQUIRED');
+  }
   const legId = optionalString(rawSignal.legId, 'signal.legId', errors, 64);
 
   // strategyContext

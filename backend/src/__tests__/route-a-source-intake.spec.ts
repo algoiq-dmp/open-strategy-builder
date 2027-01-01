@@ -434,6 +434,30 @@ describe('Route A source binding configuration', () => {
     if (leadingZeros.ok) expect(leadingZeros.signal.token).toBe('58626');
     const noLegs = buildRouteASignalFromEnvelope({ ...envelope, direction: 'EXIT', legs: [] }, binding);
     expect(noLegs.ok).toBe(false);
+
+    // Order-type price/trigger rules align with Kuber Alpha: LIMIT/SL need price > 0, SL/SL-M need triggerPrice > 0.
+    const limitMissingPrice = buildRouteASignalFromEnvelope(
+      { ...envelope, legs: [{ ...envelope.legs[0], orderType: 'LIMIT' }] },
+      binding,
+    );
+    expect(limitMissingPrice).toMatchObject({ ok: false, missing: expect.arrayContaining(['signal.price']) });
+    const limitWithPrice = buildRouteASignalFromEnvelope(
+      { ...envelope, legs: [{ ...envelope.legs[0], orderType: 'LIMIT', limitPrice: 120.5 }] },
+      binding,
+    );
+    expect(limitWithPrice.ok).toBe(true);
+    if (limitWithPrice.ok) expect(limitWithPrice.signal).toMatchObject({ orderType: 'LIMIT', price: 120.5 });
+    const slMissingTrigger = buildRouteASignalFromEnvelope(
+      { ...envelope, legs: [{ ...envelope.legs[0], orderType: 'SL', limitPrice: 120.5 }] },
+      binding,
+    );
+    expect(slMissingTrigger).toMatchObject({ ok: false, missing: expect.arrayContaining(['signal.triggerPrice']) });
+    const slWithTrigger = buildRouteASignalFromEnvelope(
+      { ...envelope, legs: [{ ...envelope.legs[0], orderType: 'SL-M', triggerPrice: 119.5 }] },
+      binding,
+    );
+    expect(slWithTrigger.ok).toBe(true);
+    if (slWithTrigger.ok) expect(slWithTrigger.signal).toMatchObject({ orderType: 'SL-M', triggerPrice: 119.5 });
   });
 });
 
@@ -626,6 +650,30 @@ describe('Route A generic HMAC webhook + poll intake', () => {
     });
     return db;
   }
+
+  it('holds a provider LIMIT signal missing price with a clear reason and keeps the source event HELD', async () => {
+    setEnv();
+    const db = makeGenericDb();
+    const { intake } = makeService(db);
+    const raw = JSON.stringify(genericPayload({
+      externalEntrySignalId: 'GEN-EVT-LIMIT-NOPRICE',
+      legs: [
+        { action: 'BUY', side: 'CE', strike: 25000, expiry: '2026-12-17', token: '58626', quantity: 65, orderType: 'LIMIT' },
+      ],
+    }));
+    const ts = String(Math.floor(Date.now() / 1000));
+    const signature = createHmac('sha256', 'whsec_test').update(`${ts}.${raw}`).digest('hex');
+    const out = await intake.ingestWebhook(
+      HTTP_SOURCE_CONN_ID,
+      raw,
+      { 'x-webhook-signature': signature, 'x-webhook-timestamp': ts },
+      '127.0.0.1',
+    );
+    expect(out).toMatchObject({ received: 1, emitted: 0, held: 1 });
+    expect(out.results[0]).toMatchObject({ status: 'HELD', reasonCode: 'ROUTE_A_SOURCE_EXECUTION_FIELDS_MISSING' });
+    expect(out.results[0].reasonMessage).toContain('signal.price');
+    expect(db.__outbox).toHaveLength(0);
+  });
 
   it('verifies HMAC signature/timestamp and rejects invalid or expired signatures', async () => {
     setEnv();

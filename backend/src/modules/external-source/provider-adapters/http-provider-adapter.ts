@@ -254,6 +254,7 @@ export class HttpProviderAdapter implements ProviderAdapter {
           asString(dotGet(leg, 'token')) ?? asString(dotGet(leg, 'instrumentToken')),
         orderType: asString(dotGet(leg, 'orderType'))?.toUpperCase() ?? null,
         limitPrice: asNumber(dotGet(leg, 'limitPrice')) ?? asNumber(dotGet(leg, 'price')),
+        triggerPrice: asNumber(dotGet(leg, 'triggerPrice')) ?? asNumber(dotGet(leg, 'stopPrice')),
       };
     });
 

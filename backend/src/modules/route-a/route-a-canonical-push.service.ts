@@ -15,7 +15,7 @@ import {
   buildCanonicalEnvelope,
   canonicalJson,
   sha256Hex,
-} from '../strategies/canonical-strategy';
+} from '../../common/canonical-strategy/canonical-strategy';
 import {
   assertRouteAConfigOrThrow,
   buildRouteAHealthReport,
@@ -199,7 +199,7 @@ export class RouteACanonicalPushService implements OnModuleInit, OnModuleDestroy
     const config = loadRouteAConfig(process.env);
     const errors = validateRouteAConfig(process.env);
     const health = buildRouteAHealthReport(process.env);
-    const [mappings, outbox, signalRows, returnRows, sourceEventRows, signalGroups, returnGroups, sourceEventGroups] = await Promise.all([
+    const [mappings, outbox, signalRows, returnRows, sourceEventRows, outboxGroups, signalGroups, returnGroups, sourceEventGroups, reconcileCandidatesCounted] = await Promise.all([
       this.db.routeAStrategyMapping?.findMany
         ? this.db.routeAStrategyMapping.findMany({
             orderBy: { updatedAt: 'desc' },
@@ -327,6 +327,9 @@ export class RouteACanonicalPushService implements OnModuleInit, OnModuleDestroy
             },
           })
         : [],
+      this.db.routeACanonicalPushOutbox?.groupBy
+        ? this.db.routeACanonicalPushOutbox.groupBy({ by: ['status'], _count: { _all: true } })
+        : null,
       this.db.routeASignalOutbox?.groupBy
         ? this.db.routeASignalOutbox.groupBy({ by: ['status'], _count: { _all: true } })
         : null,
@@ -336,27 +339,24 @@ export class RouteACanonicalPushService implements OnModuleInit, OnModuleDestroy
       this.db.routeASourceEvent?.groupBy
         ? this.db.routeASourceEvent.groupBy({ by: ['status'], _count: { _all: true } })
         : null,
+      (async () => {
+        const model = this.db.routeASignalOutbox;
+        if (!model?.count) return null;
+        try {
+          const [unknown, failed, deadLetter, acceptedNoFeedback, pendingMainNoFeedback] = await Promise.all([
+            model.count({ where: { status: 'UNKNOWN' } }),
+            model.count({ where: { status: 'FAILED' } }),
+            model.count({ where: { status: 'DEAD_LETTER' } }),
+            model.count({ where: { status: 'ACCEPTED', latestReturnAt: null } }),
+            model.count({ where: { status: 'PENDING_MAIN', latestReturnAt: null } }),
+          ]);
+          return [unknown, failed, deadLetter, acceptedNoFeedback, pendingMainNoFeedback]
+            .reduce((sum, value) => sum + Number(value || 0), 0);
+        } catch {
+          return null;
+        }
+      })(),
     ]);
-
-    const summary: Record<string, number> = {
-      pending: 0,
-      processing: 0,
-      sent: 0,
-      ackPending: 0,
-      ackRejected: 0,
-      failed: 0,
-      deadLetter: 0,
-    };
-    for (const row of outbox as any[]) {
-      const key = String(row.status || '').toUpperCase();
-      if (key === 'PENDING') summary.pending += 1;
-      else if (key === 'PROCESSING') summary.processing += 1;
-      else if (key === 'SENT') summary.sent += 1;
-      else if (key === 'ACK_PENDING') summary.ackPending += 1;
-      else if (key === 'ACK_REJECTED') summary.ackRejected += 1;
-      else if (key === 'FAILED') summary.failed += 1;
-      else if (key === 'DEAD_LETTER') summary.deadLetter += 1;
-    }
 
     const groupCount = (group: any): number =>
       typeof group?._count === 'number' ? group._count : Number(group?._count?._all ?? 0);
@@ -374,6 +374,17 @@ export class RouteACanonicalPushService implements OnModuleInit, OnModuleDestroy
         if (status) out[status] = (out[status] ?? 0) + 1;
       }
       return out;
+    };
+    const outboxStatusCounts = countRows(outboxGroups, outbox as any[], 'status');
+    const summary: Record<string, number> = {
+      total: Object.values(outboxStatusCounts).reduce((a, b) => a + b, 0),
+      pending: outboxStatusCounts.PENDING ?? 0,
+      processing: outboxStatusCounts.PROCESSING ?? 0,
+      sent: outboxStatusCounts.SENT ?? 0,
+      ackPending: outboxStatusCounts.ACK_PENDING ?? 0,
+      ackRejected: outboxStatusCounts.ACK_REJECTED ?? 0,
+      failed: outboxStatusCounts.FAILED ?? 0,
+      deadLetter: outboxStatusCounts.DEAD_LETTER ?? 0,
     };
     const signalStatusCounts = countRows(signalGroups, signalRows as any[], 'status');
     const signalSummary = {
@@ -403,11 +414,14 @@ export class RouteACanonicalPushService implements OnModuleInit, OnModuleDestroy
       held: sourceStatusCounts.HELD ?? 0,
       received: sourceStatusCounts.RECEIVED ?? 0,
     };
-    const reconcileCandidates = (signalRows as any[]).filter((row) => {
-      const status = String(row?.status ?? '').toUpperCase();
-      if (['UNKNOWN', 'FAILED', 'DEAD_LETTER'].includes(status)) return true;
-      return ['ACCEPTED', 'PENDING_MAIN'].includes(status) && !row?.latestReturnAt;
-    }).length;
+    const reconcileCandidates =
+      typeof reconcileCandidatesCounted === 'number'
+        ? reconcileCandidatesCounted
+        : (signalRows as any[]).filter((row) => {
+            const status = String(row?.status ?? '').toUpperCase();
+            if (['UNKNOWN', 'FAILED', 'DEAD_LETTER'].includes(status)) return true;
+            return ['ACCEPTED', 'PENDING_MAIN'].includes(status) && !row?.latestReturnAt;
+          }).length;
 
     return {
       generatedAt: new Date().toISOString(),
@@ -680,6 +694,7 @@ export class RouteACanonicalPushService implements OnModuleInit, OnModuleDestroy
   }
 
   async retryOutbox(id: string) {
+    this.requireEnabled();
     const row = await this.db.routeACanonicalPushOutbox.findUnique({ where: { id } });
     if (!row) throw new NotFoundException('Route A canonical push outbox entry not found');
     return this.db.routeACanonicalPushOutbox.update({
@@ -902,7 +917,9 @@ export class RouteACanonicalPushService implements OnModuleInit, OnModuleDestroy
               reasonMessage: body?.message ?? null,
               canonicalStrategyId,
               configVersion,
+              idempotentReplay: Boolean(body?.idempotentReplay ?? body?.data?.idempotentReplay),
               attempts,
+              sentAt: finishNow,
               lastError: null,
               lastErrorCode: null,
             },

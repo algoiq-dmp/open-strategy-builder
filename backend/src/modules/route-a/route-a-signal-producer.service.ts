@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../../common/prisma.service';
-import { canonicalJson, sha256Hex } from '../strategies/canonical-strategy';
+import { canonicalJson, sha256Hex } from '../../common/canonical-strategy/canonical-strategy';
 import {
   assertRouteAConfigOrThrow,
   loadRouteAConfig,

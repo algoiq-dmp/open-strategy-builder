@@ -224,6 +224,11 @@ export function validateRouteAConfig(env: NodeJS.ProcessEnv = process.env): stri
       errors.push(`ROUTE_A_PATH_INVALID: ${pathName} must start with /api/`);
     }
   }
+  if (config.callbackPath !== ROUTE_A_DEFAULT_CALLBACK_PATH) {
+    errors.push(
+      `ROUTE_A_CALLBACK_PATH_FROZEN: inbound callback controller and signature use ${ROUTE_A_DEFAULT_CALLBACK_PATH}`,
+    );
+  }
   if (config.reconciliationEnabled && !config.signalFeedEnabled) {
     errors.push('ROUTE_A_RECONCILIATION_REQUIRES_SIGNAL_FEED: ROUTE_A_SIGNAL_FEED_ENABLED must be enabled for reconciliation');
   }

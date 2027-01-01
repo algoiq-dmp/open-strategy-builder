@@ -474,6 +474,7 @@ export class AalapProviderAdapter implements ProviderAdapter {
     // Only forwarded when the provider actually sent them; never synthesised.
     const instrumentToken = asString(field(row, 'Token', 'InstrumentToken', 'ScripToken'));
     const limitPrice = asNumber(field(row, 'OrderPrice', 'LimitPrice'));
+    const triggerPrice = asNumber(field(row, 'TriggerPrice', 'StopPrice'));
 
     return {
       externalLegId: asString(field(row, 'LegID')),
@@ -487,6 +488,7 @@ export class AalapProviderAdapter implements ProviderAdapter {
       lotSize: asNumber(field(row, 'Lot')),
       ...(instrumentToken ? { instrumentToken } : {}),
       ...(limitPrice !== null ? { limitPrice } : {}),
+      ...(triggerPrice !== null ? { triggerPrice } : {}),
     };
   }
 
