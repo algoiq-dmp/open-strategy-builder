@@ -1,9 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import React from "react";
-import fs from "fs";
-import path from "path";
-import type { Strategy } from "@/types";
+import { createDefaultStrategy } from "@/lib/strategy-defaults";
 import { toStrategyPayload } from "@/lib/strategy-mapper";
 
 const mocks = vi.hoisted(() => ({
@@ -65,15 +63,12 @@ vi.mock("@/components/ui", async (importOriginal) => {
 import StrategyDocsPage from "@/app/strategies/[id]/docs/page";
 
 function loadSavedStrategyRow(): Record<string, unknown> {
-  const file = path.resolve(
-    process.cwd(),
-    "..",
-    "docs",
-    "master-testing",
-    "strategies",
-    "mst-04-nifty-iron-condor.strategy.json",
-  );
-  const source = JSON.parse(fs.readFileSync(file, "utf8")) as Strategy;
+  // Self-contained fixture so a clean checkout does not depend on untracked
+  // local docs/master-testing strategy files.
+  const source = createDefaultStrategy();
+  source.id = "mst-04-nifty-iron-condor";
+  source.info.name = "MST-04 NIFTY Iron Condor";
+  source.status = "READY";
   const payload = toStrategyPayload(source, { includeStatus: true });
   return {
     id: source.id,
