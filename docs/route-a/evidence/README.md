@@ -1,7 +1,7 @@
 # Route A Alignment — Internal Evidence Pack (Sprint 7, WP6)
 
 **Date:** 01 Jan 2027
-**Branch:** `feature/route-a-alignment` (changes uncommitted/unpushed; baseline HEAD `b9a8ffd5a4c9891ed2d5d39f0d20b748a670792c`)
+**Branch:** `feature/route-a-alignment` (Route A commits `97fe263`, `23d03de`, `17c4c84`; pushed; PR #1; pre-existing/concurrent dirty tree remains uncommitted; baseline `b9a8ffd5a4c9891ed2d5d39f0d20b748a670792c`)
 **Scope:** Sprints 0–6 internal code, unit/contract tests, scratch PostgreSQL migration + persistence validation, rollback drill, live flags-OFF checks and governance/readiness confirmation.
 **Status:** **INTERNAL / CODE-COMPLETE ONLY.** PAPER E2E has **not** started; no external Main Kuber Alpha / Middleware / Vega / real-source calls were made. Findings remain OPEN/PARTIAL; Gate 4 is **NOT SIGNED**.
 

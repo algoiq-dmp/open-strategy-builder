@@ -8,7 +8,7 @@
 - `KUBER_ALPHA_DEVELOPMENT_REQUEST_AND_TEST_REQUIREMENTS_2027-01-01.md` (Strategy Factory handover)
 - `docs/route-a/CONTRACT_V1_RC1_RESPONSE.md`
 
-**Status:** Kuber Alpha response reviewed and alignment points confirmed. Strategy Factory-side alignment changes completed locally (uncommitted on `feature/route-a-alignment`); **all Route A flags remain OFF; PAPER E2E not started; findings remain OPEN/PARTIAL; Gate 4 NOT SIGNED; no orders/activation.**
+**Status:** Kuber Alpha response reviewed and alignment points confirmed. Strategy Factory-side alignment changes completed and committed locally on `feature/route-a-alignment` (commits `97fe263`, `23d03de`, `17c4c84`; branch pushed; PR #1); **all Route A flags remain OFF; PAPER E2E not started; findings remain OPEN/PARTIAL; Gate 4 NOT SIGNED; no orders/activation.**
 
 ---
 
@@ -97,7 +97,7 @@ Confirmed Strategy Factory does **not** wait for `SIGNAL_ACCEPTED`, `TRADE`, or 
 | Contract status | **TBD** (unchanged; owner sign-off pending) |
 | PAPER preflight | **still exit 1 / not ready** — 5 blockers (flags not enabled, contract not signed, allowlist empty, source IDs empty, PAPER sign-off missing) + 1 warning (`ROUTE_A_RETURN_CALLBACK_SECRET_SHARED`: shared service-secret fallback in use; dedicated callback secret recommended) |
 | Findings | **OPEN/PARTIAL — unchanged** (SF-01 OPEN/PARTIAL, SF-02 PARTIAL, SF-03 OPEN, SF-04 PARTIAL, ADM-03/MKA-03 PARTIAL contribution, RET-02 OPEN/PARTIAL) |
-| Branch state | `feature/route-a-alignment`; changes uncommitted (as previously reported) |
+| Branch state | `feature/route-a-alignment`; Route A commits `97fe263` (backend), `23d03de` (frontend), `17c4c84` (docs/evidence); pushed to origin; PR #1 https://github.com/algoiq-dmp/open-strategy-builder/pull/1 |
 | Gate 4 / live | **NOT SIGNED / NOT AUTHORIZED; no activation/orders** |
 
 ---

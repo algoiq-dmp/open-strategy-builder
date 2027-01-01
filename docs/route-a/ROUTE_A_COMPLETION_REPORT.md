@@ -1,7 +1,7 @@
 # Strategy Factory Route A Alignment — Completion Report (Draft, Internal Verification)
 
 **Date:** 01 Jan 2027
-**Branch:** `feature/route-a-alignment` (uncommitted changes on baseline HEAD `b9a8ffd5a4c9891ed2d5d39f0d20b748a670792c`)
+**Branch:** `feature/route-a-alignment` (commits `97fe263`, `23d03de`, `17c4c84`; branch pushed; PR #1; baseline `b9a8ffd5a4c9891ed2d5d39f0d20b748a670792c`)
 **Prompt / contract:** `STRATEGY_FACTORY_AI_DEVELOPER_IMPLEMENTATION_PROMPT_ROUTE_A_MIDDLEWARE.md` v1.0; Route A chain Input Sources → **Strategy Factory** → Main Kuber Alpha → common Middleware (Rulebook + Risk/RMS) → Vega → return flow.
 **Report status:** **DRAFT — INTERNAL CODE-COMPLETE; PAPER E2E NOT STARTED; FINDINGS NOT CLOSED; GATE 4 NOT SIGNED.**
 
@@ -183,7 +183,7 @@ Sprint 8 requires written PAPER sign-off and these inputs; until then flags rema
 - Approval mapping to S6 (`PAPER_APPROVED`/`LIVE_APPROVED` → `APPROVED`, `BLOCKED` → `REJECTED`, else `PENDING`) and `definitionSha256` scope remain to be confirmed with the Kuber owner during RC1 sign-off.
 - Reconciliation is signed status polling only (no push/mismatch persistence table); return-event GAP entries are flagged and left for reconciliation/ops rather than auto-created/synthesized.
 - Source adapter coverage remains config-only/blocked-owner until real credentials/contracts are supplied; test source is not a real connector.
-- Changes on `feature/route-a-alignment` are uncommitted/unpushed (baseline tree had pre-existing dirty paths); no production deployment was performed (local PM2 dev API/frontend only).
+- Route A changes committed on `feature/route-a-alignment` (`97fe263` backend, `23d03de` frontend, `17c4c84` docs/evidence), branch pushed and PR #1 opened; pre-existing/concurrent dirty paths remain uncommitted/unpushed and were not reset. No production deployment was performed (local PM2 dev API/frontend only).
 - Gate 4 live authorization and production credential/vault/TLS cutover remain separate and unsigned.
 
 ---

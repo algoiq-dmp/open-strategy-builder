@@ -37,7 +37,7 @@ Strategy Factory implements only its Route A segment: source binding/intake, str
 
 | Plan deliverable | Status |
 |---|---|
-| Branch/baseline checkpoint | Branch `feature/route-a-alignment` created; changes uncommitted (pre-existing dirty tree preserved); baseline reconstructed in `BASELINE.md` |
+| Branch/baseline checkpoint | Branch `feature/route-a-alignment`; Route A commits `97fe263`, `23d03de`, `17c4c84`; pushed; PR #1. Pre-existing/concurrent dirty tree preserved/uncommitted; baseline reconstructed in `BASELINE.md` |
 | Prisma migrations + rollback | 6 Route A additive migrations (4 core + 2 Sprint 9B bugfix; 27 total); Sprint 7 scratch from-zero (25) + rollback drill verified; Sprint 9B scratch from-zero 13 files/66 tests with 27 migrations; runbook documents rollback |
 | S6 canonical push client/outbox/status + tests | Delivered Sprint 1 (mock S6 contract); PAPER verification pending E1/E6 |
 | Route A signal producer/client/outbox/status + source intake/connector matrix | Delivered Sprints 2–4; PAPER verification pending E2/E4 |
