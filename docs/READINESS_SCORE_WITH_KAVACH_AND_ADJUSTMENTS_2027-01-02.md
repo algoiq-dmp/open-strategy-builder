@@ -77,7 +77,7 @@ If plan present and valid:
 | Monitoring config valid: `intervalMs >= 100`, `dataSource === "TALKDELTA"`, session `start < end` | 4 |
 | Identity valid: `underlying` matches strategy market, `version === "1.0"`, `configVersion >= 1`, `expiryType` in allowed set | 3 |
 | Enabled stage has active trigger: `adjustmentRulesEnabled` requires `enabledStageCount > 0` AND `hasEnabledStageTrigger` (delta or price trigger enabled, or conditions rule group present) | 5 |
-| Risk policy consistency (`validateAdjustmentPlan(..., { enforceRiskPolicy: true })` agrees) | 5 |
+| Risk policy consistency (`validateAdjustmentPlan(plan, strategy, strategy.riskPolicy)` agrees; when `adjustmentRulesEnabled=true`, riskPolicy.adjustment must be enabled, permit every enabled stage template type, and have `maxAdjustmentCount >= 1`) | 5 |
 
 #### Adjustment plan / actions — max 20
 | Sub-check | Points |
@@ -102,7 +102,7 @@ Non-READY statuses award **0** runtime points.
 | Status | Rule | Cap |
 |---|---|---:|
 | `UNAVAILABLE` | Proxy returns `available:false`, timeout, auth/config missing, invalid response | 80 (`CAP_RUNTIME_EVIDENCE_UNVERIFIED`) |
-| `NOT_EXERCISED` | Available but zero `executions` entries | 80 (`CAP_RUNTIME_EVIDENCE_UNVERIFIED`) |
+| `NOT_EXERCISED` | Available, binding valid/matching, zero `executions` entries and no pending alerts | 80 (`CAP_RUNTIME_EVIDENCE_UNVERIFIED`) |
 | `FAILED` | Any execution execution-status in failure set, or open alert status in failure set | 60 (`CAP_RUNTIME_EVIDENCE_FAILED`) |
 | `ATTENTION` | No failure but pending execution(s)/pending alert(s), or binding/config missing/stale for current strategy version | 75 (`CAP_RUNTIME_EVIDENCE_ATTENTION`) |
 | `READY` | Available, binding/config matches current version, ≥1 successful execution, no failed/pending executions or failed/pending alerts | no runtime cap |
@@ -115,7 +115,7 @@ Non-READY statuses award **0** runtime points.
 - Failure alert statuses (from alert `processingStatus`/`status`): `FAILED`, `REJECTED`, `DEAD_LETTER`, `ERROR`.
 - Pending alert statuses: `PENDING`, `PROCESSING`, `RECEIVED`, `ACCEPTED`, `SENT`.
 
-`bindingValid` requires: an available binding for the current strategy version AND effective/config status not `DISABLED`/`STOPPED_BY_STOP_LOSS`/`FAILED`/`REJECTED` AND (when config hash is present in both places) plan/config hash matches; missing/stale binding is never assumed valid.
+`bindingValid` requires: an available binding for the current strategy version (binding `strategyVersion` must equal the supplied strategy version when provided) AND effective/sync status in the positive set `ACTIVE`/`SYNCED`/`READY`/`EFFECTIVE`/`ENABLED` (bad statuses `DISABLED`/`STOPPED_BY_STOP_LOSS`/`FAILED`/`REJECTED`/`INACTIVE`, unknown/missing status and any `binding.lastError` fail closed) AND a matching config row is not disabled/failed AND (when config hash is present in both places) plan/config hash matches; missing/stale binding is never assumed valid. Neutral-only executions (e.g. `STOPPED_BY_STOP_LOSS`) count no success and classify `ATTENTION`.
 
 ### 3.3 Caps (lowest wins; equal caps use listed priority)
 
@@ -229,8 +229,8 @@ interface BuilderReadinessFacts {
 ```
 
 Extraction from `Strategy` (Phase 1 frontend / Phase 3 backend) maps:
-- core/risk from strategy fields (`info`, `market`, `legs`, `entryRules`, `exitConfig`/`exit`, `stopLossConfig`/`riskPolicy`, `positionSizing`, `portfolioRules`).
-- kavach/adjustments from `strategy.adjustmentPlan` validated with the canonical `validateAdjustmentPlan(plan, { riskPolicy, underlying, enforceRiskPolicy: true })` and `strategy.adjustments`.
+- core/risk from strategy fields (`info`, `market`, `legs`, `entryRules`, `exit`/`exitConfig`, `stopLoss`/`stopLossConfig`, `riskPolicy`, `position`, `portfolio`).
+- kavach/adjustments from `strategy.adjustmentPlan` validated with the canonical frontend `validateAdjustmentPlan(plan, strategy, strategy.riskPolicy)` (backend uses its canonical `validateAdjustmentPlan` equivalent) and `strategy.adjustments`.
 - runtime from `getKavachAdjustmentStatus(strategyId)` payload using the classifier above.
 
 ---

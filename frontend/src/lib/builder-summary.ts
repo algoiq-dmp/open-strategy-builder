@@ -1,10 +1,28 @@
 import type { RuleGroup, RuleNode, Strategy } from "@/types";
+import type { KavachAdjustmentStatusResponse } from "@/api/strategies";
+import {
+  evaluateBuilderReadiness,
+  type BuilderReadinessResult,
+} from "@/lib/strategy-builder-readiness";
 
 export interface BuilderCheck {
   key: string;
   label: string;
   passed: boolean;
   detail: string;
+}
+
+export interface BuildBuilderSummaryOptions {
+  saved?: boolean;
+  validationErrorCount?: number;
+  /** Optional read-only Kavach adjustment-status payload for runtime trade evidence. */
+  runtimeStatus?: KavachAdjustmentStatusResponse | null;
+  strategyVersion?: string;
+  planConfigHash?: string | null;
+  emergencyStopped?: boolean;
+  openCriticalBugs?: number;
+  blockedTests?: boolean;
+  testStatusUnavailable?: boolean;
 }
 
 export interface BuilderSummary {
@@ -17,6 +35,8 @@ export interface BuilderSummary {
   checks: BuilderCheck[];
   completedChecks: number;
   totalChecks: number;
+  /** Advisory 0-100 Strategy Builder readiness (Kavach + adjustment trades). */
+  readiness: BuilderReadinessResult;
 }
 
 function countRuleNodes(group: RuleGroup | RuleNode | undefined | null): number {
@@ -38,7 +58,7 @@ function countRuleNodes(group: RuleGroup | RuleNode | undefined | null): number 
  */
 export function buildBuilderSummary(
   strategy: Strategy,
-  options: { saved?: boolean; validationErrorCount?: number } = {},
+  options: BuildBuilderSummaryOptions = {},
 ): BuilderSummary {
   const enabledLegs = (strategy.legs ?? []).filter((leg) => leg.enabled !== false);
   const entryRuleCount = (strategy.entryRules?.groups ?? []).reduce(
@@ -104,6 +124,16 @@ export function buildBuilderSummary(
     },
   ];
 
+  const readiness = evaluateBuilderReadiness(strategy, {
+    runtimeStatus: options.runtimeStatus ?? null,
+    strategyVersion: options.strategyVersion,
+    planConfigHash: options.planConfigHash,
+    emergencyStopped: options.emergencyStopped,
+    openCriticalBugs: options.openCriticalBugs,
+    blockedTests: options.blockedTests,
+    testStatusUnavailable: options.testStatusUnavailable,
+  }).result;
+
   return {
     name,
     family,
@@ -114,5 +144,6 @@ export function buildBuilderSummary(
     checks,
     completedChecks: checks.filter((check) => check.passed).length,
     totalChecks: checks.length,
+    readiness,
   };
 }
