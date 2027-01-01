@@ -62,6 +62,8 @@ describe("AI Builder attachment management (audit fix)", () => {
       />,
     );
     const remove = screen.getByLabelText("Remove attachment strategy-notes.txt");
+    expect(screen.getByTestId("attachment-usage")).toHaveTextContent("1 attachment · 1 KB stored");
+    expect(screen.getByText(/extracted text already sent in chat history remains/i)).toBeInTheDocument();
     fireEvent.click(remove);
     await waitFor(() => expect(onDeleteAttachment).toHaveBeenCalledWith("att-1"));
   });

@@ -187,6 +187,7 @@ suite('Sprint 24 AI strategy builder (real database)', () => {
     const approved = await service.submitApproval(sessionId, { id: userAId, role: 'trader' }, {
       generationId: generationTwoId,
       decision: 'APPROVED',
+      acknowledgeWarnings: true,
     });
     expect(approved.session.status).toBe('APPROVED');
     expect(approved.session.preview.pendingApproval).toBe(true);
@@ -201,6 +202,7 @@ suite('Sprint 24 AI strategy builder (real database)', () => {
     const again = await service.submitApproval(sessionId, { id: userAId, role: 'trader' }, {
       generationId: generationTwoId,
       decision: 'APPROVED',
+      acknowledgeWarnings: true,
     });
     const approvals = await prisma.strategyApprovalRecord.findMany({
       where: { conversationId: sessionId, decision: 'APPROVED' },
@@ -262,6 +264,18 @@ suite('Sprint 24 AI strategy builder (real database)', () => {
     expect(strategy.versions[0].version).toBe(1);
     expect(strategy.stopLossConfig).toMatchObject({ enabled: true, value: 15000 });
     expect(strategy.exitConfig).toMatchObject({ enabled: true, value: 30000 });
+    expect(strategy.riskPolicy).toMatchObject({
+      version: '1.0',
+      stopLoss: { enabled: true, maxLossAmount: 15000, exitAllPositions: true },
+      adjustment: { enabled: false },
+    });
+    expect(strategy.adjustmentPlan).toMatchObject({
+      version: '1.0',
+      underlying: 'NIFTY',
+      kavachMonitoringEnabled: false,
+      adjustmentRulesEnabled: false,
+      stages: [],
+    });
 
     const template = await prisma.strategyRuleTemplate.findUniqueOrThrow({
       where: { id: savedTemplateId },
@@ -393,6 +407,7 @@ suite('Sprint 24 AI strategy builder (real database)', () => {
     await service.submitApproval(session.id, { id: userBId, role: 'trader' }, {
       generationId,
       decision: 'APPROVED',
+      acknowledgeWarnings: true,
     });
     const saved = await service.saveStrategy(session.id, { id: userBId, role: 'trader' }, { generationId });
     expect(saved.saved).toBe(true);

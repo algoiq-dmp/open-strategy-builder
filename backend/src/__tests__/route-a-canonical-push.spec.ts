@@ -868,6 +868,73 @@ describe('Route A canonical push HTTP client, status and worker', () => {
     }
   });
 
+  it('automatically reconciles ACK_PENDING outbox rows from signed remote status (audit residual fix)', async () => {
+    setEnv();
+    const strategy = fixtureStrategy();
+    const db = makeFakeDb(strategy, {
+      mapping: {
+        id: 'map-1', strategyId: strategy.id, externalStrategyId: `SF-STRAT-${strategy.id}`,
+        ownerSubLogin: 'K01-01', canonicalStrategyId: null,
+      },
+    });
+    const service = new RouteACanonicalPushService(db as any);
+    await service.enqueueStrategy(strategy.id);
+    const row = Array.from(db.__outbox.values())[0] as any;
+    row.status = 'ACK_PENDING';
+    row.ack = 'PENDING';
+
+    const found = await listen((req, _body, res) => {
+      if (req.method === 'GET' && String(req.url).includes('/status')) {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({
+          success: true, found: true, externalStrategyId: `SF-STRAT-${strategy.id}`,
+          ownerSubLogin: 'K01-01', canonicalStrategyId: 'STR-000009-K01-01',
+          externalStrategyVersion: '1.0.0', configVersion: 1,
+          strategyStatus: 'REGISTERED_INACTIVE', mapStatus: 'ACTIVE', fingerprint: 'fp-1',
+        }));
+        return;
+      }
+      res.writeHead(404, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ success: false }));
+    });
+    try {
+      setEnv({ KUBER_ALPHA_BASE_URL: found.url });
+      const out = await service.reconcileAckPending(10);
+      expect(out).toMatchObject({ checked: 1, reconciled: 1, pending: 0, failed: 0 });
+      expect(row.status).toBe('SENT');
+      expect(row.ack).toBe('ACCEPTED');
+      expect(row.canonicalStrategyId).toBe('STR-000009-K01-01');
+      expect(row.reasonCode).toBe('RECONCILED_REMOTE_STATUS');
+      expect(db.__mappings.get(strategy.id).canonicalStrategyId).toBe('STR-000009-K01-01');
+    } finally {
+      await found.close();
+    }
+
+    // Remote not-found leaves the row ACK_PENDING for a later retry.
+    const db2 = makeFakeDb(strategy, {
+      mapping: {
+        id: 'map-1', strategyId: strategy.id, externalStrategyId: `SF-STRAT-${strategy.id}`,
+        ownerSubLogin: 'K01-01', canonicalStrategyId: null,
+      },
+    });
+    const service2 = new RouteACanonicalPushService(db2 as any);
+    await service2.enqueueStrategy(strategy.id);
+    const row2 = Array.from(db2.__outbox.values())[0] as any;
+    row2.status = 'ACK_PENDING';
+    const notFound = await listen((_req, _body, res) => {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ success: true, found: false }));
+    });
+    try {
+      setEnv({ KUBER_ALPHA_BASE_URL: notFound.url });
+      const out = await service2.reconcileAckPending(10);
+      expect(out).toMatchObject({ checked: 1, reconciled: 0, pending: 1, failed: 0 });
+      expect(row2.status).toBe('ACK_PENDING');
+    } finally {
+      await notFound.close();
+    }
+  });
+
   it('fails closed on retryOutbox when canonical push flag is OFF (no mutation)', async () => {
     setEnv();
     const strategy = fixtureStrategy();

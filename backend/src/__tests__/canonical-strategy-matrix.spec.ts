@@ -367,13 +367,20 @@ describe('Canonical Strategy Definition compatibility matrix (producer side)', (
           targetCredit: 25,
         }),
       );
-      // Strategy Factory exports the authored configuration without inventing a strike price.
       expect(built.errors, method).toEqual([]);
       expect(built.envelope!.definition.legs[0].strikeMethod).toBe(method);
+      const compatibility = validateMatrixCompatibility(built.envelope);
+      if (method === 'FIXED_PRICE') {
+        // A fixed-price leg carries its explicit strike target, so canonical
+        // export can populate strikePrice without inventing a value.
+        expect(built.envelope!.definition.legs[0].strikePrice).toBe(24800);
+        expect(compatibility.ok, `${method}: ${compatibility.errors.join(' | ')}`).toBe(true);
+        continue;
+      }
+      // Other dynamic methods still export the authored parameters without inventing a strike price.
       expect(built.envelope!.definition.legs[0].strikePrice).toBeNull();
       // Kuber Alpha static compatibility rejects relative resolution without explicit strikePrice
       // (documented PARTIAL: requires Kuber/Middleware/Vega capability or explicit strike support).
-      const compatibility = validateMatrixCompatibility(built.envelope);
       expect(compatibility.ok, method).toBe(false);
       expect(
         compatibility.errors.some(

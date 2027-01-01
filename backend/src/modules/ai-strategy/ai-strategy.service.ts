@@ -705,7 +705,7 @@ export class AiStrategyService {
   async submitApproval(
     id: string,
     user: { id: string; role?: string },
-    input: { generationId: string; decision: AiApprovalDecision; notes?: string },
+    input: { generationId: string; decision: AiApprovalDecision; notes?: string; acknowledgeWarnings?: boolean },
   ) {
     return this.withConversationLock(`conversation:${id}`, () =>
       this.submitApprovalLocked(id, user, input),
@@ -715,7 +715,7 @@ export class AiStrategyService {
   private async submitApprovalLocked(
     id: string,
     user: { id: string; role?: string },
-    input: { generationId: string; decision: AiApprovalDecision; notes?: string },
+    input: { generationId: string; decision: AiApprovalDecision; notes?: string; acknowledgeWarnings?: boolean },
   ) {
     const conversation = await this.loadOwned(id, user.id, user.role);
     if (conversation.status === AiConversationStatus.SAVED) {
@@ -766,6 +766,24 @@ export class AiStrategyService {
             .map((issue) => issue.message)
             .join('; ')}`,
         );
+      }
+      const acknowledgementCodes = new Set([
+        'EXIT_RULE_MISSING',
+        'QUANTITY_DEFAULTED',
+        'ASSUMPTION_RULE_NOT_IN_CONFIG',
+      ]);
+      const warningsToAcknowledge = validation.warnings.filter((issue) =>
+        acknowledgementCodes.has(issue.code),
+      );
+      if (warningsToAcknowledge.length > 0 && input.acknowledgeWarnings !== true) {
+        throw new BadRequestException({
+          statusCode: 400,
+          error: 'AI_APPROVAL_WARNINGS_UNACKNOWLEDGED',
+          message:
+            'This configuration has warnings that require explicit operator acknowledgement before approval: ' +
+            warningsToAcknowledge.map((issue) => issue.message).join('; '),
+          warnings: warningsToAcknowledge,
+        });
       }
     }
 
@@ -922,6 +940,8 @@ export class AiStrategyService {
           positionSizing: payload.positionSizing as Prisma.InputJsonValue,
           adjustments: payload.adjustments as Prisma.InputJsonValue,
           stopLossConfig: payload.stopLossConfig as Prisma.InputJsonValue,
+          riskPolicy: payload.riskPolicy as Prisma.InputJsonValue,
+          adjustmentPlan: payload.adjustmentPlan as Prisma.InputJsonValue,
           exitConfig: payload.exitConfig as Prisma.InputJsonValue,
           portfolioRules: payload.portfolioRules as Prisma.InputJsonValue,
           journalConfig: payload.journalConfig as Prisma.InputJsonValue,

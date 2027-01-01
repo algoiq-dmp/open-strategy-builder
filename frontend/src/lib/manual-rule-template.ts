@@ -63,25 +63,77 @@ export interface ManualTemplateSyncResult {
   updated: boolean;
 }
 
-/**
- * Creates or updates the MANUAL rule template for a saved strategy.
- * Returns null when the strategy has no rupee risk control to mirror.
- * Network/validation errors propagate so the caller can report them without
- * failing the strategy save itself.
- */
-export async function syncManualRuleTemplate(
-  strategyId: string,
-  strategy: Strategy,
-): Promise<ManualTemplateSyncResult | null> {
-  const riskConfig = riskConfigFromManualStrategy(strategy);
-  if (!riskConfig) return null;
+export interface PendingManualTemplateSync {
+  strategyId: string;
+  riskConfig: RiskConfig;
+  name: string;
+  description?: string;
+  version: string;
+  status: Strategy["status"];
+  queuedAt: string;
+}
 
+const PENDING_TEMPLATE_SYNC_KEY = "osf-pending-rule-template-syncs";
+
+function readPendingQueue(): PendingManualTemplateSync[] {
+  try {
+    if (typeof localStorage === "undefined") return [];
+    const raw = localStorage.getItem(PENDING_TEMPLATE_SYNC_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (entry): entry is PendingManualTemplateSync =>
+        Boolean(entry) &&
+        typeof (entry as PendingManualTemplateSync).strategyId === "string" &&
+        typeof (entry as PendingManualTemplateSync).name === "string" &&
+        Boolean((entry as PendingManualTemplateSync).riskConfig),
+    );
+  } catch {
+    return [];
+  }
+}
+
+function writePendingQueue(entries: PendingManualTemplateSync[]): void {
+  try {
+    if (typeof localStorage === "undefined") return;
+    localStorage.setItem(PENDING_TEMPLATE_SYNC_KEY, JSON.stringify(entries.slice(-50)));
+  } catch {
+    /* storage full/unavailable — queue is best-effort only */
+  }
+}
+
+/**
+ * Durably remembers a failed best-effort manual-template mirror so the next
+ * builder save/mount can retry it. The strategy save itself is never rolled
+ * back or repeated by this queue.
+ */
+export function queueManualRuleTemplateSync(strategyId: string, strategy: Strategy): boolean {
+  const riskConfig = riskConfigFromManualStrategy(strategy);
+  if (!riskConfig) return false;
+  const entry: PendingManualTemplateSync = {
+    strategyId,
+    riskConfig,
+    name: strategy.info.name.trim(),
+    description: strategy.info.description?.trim() || undefined,
+    version: strategy.info.version || "1.0.0",
+    status: strategy.status,
+    queuedAt: new Date().toISOString(),
+  };
+  const queue = readPendingQueue().filter((item) => item.strategyId !== strategyId);
+  queue.push(entry);
+  writePendingQueue(queue);
+  return true;
+}
+
+export function getPendingManualRuleTemplateSyncs(): PendingManualTemplateSync[] {
+  return readPendingQueue();
+}
+
+async function syncManualRuleTemplateEntry(entry: PendingManualTemplateSync): Promise<ManualTemplateSyncResult> {
+  const { strategyId, riskConfig, name, description, version } = entry;
   const existing =
     (await listRuleTemplates({ creationMode: "MANUAL", baseStrategyId: strategyId }))[0] ?? null;
-
-  const name = strategy.info.name.trim();
-  const description = strategy.info.description?.trim() || undefined;
-  const version = strategy.info.version || "1.0.0";
 
   if (!existing) {
     const template = await createRuleTemplate({
@@ -90,7 +142,7 @@ export async function syncManualRuleTemplate(
       creationMode: "MANUAL",
       baseStrategyId: strategyId,
       baseStrategyVersion: version,
-      status: strategy.status === "ACTIVE" ? "ACTIVE" : "DRAFT",
+      status: entry.status === "ACTIVE" ? "ACTIVE" : "DRAFT",
       riskConfig,
     });
     return { template, created: true, updated: false };
@@ -113,4 +165,57 @@ export async function syncManualRuleTemplate(
     ...(sameRules ? {} : { riskConfig, changeNote: "synced from manual builder save" }),
   });
   return { template: updated, created: false, updated: true };
+}
+
+/**
+ * Creates or updates the MANUAL rule template for a saved strategy.
+ * Returns null when the strategy has no rupee risk control to mirror.
+ * Network/validation errors propagate so the caller can report them without
+ * failing the strategy save itself.
+ */
+export async function syncManualRuleTemplate(
+  strategyId: string,
+  strategy: Strategy,
+): Promise<ManualTemplateSyncResult | null> {
+  const riskConfig = riskConfigFromManualStrategy(strategy);
+  if (!riskConfig) return null;
+  return syncManualRuleTemplateEntry({
+    strategyId,
+    riskConfig,
+    name: strategy.info.name.trim(),
+    description: strategy.info.description?.trim() || undefined,
+    version: strategy.info.version || "1.0.0",
+    status: strategy.status,
+    queuedAt: new Date().toISOString(),
+  });
+}
+
+/**
+ * Retries queued template mirrors (oldest first). Successful entries are
+ * removed; failures remain queued for a later save/mount retry.
+ */
+export async function drainPendingManualRuleTemplateSyncs(): Promise<{
+  processed: number;
+  synced: number;
+  remaining: number;
+  errors: string[];
+}> {
+  const queue = readPendingQueue();
+  if (queue.length === 0) return { processed: 0, synced: 0, remaining: 0, errors: [] };
+  const remaining: PendingManualTemplateSync[] = [];
+  const errors: string[] = [];
+  let processed = 0;
+  let synced = 0;
+  for (const entry of queue) {
+    processed += 1;
+    try {
+      await syncManualRuleTemplateEntry(entry);
+      synced += 1;
+    } catch (error) {
+      remaining.push(entry);
+      errors.push(error instanceof Error ? error.message : "Template sync retry failed");
+    }
+  }
+  writePendingQueue(remaining);
+  return { processed, synced, remaining: remaining.length, errors };
 }

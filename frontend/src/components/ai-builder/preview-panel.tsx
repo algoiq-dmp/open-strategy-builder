@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { Badge, Button, Card } from "@/components/ui";
 import type { AiSessionDetail } from "@/api/ai-strategy";
@@ -29,7 +29,7 @@ interface PreviewPanelProps {
   session: AiSessionDetail;
   canWrite: boolean;
   busyAction: string | null;
-  onApproveAndSave: () => void;
+  onApproveAndSave: (options?: { acknowledgeWarnings?: boolean }) => void;
   onSave: () => void;
   onReject: () => void;
   onExplain: () => void;
@@ -72,6 +72,15 @@ export function AiPreviewPanel({
   const validation = preview.validation;
   const saved = preview.saved;
   const busy = Boolean(busyAction);
+  const ackCodeSet = ["EXIT_RULE_MISSING", "QUANTITY_DEFAULTED", "ASSUMPTION_RULE_NOT_IN_CONFIG"];
+  const warningsToAcknowledge = (validation?.warnings ?? []).filter((issue) =>
+    ackCodeSet.includes(issue.code),
+  );
+  const requiresAcknowledgement = warningsToAcknowledge.length > 0;
+  const [acknowledgedWarnings, setAcknowledgedWarnings] = useState(false);
+  useEffect(() => {
+    setAcknowledgedWarnings(false);
+  }, [preview.generationId]);
   const canApprove =
     canWrite &&
     preview.ready &&
@@ -79,7 +88,8 @@ export function AiPreviewPanel({
     !saved &&
     session.status !== "APPROVED" &&
     session.status !== "SAVED" &&
-    session.status !== "CANCELLED";
+    session.status !== "CANCELLED" &&
+    (!requiresAcknowledgement || acknowledgedWarnings);
 
   return (
     <div className="space-y-3">
@@ -113,6 +123,11 @@ export function AiPreviewPanel({
               </p>
               <p className="mt-1 font-mono text-meta text-muted-foreground">
                 {saved.templateCode ?? saved.templateId.slice(0, 8)} · strategy {saved.strategyId.slice(0, 8)}…
+              </p>
+              <p className="mt-1 text-meta text-muted-foreground">
+                A derived risk policy and default disabled adjustment plan were saved with the draft.
+                Complete Master Risk Governance and review riskPolicy/adjustmentPlan in the manual
+                builder before activation or readiness.
               </p>
               <div className="mt-2 flex flex-wrap gap-2">
                 <Link
@@ -366,6 +381,23 @@ export function AiPreviewPanel({
             </p>
           )}
 
+          {requiresAcknowledgement && (
+            <label className="mt-2 flex items-start gap-2 rounded-md border border-accent/40 bg-accent/5 p-2 text-meta text-foreground">
+              <input
+                type="checkbox"
+                className="mt-0.5"
+                aria-label="Acknowledge AI validation warnings"
+                checked={acknowledgedWarnings}
+                onChange={(e) => setAcknowledgedWarnings(e.target.checked)}
+              />
+              <span>
+                I have reviewed the warnings above
+                ({warningsToAcknowledge.map((issue) => issue.code).join(", ")}) and confirm this
+                configuration before approval.
+              </span>
+            </label>
+          )}
+
           {!canWrite && (
             <p className="mt-2 text-xs text-accent">
               Approval and saving require the trader or admin role. You can still review and chat.
@@ -379,7 +411,11 @@ export function AiPreviewPanel({
                 {busyAction === "save" ? "Saving…" : "Save approved strategy"}
               </Button>
             ) : (
-              <Button size="sm" disabled={!canApprove || busy} onClick={onApproveAndSave}>
+              <Button
+                size="sm"
+                disabled={!canApprove || busy}
+                onClick={() => onApproveAndSave({ acknowledgeWarnings: acknowledgedWarnings })}
+              >
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 {busyAction === "approve" || busyAction === "save"
                   ? "Saving…"

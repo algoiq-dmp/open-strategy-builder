@@ -24,9 +24,10 @@ const strikeOptions: { value: StrikeType; label: string; description: string }[]
 
 function PerLegStrikeRow({ leg, legIndex }: { leg: OptionLeg; legIndex: number }) {
   const { updateLeg } = useStrategyStore();
+  const numberValue = (value: undefined | number, fallback = 0) => (typeof value === "number" && Number.isFinite(value) ? value : fallback);
 
   return (
-    <div className="flex items-center gap-3 rounded-lg border border-border p-3">
+    <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border p-3">
       <Badge variant="outline" size="sm">Leg #{leg.legNumber}</Badge>
       <Badge variant={leg.action === "BUY" ? "success" : "destructive"} size="sm">{leg.action} {leg.side}</Badge>
       <select
@@ -48,6 +49,100 @@ function PerLegStrikeRow({ leg, legIndex }: { leg: OptionLeg; legIndex: number }
         min={0} max={20}
         placeholder="Off"
       />
+      {leg.strikeMethod === "DELTA" && (
+        <label className="flex items-center gap-1 text-xs text-muted-foreground">
+          Delta
+          <input
+            type="number"
+            step="0.01"
+            min="0"
+            max="1"
+            aria-label={`Leg ${leg.legNumber} strike delta`}
+            value={numberValue(leg.delta, 0.3)}
+            onChange={(e) => updateLeg(legIndex, { delta: parseFloat(e.target.value) || 0 })}
+            className="w-16 rounded border border-input bg-background px-2 py-1 text-sm"
+          />
+        </label>
+      )}
+      {leg.strikeMethod === "PREMIUM" && (
+        <label className="flex items-center gap-1 text-xs text-muted-foreground">
+          Premium
+          <input
+            type="number"
+            step="0.01"
+            min="0"
+            aria-label={`Leg ${leg.legNumber} strike premium`}
+            value={numberValue(leg.premium, 0)}
+            onChange={(e) => updateLeg(legIndex, { premium: parseFloat(e.target.value) || 0 })}
+            className="w-20 rounded border border-input bg-background px-2 py-1 text-sm"
+          />
+        </label>
+      )}
+      {leg.strikeMethod === "PROBABILITY" && (
+        <label className="flex items-center gap-1 text-xs text-muted-foreground">
+          Prob %
+          <input
+            type="number"
+            step="0.1"
+            min="0"
+            max="100"
+            aria-label={`Leg ${leg.legNumber} strike probability`}
+            value={numberValue(leg.probability, 0)}
+            onChange={(e) => updateLeg(legIndex, { probability: parseFloat(e.target.value) || 0 })}
+            className="w-16 rounded border border-input bg-background px-2 py-1 text-sm"
+          />
+        </label>
+      )}
+      {leg.strikeMethod === "FIXED_PRICE" && (
+        <label className="flex items-center gap-1 text-xs text-muted-foreground">
+          Strike
+          <input
+            type="number"
+            step="0.05"
+            min="0"
+            aria-label={`Leg ${leg.legNumber} fixed strike price`}
+            value={numberValue(leg.fixedPrice, 0)}
+            onChange={(e) => updateLeg(legIndex, { fixedPrice: parseFloat(e.target.value) || 0 })}
+            className="w-20 rounded border border-input bg-background px-2 py-1 text-sm"
+          />
+        </label>
+      )}
+      {leg.strikeMethod === "TARGET_CREDIT" && (
+        <label className="flex items-center gap-1 text-xs text-muted-foreground">
+          Credit
+          <input
+            type="number"
+            step="0.05"
+            min="0"
+            aria-label={`Leg ${leg.legNumber} target credit`}
+            value={numberValue(leg.targetCredit, 0)}
+            onChange={(e) => updateLeg(legIndex, { targetCredit: parseFloat(e.target.value) || 0 })}
+            className="w-20 rounded border border-input bg-background px-2 py-1 text-sm"
+          />
+        </label>
+      )}
+      {leg.strikeMethod === "EXPECTED_MOVE" && (
+        <label className="flex items-center gap-1 text-xs text-muted-foreground">
+          <input
+            type="checkbox"
+            aria-label={`Leg ${leg.legNumber} expected move`}
+            checked={Boolean(leg.expectedMove)}
+            onChange={(e) => updateLeg(legIndex, { expectedMove: e.target.checked })}
+          />
+          Expected move
+        </label>
+      )}
+      {leg.strikeMethod === "AI" && (
+        <label className="flex items-center gap-1 text-xs text-muted-foreground">
+          <input
+            type="checkbox"
+            aria-label={`Leg ${leg.legNumber} AI strike selection`}
+            checked={Boolean(leg.aiEnabled)}
+            onChange={(e) => updateLeg(legIndex, { aiEnabled: e.target.checked })}
+          />
+          AI enabled
+        </label>
+      )}
       <span className="text-xs text-muted-foreground">
         Δ: {leg.delta != null ? leg.delta.toFixed(2) : "—"} ·
         P: {leg.premium != null ? `₹${leg.premium}` : "—"}

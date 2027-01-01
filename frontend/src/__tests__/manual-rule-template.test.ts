@@ -11,7 +11,13 @@ import {
   listRuleTemplates,
   updateRuleTemplate,
 } from "@/api/external-sources";
-import { riskConfigFromManualStrategy, syncManualRuleTemplate } from "@/lib/manual-rule-template";
+import {
+  drainPendingManualRuleTemplateSyncs,
+  getPendingManualRuleTemplateSyncs,
+  queueManualRuleTemplateSync,
+  riskConfigFromManualStrategy,
+  syncManualRuleTemplate,
+} from "@/lib/manual-rule-template";
 import { createDefaultStrategy } from "@/lib/strategy-defaults";
 
 const listMock = vi.mocked(listRuleTemplates);
@@ -209,5 +215,32 @@ describe("syncManualRuleTemplate", () => {
     expect(result).toBeNull();
     expect(listMock).not.toHaveBeenCalled();
     expect(createMock).not.toHaveBeenCalled();
+  });
+
+  it("queues a failed mirror and drains it on retry (audit residual fix)", async () => {
+    localStorage.clear();
+    const strategy = withRisk();
+    expect(queueManualRuleTemplateSync("strategy-9", strategy)).toBe(true);
+    expect(getPendingManualRuleTemplateSyncs()).toHaveLength(1);
+
+    listMock.mockResolvedValueOnce([]);
+    createMock.mockResolvedValueOnce(template());
+    const result = await drainPendingManualRuleTemplateSyncs();
+    expect(result).toMatchObject({ processed: 1, synced: 1, remaining: 0 });
+    expect(createMock).toHaveBeenCalledWith(
+      expect.objectContaining({ baseStrategyId: "strategy-9", creationMode: "MANUAL" }),
+    );
+    expect(getPendingManualRuleTemplateSyncs()).toHaveLength(0);
+  });
+
+  it("keeps a failed queued mirror for a later retry", async () => {
+    localStorage.clear();
+    queueManualRuleTemplateSync("strategy-9", withRisk());
+    listMock.mockRejectedValueOnce(new Error("network down"));
+    const result = await drainPendingManualRuleTemplateSyncs();
+    expect(result).toMatchObject({ processed: 1, synced: 0, remaining: 1 });
+    expect(result.errors[0]).toMatch(/network down/);
+    expect(getPendingManualRuleTemplateSyncs()).toHaveLength(1);
+    localStorage.clear();
   });
 });

@@ -249,6 +249,18 @@ describe("Builder context panel — Phase 2 readiness UI", () => {
     );
   });
 
+  it("shows Unsaved changes in the context panel badge when the saved strategy was edited locally (audit residual fix)", () => {
+    const strategy = makeCompleteStrategy();
+    setStore(strategy, "phase2-builder-strategy");
+    useStrategyStore.setState({ savedSnapshot: JSON.stringify({ ...strategy, info: { ...strategy.info, name: "Old server name" } }) });
+    mocks.getKavachAdjustmentStatus.mockResolvedValue(readyPayload());
+    renderWithClient(<BuilderContextPanel />);
+
+    expect(screen.getByText("Unsaved changes")).toBeInTheDocument();
+    expect(screen.queryByText("Saved")).not.toBeInTheDocument();
+    expect(screen.getByText(/Unsaved changes — server copy is older/)).toBeInTheDocument();
+  });
+
   it("renders the compact inline readiness summary with Kavach and adjustment components", () => {
     const vectorsPath = path.resolve(
       process.cwd(),

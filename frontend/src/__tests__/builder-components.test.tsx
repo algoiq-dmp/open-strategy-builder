@@ -639,6 +639,20 @@ describe("StrikeStep", () => {
     ]);
   });
 
+  it("edits per-leg advanced strike fields inline in the strike step (audit residual fix)", () => {
+    const strategy = makeDefaultStrategy();
+    (strategy.legs[0] as any).strikeMethod = "DELTA";
+    (strategy.legs[0] as any).delta = 0.3;
+    storeOverride = { strategy };
+    defaultStore.updateLeg.mockClear();
+    render(<StrikeStep />);
+    const deltaInput = screen.getByLabelText("Leg 1 strike delta");
+    expect(deltaInput).toHaveValue(0.3);
+    fireEvent.change(deltaInput, { target: { value: "0.45" } });
+    expect(defaultStore.updateLeg).toHaveBeenCalledWith(0, { delta: 0.45 });
+    storeOverride = {};
+  });
+
   it("includes Hedge Legs Only in the leg target selector (audit fix)", () => {
     render(<StrikeStep />);
     expect(screen.getByText("Hedge Legs Only")).toBeInTheDocument();
@@ -837,6 +851,25 @@ describe("ExitStep", () => {
     expect(defaultStore.updateExit).toHaveBeenCalledWith({ value: 12.5 });
     storeOverride = {};
   });
+
+  it("edits per-leg exit percentage and time exit inline (audit residual fix)", () => {
+    const strategy = makeDefaultStrategy();
+    (strategy.legs[0] as any).independentExit = true;
+    (strategy.legs[0] as any).exitType = "TARGET_PERCENT";
+    (strategy.legs[0] as any).exitPercentage = 100;
+    (strategy.legs[1] as any).independentExit = true;
+    (strategy.legs[1] as any).exitType = "TIME";
+    storeOverride = { strategy };
+    defaultStore.updateLeg.mockClear();
+    render(<ExitStep />);
+    const pct = screen.getByLabelText("Leg 1 exit percentage");
+    fireEvent.change(pct, { target: { value: "35.5" } });
+    expect(defaultStore.updateLeg).toHaveBeenCalledWith(0, { exitPercentage: 35.5 });
+    const minutes = screen.getByLabelText("Leg 2 time exit minutes");
+    fireEvent.change(minutes, { target: { value: "45" } });
+    expect(defaultStore.updateLeg).toHaveBeenCalledWith(1, { timeExit: 45 });
+    storeOverride = {};
+  });
 });
 
 // ============================================================
@@ -992,6 +1025,8 @@ describe("AdjustmentsStep", () => {
     fireEvent.change(params, { target: { value: "{bad" } });
     expect(screen.getByText(/Invalid JSON/)).toBeInTheDocument();
 
+    // Visual RuleGroupEditor is the default trigger editor; advanced JSON is opt-in.
+    fireEvent.click(screen.getByLabelText("Adjustment 1 show trigger JSON"));
     const triggerEditor = screen.getByLabelText("Adjustment 1 trigger JSON");
     const nextTrigger = { operator: "OR", rules: [], enabled: true, priority: 2 };
     fireEvent.change(triggerEditor, { target: { value: JSON.stringify(nextTrigger) } });
@@ -1006,6 +1041,34 @@ describe("AdjustmentsStep", () => {
     fireEvent.click(depCheckbox);
     expect(lastUpdate()?.dependencies).toEqual(["a2"]);
     expect(screen.getByLabelText("Adjustment 2 dependency Adjust one")).toBeChecked();
+    storeOverride = {};
+  });
+
+  it("uses the visual rule-group editor by default for adjustment triggers (audit residual fix)", () => {
+    const lastUpdate = () => {
+      const calls = defaultStore.updateAdjustments.mock.calls;
+      return calls[calls.length - 1]?.[0]?.[0];
+    };
+    const trigger = { id: "t1", operator: "AND", rules: [], enabled: true, priority: 1 };
+    const strategy = makeDefaultStrategy();
+    strategy.adjustments = [
+      {
+        id: "a1", name: "Adjust one", type: "PRICE", enabled: true,
+        trigger, conditions: { ...trigger }, action: "SHIFT_ATM", actionParameters: {},
+        priority: 1, maxExecutions: 2, coolingPeriod: 15, dependencies: [], executionOrder: 1,
+        description: "", target: "ENTIRE_PORTFOLIO", targetLegIds: [],
+      },
+    ] as any;
+    storeOverride = { strategy };
+    defaultStore.updateAdjustments.mockClear();
+    render(<AdjustmentsStep />);
+
+    const group = screen.getByRole("group", { name: "Adjustment 1 trigger rules" });
+    fireEvent.click(within(group).getByLabelText("Add rule"));
+    const updated = lastUpdate();
+    expect(updated.trigger.rules).toHaveLength(1);
+    expect(updated.trigger.rules[0]).toMatchObject({ category: "PRICE", field: "price" });
+    expect(updated.conditions).toEqual(updated.trigger);
     storeOverride = {};
   });
 });

@@ -170,7 +170,7 @@ export default function AiBuilderPage() {
       addToast({
         type: "info",
         title: "Attachment removed",
-        message: "The attachment was removed from this conversation.",
+        message: "The stored attachment record was removed. Extracted text already sent in chat history remains.",
       });
     } catch (err) {
       addToast({
@@ -181,7 +181,7 @@ export default function AiBuilderPage() {
     }
   };
 
-  const handleApproveAndSave = async () => {
+  const handleApproveAndSave = async (options?: { acknowledgeWarnings?: boolean }) => {
     if (!session?.preview.generationId) return;
     const generationId = session.preview.generationId;
     setBusyAction("approve");
@@ -189,6 +189,7 @@ export default function AiBuilderPage() {
       const approval = await submitAiApproval(session.id, {
         generationId,
         decision: "APPROVED",
+        acknowledgeWarnings: options?.acknowledgeWarnings === true,
       });
       storeSession(approval.session);
       setBusyAction("save");
@@ -440,7 +441,7 @@ export default function AiBuilderPage() {
                   session={session}
                   canWrite={canWrite}
                   busyAction={busyAction}
-                  onApproveAndSave={() => void handleApproveAndSave()}
+                  onApproveAndSave={(options) => void handleApproveAndSave(options)}
                   onSave={() => void handleSaveApproved()}
                   onReject={() => void handleReject()}
                   onExplain={() => void handleExplain()}

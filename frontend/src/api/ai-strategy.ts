@@ -268,7 +268,7 @@ export function explainAiSession(id: string) {
 
 export function submitAiApproval(
   id: string,
-  input: { generationId: string; decision: AiApprovalDecision; notes?: string },
+  input: { generationId: string; decision: AiApprovalDecision; notes?: string; acknowledgeWarnings?: boolean },
 ) {
   return apiPost<{ session: AiSessionDetail; approval: AiApproval; saved: boolean }>(
     `/ai-strategy/sessions/${id}/approval`,

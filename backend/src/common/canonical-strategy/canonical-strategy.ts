@@ -469,13 +469,24 @@ export function buildCanonicalEnvelope(input: CanonicalExportInput): CanonicalEx
     const legExpiryType = typeof leg.expiry === 'string' && EXPIRY_TYPES.has(leg.expiry.toUpperCase()) ? leg.expiry.toUpperCase() : expiryType;
     const quantity = positiveInt(leg.quantity, 1);
     const lotRatio = nonNegative(leg.lotRatio, 1);
+    const explicitStrikeInput = finiteNumber((leg as any).strikePrice);
+    const fixedPriceInput = finiteNumber(leg.fixedPrice);
+    // Fixed-price legs carry an explicit strike target; export it as
+    // strikePrice (missing/invalid values still fail closed to null → the
+    // shared static compatibility check flags the gap instead of inventing).
+    const exportedStrikePrice =
+      explicitStrikeInput !== null && explicitStrikeInput > 0
+        ? explicitStrikeInput
+        : strikeMethod === 'FIXED_PRICE' && fixedPriceInput !== null && fixedPriceInput > 0
+          ? fixedPriceInput
+          : null;
     const out: Record<string, any> = {
       legNumber,
       action: ACTIONS.has(action) ? action : 'BUY',
       side: SIDES.has(side) ? side : 'CE',
       strikeMethod: STRIKE_METHODS.has(strikeMethod) ? strikeMethod : 'ATM',
       strikeDistance: nonNegative(leg.strikeDistance, 0),
-      strikePrice: null,
+      strikePrice: exportedStrikePrice,
       expiry: legExpiryType,
       expiryDate: null,
       quantity,

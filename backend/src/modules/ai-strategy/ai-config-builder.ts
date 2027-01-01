@@ -169,12 +169,79 @@ export interface AiStrategyBuilderPayload {
   positionSizing: Record<string, unknown>;
   adjustments: unknown[];
   stopLossConfig: Record<string, unknown>;
+  /** D-U11 strategy-specific risk policy derived from the AI risk configuration. */
+  riskPolicy: Record<string, unknown>;
+  /** Default disabled Kavach adjustment plan aligned to the AI strategy identity. */
+  adjustmentPlan: Record<string, unknown>;
   exitConfig: Record<string, unknown>;
   portfolioRules: Record<string, unknown>;
   journalConfig: Record<string, unknown>;
   legRelationship: Record<string, unknown>;
   widthConfig: Record<string, unknown>;
   legs: Array<Record<string, unknown>>;
+}
+
+/**
+ * Derive a valid D-U11 riskPolicy from the AI configuration's risk block.
+ * A positive overallStopLoss/trailingStopLoss enables the final stop loss;
+ * adjustment permissions stay disabled until the operator configures them.
+ */
+export function deriveAiRiskPolicy(config: AiStrategyConfiguration): Record<string, unknown> {
+  const risk = config.risk ?? {};
+  const stopAmount =
+    typeof risk.overallStopLoss === 'number' && Number.isFinite(risk.overallStopLoss) && risk.overallStopLoss > 0
+      ? risk.overallStopLoss
+      : 0;
+  const trailingAmount =
+    typeof risk.trailingStopLoss === 'number' && Number.isFinite(risk.trailingStopLoss) && risk.trailingStopLoss > 0
+      ? risk.trailingStopLoss
+      : 0;
+  const stopEnabled = stopAmount > 0 || trailingAmount > 0;
+  return {
+    version: '1.0',
+    stopLoss: {
+      enabled: stopEnabled,
+      maxLossAmount: stopAmount,
+      maxLossPercent: 0,
+      pnlThreshold: 0,
+      triggerConditions: null,
+      priority: 'FINAL',
+      exitAllPositions: true,
+      requireExitConfirmation: true,
+      exitConfirmationTimeoutSeconds: 30,
+      exitFailurePolicy: 'RETRY_RECONCILE',
+      safeExitPolicy: 'CANCEL_PENDING_ADJUSTMENT_ORDERS',
+    },
+    adjustment: {
+      enabled: false,
+      permittedAdjustmentTypes: [],
+      activationConditions: null,
+      prohibitedConditions: null,
+      adjustmentLossThreshold: 0,
+      permittedLossRange: { minLoss: 0, maxLoss: 0 },
+      maxAdjustmentCount: 0,
+      deltaAdjustmentThreshold: 0,
+      maxDeltaExposure: 0,
+      maxExposureAfterAdjustment: { maxDeltaExposure: 0, maxNotional: 0 },
+      postAdjustmentRiskValidation: true,
+    },
+  };
+}
+
+/** Default disabled Kavach adjustment plan matching the backend plan schema. */
+export function deriveAiAdjustmentPlan(config: AiStrategyConfiguration): Record<string, unknown> {
+  const expiryType = ['WEEKLY', 'MONTHLY', 'QUARTERLY'].includes(config.expiry) ? config.expiry : 'ANY';
+  return {
+    version: '1.0',
+    configVersion: 1,
+    underlying: config.underlying,
+    expiryType,
+    tradingSession: { start: '09:15', end: '15:30' },
+    kavachMonitoringEnabled: false,
+    adjustmentRulesEnabled: false,
+    monitoring: { intervalMs: 1000, dataSource: 'TALKDELTA', portfolioName: null },
+    stages: [],
+  };
 }
 
 /**
@@ -261,6 +328,8 @@ export function toStrategyBuilderPayload(config: AiStrategyConfiguration): AiStr
       emergencyStop: 0,
       parameters: {},
     },
+    riskPolicy: deriveAiRiskPolicy(config),
+    adjustmentPlan: deriveAiAdjustmentPlan(config),
     exitConfig: {
       type: 'TARGET_POINTS',
       enabled: typeof risk.overallTarget === 'number' || config.exitConditions.length > 0,

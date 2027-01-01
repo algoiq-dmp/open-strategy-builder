@@ -55,6 +55,35 @@ function PerLegExitRow({ leg, legIndex }: { leg: OptionLeg; legIndex: number }) 
             className="w-16 rounded border border-input bg-background px-2 py-1 text-sm"
             placeholder="Val"
           />
+          {(leg.exitType === "TARGET_PERCENT" || leg.exitType === "PARTIAL") && (
+            <label className="flex items-center gap-1 text-xs text-muted-foreground">
+              %
+              <input
+                type="number"
+                aria-label={`Leg ${leg.legNumber} exit percentage`}
+                step="0.01"
+                min="0"
+                max="100"
+                value={leg.exitPercentage ?? 100}
+                onChange={(e) => updateLeg(legIndex, { exitPercentage: parseFloat(e.target.value) || 0 })}
+                className="w-16 rounded border border-input bg-background px-2 py-1 text-sm"
+              />
+            </label>
+          )}
+          {leg.exitType === "TIME" && (
+            <label className="flex items-center gap-1 text-xs text-muted-foreground">
+              Min
+              <input
+                type="number"
+                aria-label={`Leg ${leg.legNumber} time exit minutes`}
+                step="1"
+                min="0"
+                value={leg.timeExit ?? 0}
+                onChange={(e) => updateLeg(legIndex, { timeExit: parseFloat(e.target.value) || 0 })}
+                className="w-16 rounded border border-input bg-background px-2 py-1 text-sm"
+              />
+            </label>
+          )}
         </>
       )}
     </div>

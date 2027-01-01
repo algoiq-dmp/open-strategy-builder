@@ -22,6 +22,7 @@ import {
   categoryForRuleField,
 } from '../modules/ai-strategy/ai-rule-vocabulary';
 import type { AiStrategyDraft, InterpretInput } from '../modules/ai-strategy/ai-strategy.types';
+import { validateAdjustmentPlan } from '../modules/strategies/adjustment-plan.validation';
 
 const EXACT_PROMPT = 'SELL ATM CE WHEN ON EXPIRY SPOT IS BELOW OPENING PRICE';
 const local = new LocalStrategyInterpreter();
@@ -148,6 +149,78 @@ describe('AI remediation — rule validation against canonical vocabulary', () =
     expect(config.warnings.join(' ')).toMatch(/Quantity was not specified; defaulted to 1 lot/);
     const specified = buildAiStrategyConfig(exactDraft(), { quantity: 'USER' });
     expect(specified.warnings.join(' ')).not.toMatch(/Quantity was not specified/);
+  });
+
+  it('surfaces QUANTITY_DEFAULTED as a validation warning requiring acknowledgement', () => {
+    const draft = { ...exactDraft(), quantity: undefined };
+    const config = buildAiStrategyConfig(draft, {});
+    const report = validateAiConfiguration(config);
+    expect(report.warnings.map((w) => w.code)).toContain('QUANTITY_DEFAULTED');
+  });
+
+  it('warns when an assumption states a rule field absent from entryConditions', () => {
+    const config = buildAiStrategyConfig(
+      {
+        ...exactDraft(),
+        entryConditions: [{ field: 'price', operator: '<', value: 'open', category: 'PRICE' }],
+      },
+      { entryConditions: 'USER', risk: 'USER' },
+      { assumptions: ['Entry only when RSI is above 60'], warnings: [] },
+    );
+    const report = validateAiConfiguration(config);
+    expect(report.warnings.map((w) => w.code)).toContain('ASSUMPTION_RULE_NOT_IN_CONFIG');
+    expect(report.warnings.find((w) => w.code === 'ASSUMPTION_RULE_NOT_IN_CONFIG')?.message).toMatch(/rsi/);
+
+    const matched = buildAiStrategyConfig(
+      {
+        ...exactDraft(),
+        entryConditions: [
+          { field: 'price', operator: '<', value: 'open', category: 'PRICE' },
+          { field: 'rsi', operator: '>', value: 60, category: 'INDICATOR' },
+        ],
+      },
+      { entryConditions: 'USER', risk: 'USER' },
+      { assumptions: ['Entry only when RSI is above 60'], warnings: [] },
+    );
+    const matchedReport = validateAiConfiguration(matched);
+    expect(matchedReport.warnings.map((w) => w.code)).not.toContain('ASSUMPTION_RULE_NOT_IN_CONFIG');
+
+    const generic = buildAiStrategyConfig(
+      exactDraft(),
+      { entryConditions: 'USER', risk: 'USER' },
+      { assumptions: ['Leg structure suggested based on strategy type'], warnings: [] },
+    );
+    expect(validateAiConfiguration(generic).warnings.map((w) => w.code)).not.toContain('ASSUMPTION_RULE_NOT_IN_CONFIG');
+  });
+
+  it('emits a valid derived riskPolicy and default adjustmentPlan in the saved payload', () => {
+    const config = buildAiStrategyConfig(exactDraft(), {});
+    const payload = toStrategyBuilderPayload(config) as any;
+    expect(payload.riskPolicy).toMatchObject({
+      version: '1.0',
+      stopLoss: {
+        enabled: true,
+        maxLossAmount: 25000,
+        priority: 'FINAL',
+        exitAllPositions: true,
+      },
+      adjustment: { enabled: false, maxAdjustmentCount: 0 },
+    });
+    expect(payload.adjustmentPlan).toMatchObject({
+      version: '1.0',
+      underlying: 'NIFTY',
+      expiryType: 'WEEKLY',
+      kavachMonitoringEnabled: false,
+      adjustmentRulesEnabled: false,
+      stages: [],
+      monitoring: { intervalMs: 1000, dataSource: 'TALKDELTA', portfolioName: null },
+    });
+    const planResult = validateAdjustmentPlan(payload.adjustmentPlan, {
+      riskPolicy: payload.riskPolicy,
+      underlying: 'NIFTY',
+      enforceRiskPolicy: true,
+    });
+    expect(planResult.valid).toBe(true);
   });
 
   it('rejects AI/PROBABILITY/mismatched categories and invalid operators/values', () => {

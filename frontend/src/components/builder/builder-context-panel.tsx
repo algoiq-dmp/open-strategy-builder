@@ -28,7 +28,7 @@ import {
  * smaller viewports keep the focused single-column builder.
  */
 export function BuilderContextPanel() {
-  const { strategy, currentStep, savedStrategyId, validationErrors, goToStep } = useStrategyStore();
+  const { strategy, currentStep, savedStrategyId, savedSnapshot, validationErrors, goToStep } = useStrategyStore();
 
   // Read-only Kuber Alpha evidence for saved strategies; unsaved drafts never
   // fetch and show the honest unavailable/not-checked state.
@@ -41,14 +41,21 @@ export function BuilderContextPanel() {
   });
   const runtimeStatus = savedStrategyId ? kavachStatusQuery.data ?? null : null;
 
+  const hasUnsavedChanges =
+    Boolean(savedStrategyId) &&
+    savedSnapshot !== null &&
+    savedSnapshot !== undefined &&
+    JSON.stringify(strategy) !== savedSnapshot;
+
   const summary = useMemo(
     () =>
       buildBuilderSummary(strategy, {
         saved: Boolean(savedStrategyId),
+        dirty: hasUnsavedChanges,
         validationErrorCount: validationErrors.length,
         runtimeStatus,
       }),
-    [strategy, savedStrategyId, validationErrors.length, runtimeStatus],
+    [strategy, savedStrategyId, hasUnsavedChanges, validationErrors.length, runtimeStatus],
   );
 
   const runtimeEvidence = useMemo(
@@ -75,8 +82,8 @@ export function BuilderContextPanel() {
             <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
               Live summary
             </p>
-            <Badge variant={savedStrategyId ? "success" : "warning"} size="sm">
-              {savedStrategyId ? "Saved" : "Local draft"}
+            <Badge variant={savedStrategyId ? (hasUnsavedChanges ? "warning" : "success") : "warning"} size="sm">
+              {savedStrategyId ? (hasUnsavedChanges ? "Unsaved changes" : "Saved") : "Local draft"}
             </Badge>
           </div>
           <h2 className="mt-2 break-words text-sm font-semibold text-foreground">

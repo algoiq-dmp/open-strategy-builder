@@ -11,11 +11,12 @@ import { CSS } from "@dnd-kit/utilities";
 import { GripVertical, Plus, Trash2 } from "lucide-react";
 import { useStrategyStore } from "@/stores/strategy-store";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, Button, Badge, Input, Label, Select, Switch, Separator, ConfirmDialog } from "@/components/ui";
-import { AdjustmentTemplate, AdjustmentType, AdjustmentTarget, OptionLeg } from "@/types";
+import { AdjustmentTemplate, AdjustmentType, AdjustmentTarget, OptionLeg, RuleGroup, RuleOperator } from "@/types";
 import { StepContainer, StepCard } from "@/components/builder/step-container";
 import { HelpTrigger } from "@/components/help";
 import { uuid } from "@/lib/utils";
 import { JsonObjectEditor } from "@/components/builder/json-object-editor";
+import { RuleGroupEditor } from "@/components/builder/rule-group-editor";
 
 const adjustmentTargets: { value: AdjustmentTarget; label: string }[] = [
   { value: "ENTIRE_PORTFOLIO", label: "Entire Portfolio" },
@@ -80,11 +81,21 @@ function SortableAdjustmentCard({
     opacity: isDragging ? 0.85 : undefined,
   };
 
+  const [showTriggerJson, setShowTriggerJson] = useState(false);
   const isCatalogAction = ADJUSTMENT_ACTIONS.some((a) => a.value === adjustment.action);
   const otherAdjustments = allAdjustments.filter((a) => a.id !== adjustment.id);
   const enabledLegs = legs.filter((l) => l.enabled);
   const showLegTargets = adjustment.target === "SELECTED_LEGS" || adjustment.target === "INDIVIDUAL_LEG";
-  const triggerValue = adjustment.trigger ?? adjustment.conditions ?? EMPTY_TRIGGER;
+  const rawTrigger = (adjustment.trigger ?? adjustment.conditions ?? EMPTY_TRIGGER) as Partial<RuleGroup>;
+  const triggerValue: RuleGroup = {
+    id: typeof rawTrigger.id === "string" && rawTrigger.id ? rawTrigger.id : "trigger",
+    operator: (["AND", "OR", "NOT"] as RuleOperator[]).includes(rawTrigger.operator as RuleOperator)
+      ? (rawTrigger.operator as RuleOperator)
+      : "AND",
+    rules: Array.isArray(rawTrigger.rules) ? rawTrigger.rules : [],
+    enabled: rawTrigger.enabled !== false,
+    priority: typeof rawTrigger.priority === "number" ? rawTrigger.priority : 1,
+  };
   const knownDependencyIds = new Set(otherAdjustments.map((a) => a.id));
   const orphanDependencies = (adjustment.dependencies || []).filter((dep) => !knownDependencyIds.has(dep));
 
@@ -234,23 +245,41 @@ function SortableAdjustmentCard({
             <span className="text-xs text-muted-foreground">
               Shared single source — saved to both trigger and conditions
             </span>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="ml-auto"
+              aria-label={`Adjustment ${index + 1} ${showTriggerJson ? "hide" : "show"} trigger JSON`}
+              onClick={() => setShowTriggerJson((open) => !open)}
+            >
+              {showTriggerJson ? "Hide JSON" : "Advanced JSON"}
+            </Button>
           </div>
-          <JsonObjectEditor
-            key={`${adjustment.id}-trigger`}
-            label="Trigger / conditions definition"
-            description='JSON rule group: {"operator":"AND|OR|NOT","rules":[...], "enabled":true, "priority":1}'
-            ariaLabel={`Adjustment ${index + 1} trigger JSON`}
-            initialValue={triggerValue}
-            onCommit={(parsed) => onChange({ ...adjustment, trigger: parsed as any, conditions: parsed as any })}
-            validate={(parsed) => {
-              if (typeof parsed.operator !== "string" || !["AND", "OR", "NOT"].includes(parsed.operator)) {
-                return "operator must be AND, OR or NOT";
-              }
-              if (!Array.isArray(parsed.rules)) return "rules must be an array";
-              return null;
-            }}
-            minHeightClass="min-h-[84px]"
-          />
+          <div role="group" aria-label={`Adjustment ${index + 1} trigger rules`}>
+            <RuleGroupEditor
+              group={triggerValue}
+              onChange={(next) => onChange({ ...adjustment, trigger: next, conditions: next })}
+            />
+          </div>
+          {showTriggerJson && (
+            <JsonObjectEditor
+              key={`${adjustment.id}-trigger`}
+              label="Trigger / conditions definition"
+              description='JSON rule group: {"operator":"AND|OR|NOT","rules":[...], "enabled":true, "priority":1}'
+              ariaLabel={`Adjustment ${index + 1} trigger JSON`}
+              initialValue={triggerValue}
+              onCommit={(parsed) => onChange({ ...adjustment, trigger: parsed as any, conditions: parsed as any })}
+              validate={(parsed) => {
+                if (typeof parsed.operator !== "string" || !["AND", "OR", "NOT"].includes(parsed.operator)) {
+                  return "operator must be AND, OR or NOT";
+                }
+                if (!Array.isArray(parsed.rules)) return "rules must be an array";
+                return null;
+              }}
+              minHeightClass="min-h-[84px]"
+            />
+          )}
         </div>
 
         <div className="space-y-2 rounded-md border border-border/50 bg-muted/10 p-3">

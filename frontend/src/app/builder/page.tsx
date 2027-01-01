@@ -11,7 +11,11 @@ import { Card, Button, useToast } from "@/components/ui";
 import { Save, Loader2, AlertTriangle, ChevronLeft, ChevronRight, Upload, Package, ChevronDown, Lightbulb } from "lucide-react";
 import { createStrategy, getStrategy, updateStrategy } from "@/api/strategies";
 import { toDomainStrategy, toStrategyPayload } from "@/lib/strategy-mapper";
-import { syncManualRuleTemplate } from "@/lib/manual-rule-template";
+import {
+  drainPendingManualRuleTemplateSyncs,
+  queueManualRuleTemplateSync,
+  syncManualRuleTemplate,
+} from "@/lib/manual-rule-template";
 import { wizardSteps } from "@/lib/menu-data";
 import { validateAllSteps } from "@/lib/validation";
 import { BuilderContextPanel } from "@/components/builder/builder-context-panel";
@@ -106,6 +110,7 @@ function BuilderWorkspace() {
     loadedRef.current = "new";
     reset();
     savedSnapshotRef.current = JSON.stringify(useStrategyStore.getState().strategy);
+    useStrategyStore.getState().setSavedSnapshot(null);
     setHasUnsavedChanges(false);
     setSaveError(null);
     router.replace("/builder");
@@ -134,7 +139,9 @@ function BuilderWorkspace() {
       .then((row) => {
         if (cancelled) return;
         loadStrategy(toDomainStrategy(row));
-        savedSnapshotRef.current = JSON.stringify(useStrategyStore.getState().strategy);
+        const loadedSnapshot = JSON.stringify(useStrategyStore.getState().strategy);
+        savedSnapshotRef.current = loadedSnapshot;
+        useStrategyStore.getState().setSavedSnapshot(loadedSnapshot);
         setHasUnsavedChanges(false);
       })
       .catch((err) => {
@@ -182,6 +189,22 @@ function BuilderWorkspace() {
   useEffect(() => {
     setValidationErrors([]);
   }, [currentStep, setValidationErrors]);
+
+  // Retry any best-effort manual rule-template mirrors queued by an earlier
+  // failed save when this page reopens. Never blocks the builder.
+  useEffect(() => {
+    void drainPendingManualRuleTemplateSyncs()
+      .then((result) => {
+        if (result.synced > 0) {
+          addToast({
+            type: "info",
+            title: "Queued rule template sync retried",
+            message: `${result.synced} queued template mirror(s) synced${result.remaining > 0 ? `, ${result.remaining} still pending` : ""}.`,
+          });
+        }
+      })
+      .catch(() => undefined);
+  }, [addToast]);
 
   const [importing, setImporting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -236,7 +259,9 @@ function BuilderWorkspace() {
       const pkgVersion = (strategy.packageVersion || 0) + 1;
       const pkgPath = `/packages/${strategy.info.name.replace(/\s+/g, "-").toLowerCase() || "strategy"}-v${pkgVersion}`;
       setPackageMetadata(pkgPath, pkgVersion);
-      savedSnapshotRef.current = JSON.stringify(useStrategyStore.getState().strategy);
+      const savedSnapshot = JSON.stringify(useStrategyStore.getState().strategy);
+      savedSnapshotRef.current = savedSnapshot;
+      useStrategyStore.getState().setSavedSnapshot(savedSnapshot);
       setHasUnsavedChanges(false);
 
       addToast({
@@ -268,15 +293,29 @@ function BuilderWorkspace() {
             });
           }
         } catch (templateError) {
+          const queued = queueManualRuleTemplateSync(strategyId, strategy);
           addToast({
             type: "warning",
             title: "Rule template not synced",
             message:
-              templateError instanceof Error
+              (templateError instanceof Error
                 ? templateError.message
-                : "Could not mirror the risk limits into a rule template.",
+                : "Could not mirror the risk limits into a rule template.") +
+              (queued ? " Queued for retry on the next builder save." : ""),
           });
         }
+        // Retry any earlier failed mirrors without blocking the save.
+        void drainPendingManualRuleTemplateSyncs()
+          .then((retry) => {
+            if (retry.synced > 0) {
+              addToast({
+                type: "info",
+                title: "Queued rule template sync retried",
+                message: `${retry.synced} queued template mirror(s) synced${retry.remaining > 0 ? `, ${retry.remaining} still pending` : ""}.`,
+              });
+            }
+          })
+          .catch(() => undefined);
       }
       return true;
     } catch (err) {

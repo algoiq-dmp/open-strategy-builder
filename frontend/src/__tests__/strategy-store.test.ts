@@ -92,6 +92,26 @@ describe("Strategy Store", () => {
     expect(useStrategyStore.getState().savedStrategyId).toBe("test-123");
   });
 
+  it("syncs local strategy id with the server id and tracks saved snapshots (audit residual fixes)", () => {
+    const store = useStrategyStore.getState();
+    expect(store.strategy.id).not.toBe("server-1");
+    store.setSavedId("server-1");
+    const state = useStrategyStore.getState();
+    expect(state.savedStrategyId).toBe("server-1");
+    expect(state.strategy.id).toBe("server-1");
+
+    const snapshot = JSON.stringify(state.strategy);
+    state.setSavedSnapshot(snapshot);
+    expect(useStrategyStore.getState().savedSnapshot).toBe(snapshot);
+
+    const loaded = { ...state.strategy, id: "server-2", info: { ...state.strategy.info, name: "Loaded" } };
+    useStrategyStore.getState().loadStrategy(loaded as any);
+    expect(useStrategyStore.getState().savedStrategyId).toBe("server-2");
+    expect(useStrategyStore.getState().savedSnapshot).toBe(
+      JSON.stringify(useStrategyStore.getState().strategy),
+    );
+  });
+
   it("should reset to defaults", () => {
     useStrategyStore.getState().updateStrategyInfo({ name: "Temp" });
     useStrategyStore.getState().reset();

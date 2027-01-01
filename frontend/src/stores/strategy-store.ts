@@ -20,6 +20,8 @@ export interface StrategyState {
   currentStep: number;
   strategy: Strategy;
   savedStrategyId: string | null;
+  /** JSON snapshot of the last server-saved/loaded strategy for dirty tracking. */
+  savedSnapshot: string | null;
   validation: ValidationResult | null;
   validationErrors: string[];
   outputs: GeneratedOutput | null;
@@ -71,6 +73,7 @@ export interface StrategyState {
   // Save/Load
   loadStrategy: (strategy: Strategy, options?: { markSaved?: boolean }) => void;
   setSavedId: (id: string) => void;
+  setSavedSnapshot: (snapshot: string | null) => void;
   appendKnowledgeBase: (entry: string) => void;
   setPackageMetadata: (path: string, version: number) => void;
 }
@@ -110,6 +113,7 @@ export const useStrategyStore = create<StrategyState>()(
       currentStep: 1,
       strategy: createDefaultStrategy(),
       savedStrategyId: null,
+      savedSnapshot: null,
       validation: null,
       validationErrors: [],
       outputs: null,
@@ -345,6 +349,7 @@ export const useStrategyStore = create<StrategyState>()(
           currentStep: 1,
           strategy: createDefaultStrategy(),
           savedStrategyId: null,
+          savedSnapshot: null,
           validation: null,
           validationErrors: [],
           outputs: null,
@@ -356,9 +361,12 @@ export const useStrategyStore = create<StrategyState>()(
       // Save/Load
       loadStrategy: (strategy, options) => {
         const imported = Boolean((strategy as unknown as { __importedFromPackage?: boolean })?.__importedFromPackage);
+        const normalized = normalizeDomainStrategy(strategy);
+        const markSaved = !(options?.markSaved === false || imported);
         set({
-          strategy: normalizeDomainStrategy(strategy),
-          savedStrategyId: options?.markSaved === false || imported ? null : strategy.id || null,
+          strategy: normalized,
+          savedStrategyId: markSaved ? normalized.id || strategy.id || null : null,
+          savedSnapshot: markSaved ? JSON.stringify(normalized) : null,
           currentStep: 1,
           validation: null,
           validationErrors: [],
@@ -366,7 +374,16 @@ export const useStrategyStore = create<StrategyState>()(
           knowledgeBase: "",
         });
       },
-      setSavedId: (id) => set({ savedStrategyId: id }),
+      setSavedId: (id) =>
+        set((state) => ({
+          savedStrategyId: id,
+          // Keep the local strategy id aligned with the server id after first
+          // create so package/DNA outputs and navigation links never show the
+          // transient client UUID.
+          strategy:
+            state.strategy.id === id ? state.strategy : { ...state.strategy, id },
+        })),
+      setSavedSnapshot: (snapshot) => set({ savedSnapshot: snapshot }),
       appendKnowledgeBase: (entry) =>
         set((state) => ({ knowledgeBase: state.knowledgeBase + "\n" + entry })),
       setPackageMetadata: (path, version) =>
@@ -381,6 +398,7 @@ export const useStrategyStore = create<StrategyState>()(
           ...state,
           strategy: normalizeDomainStrategy(state.strategy),
           savedStrategyId: typeof state.savedStrategyId === "string" ? state.savedStrategyId : null,
+          savedSnapshot: typeof state.savedSnapshot === "string" ? state.savedSnapshot : null,
           currentStep: typeof state.currentStep === "number" ? state.currentStep : 1,
           auditLog: Array.isArray(state.auditLog) ? state.auditLog.slice(-50) : [],
           knowledgeBase: typeof state.knowledgeBase === "string" ? state.knowledgeBase : "",
@@ -394,6 +412,12 @@ export const useStrategyStore = create<StrategyState>()(
           ...state,
           strategy: normalizeDomainStrategy(state.strategy ?? currentState.strategy),
           savedStrategyId: typeof state.savedStrategyId === "string" ? state.savedStrategyId : currentState.savedStrategyId,
+          savedSnapshot:
+            typeof state.savedSnapshot === "string"
+              ? state.savedSnapshot
+              : state.savedSnapshot === null
+                ? null
+                : currentState.savedSnapshot,
           currentStep: typeof state.currentStep === "number" ? state.currentStep : currentState.currentStep,
           auditLog: Array.isArray(state.auditLog) ? state.auditLog.slice(-50) : currentState.auditLog,
           knowledgeBase: typeof state.knowledgeBase === "string" ? state.knowledgeBase : currentState.knowledgeBase,
@@ -403,6 +427,7 @@ export const useStrategyStore = create<StrategyState>()(
       partialize: (state) => ({
         strategy: state.strategy,
         savedStrategyId: state.savedStrategyId,
+        savedSnapshot: state.savedSnapshot,
         currentStep: state.currentStep,
         auditLog: state.auditLog.slice(-50),
         knowledgeBase: state.knowledgeBase,

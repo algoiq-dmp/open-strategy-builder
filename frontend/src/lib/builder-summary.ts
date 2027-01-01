@@ -14,6 +14,8 @@ export interface BuilderCheck {
 
 export interface BuildBuilderSummaryOptions {
   saved?: boolean;
+  /** True when a saved strategy has local edits not yet persisted to the server. */
+  dirty?: boolean;
   validationErrorCount?: number;
   /** Optional read-only Kavach adjustment-status payload for runtime trade evidence. */
   runtimeStatus?: KavachAdjustmentStatusResponse | null;
@@ -117,7 +119,9 @@ export function buildBuilderSummary(
       label: "Saved to server",
       passed: Boolean(options.saved),
       detail: options.saved
-        ? "Stored in Strategy Bank"
+        ? options.dirty
+          ? "Unsaved changes — server copy is older"
+          : "Stored in Strategy Bank"
         : (options.validationErrorCount ?? 0) > 0
           ? `${options.validationErrorCount} validation issue${options.validationErrorCount === 1 ? "" : "s"}`
           : "Local draft (auto-saved)",

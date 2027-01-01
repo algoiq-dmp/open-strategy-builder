@@ -145,7 +145,9 @@ export function buildRouteACanonicalPushPayload(input: {
 export class RouteACanonicalPushService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(RouteACanonicalPushService.name);
   private timer: NodeJS.Timeout | null = null;
+  private reconcileTimer: NodeJS.Timeout | null = null;
   private running = false;
+  private reconciling = false;
 
   constructor(private readonly prisma: PrismaService) {}
 
@@ -164,11 +166,19 @@ export class RouteACanonicalPushService implements OnModuleInit, OnModuleDestroy
       void this.processPendingSafe();
     }, config.pushIntervalMs);
     this.timer.unref?.();
+    // Periodically reconcile ACK_PENDING outbox rows against the signed S6
+    // status endpoint so pending external approvals resolve automatically.
+    this.reconcileTimer = setInterval(() => {
+      void this.reconcileAckPendingSafe();
+    }, config.reconcileIntervalMs);
+    this.reconcileTimer.unref?.();
   }
 
   onModuleDestroy() {
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
+    if (this.reconcileTimer) clearInterval(this.reconcileTimer);
+    this.reconcileTimer = null;
   }
 
   private async processPendingSafe() {
@@ -181,6 +191,93 @@ export class RouteACanonicalPushService implements OnModuleInit, OnModuleDestroy
     } finally {
       this.running = false;
     }
+  }
+
+  private async reconcileAckPendingSafe() {
+    if (this.reconciling) return;
+    this.reconciling = true;
+    try {
+      await this.reconcileAckPending();
+    } catch (error) {
+      this.logger.warn(`Route A canonical ACK_PENDING reconcile tick failed: ${(error as Error)?.message || error}`);
+    } finally {
+      this.reconciling = false;
+    }
+  }
+
+  /**
+   * Automatic remote reconciliation for S6 ACK_PENDING rows. Reads the signed
+   * status endpoint (never resends a push) and marks a row SENT only when the
+   * remote reports the strategy as found with a valid, immutable canonical id.
+   * Not-found or errors leave the row ACK_PENDING for a later retry.
+   */
+  async reconcileAckPending(limit = 20) {
+    this.requireEnabled();
+    const take = Math.min(Math.max(Number(limit) || 20, 1), 200);
+    const rows = this.db.routeACanonicalPushOutbox?.findMany
+      ? await this.db.routeACanonicalPushOutbox.findMany({
+          where: { status: 'ACK_PENDING' },
+          orderBy: { sentAt: 'asc' },
+          take,
+        })
+      : [];
+    const pendingRows = (Array.isArray(rows) ? rows : [])
+      .filter((row: any) => row && row.status === 'ACK_PENDING')
+      .slice(0, take);
+    const results: Array<{ id: string; strategyId: string; ok: boolean; status: string; error?: string }> = [];
+    let reconciled = 0;
+    let pending = 0;
+    let failed = 0;
+    for (const row of pendingRows) {
+      try {
+        const refreshed = await this.refreshStatus(row.strategyId);
+        const remote = refreshed?.remoteStatus ?? {};
+        const canonicalStrategyId =
+          remote?.canonicalStrategyId ??
+          remote?.data?.canonicalStrategyId ??
+          refreshed?.mapping?.canonicalStrategyId ??
+          null;
+        if (remote?.found === true && canonicalStrategyId) {
+          const configVersion = remote?.configVersion ?? remote?.data?.configVersion ?? refreshed?.mapping?.configVersion ?? null;
+          await this.db.routeACanonicalPushOutbox.update({
+            where: { id: row.id },
+            data: {
+              status: 'SENT',
+              ack: 'ACCEPTED',
+              reasonCode: 'RECONCILED_REMOTE_STATUS',
+              reasonMessage: 'Remote status reconciled as registered/acknowledged by Kuber Alpha.',
+              canonicalStrategyId,
+              ...(configVersion !== null && configVersion !== undefined ? { configVersion } : {}),
+              ...(row.sentAt ? {} : { sentAt: new Date() }),
+              lastError: null,
+              lastErrorCode: null,
+            },
+          });
+          reconciled += 1;
+          results.push({ id: row.id, strategyId: row.strategyId, ok: true, status: 'SENT' });
+        } else {
+          pending += 1;
+          results.push({ id: row.id, strategyId: row.strategyId, ok: true, status: 'ACK_PENDING' });
+        }
+      } catch (error) {
+        failed += 1;
+        const message = (error as Error)?.message || String(error);
+        await this.db.routeACanonicalPushOutbox
+          .update({
+            where: { id: row.id },
+            data: { lastError: message, lastErrorCode: 'ROUTE_A_RECONCILE_FAILED' },
+          })
+          .catch(() => undefined);
+        results.push({ id: row.id, strategyId: row.strategyId, ok: false, status: 'ACK_PENDING', error: message });
+      }
+    }
+    return {
+      checked: pendingRows.length,
+      reconciled,
+      pending,
+      failed,
+      results,
+    };
   }
 
   private requireEnabled(): RouteAConfig {

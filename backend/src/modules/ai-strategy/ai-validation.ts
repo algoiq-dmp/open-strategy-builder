@@ -13,7 +13,12 @@ import {
   VALID_STRIKE_METHODS,
 } from './ai-sanitize';
 import { validateRiskConfig } from '../external-source/risk-config';
-import { validateAiRuleCondition } from './ai-rule-vocabulary';
+import {
+  AI_CANONICAL_RULE_FIELDS,
+  categoryForRuleField,
+  normalizeAiRuleField,
+  validateAiRuleCondition,
+} from './ai-rule-vocabulary';
 
 /**
  * Sprint 24 — Part 6.6 deterministic validation.
@@ -22,6 +27,72 @@ import { validateAiRuleCondition } from './ai-rule-vocabulary';
  * pass: missing/conflicting risk parameters are errors, and the report says
  * explicitly that backtesting was not executed rather than implying it was.
  */
+
+/**
+ * Deterministic safety net for LLM-authored assumptions: when an assumption
+ * states a conditional market rule (e.g. "when spot is below opening price")
+ * but no entry condition references the same canonical field(s), surface an
+ * explicit validation warning instead of silently trusting the prose.
+ */
+const ASSUMPTION_FIELD_PATTERNS: Array<{ field: string; pattern: RegExp }> = [
+  { field: 'iv_percentile', pattern: /\biv\s*percentile\b/i },
+  { field: 'premium_pct', pattern: /\bpremium\s*%/i },
+  { field: 'option_premium', pattern: /\b(option\s+premium|premium)\b/i },
+  { field: 'days_to_expiry', pattern: /\b(days?\s+to\s+expiry|dte|expiry\s+day|on\s+expiry|expiry[- ]day)\b/i },
+  { field: 'day_of_week', pattern: /\b(day\s+of\s+(?:the\s+)?week|weekday)\b/i },
+  { field: 'market_time', pattern: /\b(market\s+time|at\s+\d{1,2}:\d{2}|time\s+(?:is|after|before))\b/i },
+  { field: 'bb_upper', pattern: /\b(bollinger\s+upper|upper\s+band)\b/i },
+  { field: 'bb_lower', pattern: /\b(bollinger\s+lower|lower\s+band)\b/i },
+  { field: 'iv_hv_ratio', pattern: /\biv\s*\/\s*hv\b/i },
+  { field: 'rsi', pattern: /\brsi\b/i },
+  { field: 'macd', pattern: /\bmacd\b/i },
+  { field: 'ema', pattern: /\bema\b/i },
+  { field: 'sma', pattern: /\bsma\b/i },
+  { field: 'atr', pattern: /\batr\b/i },
+  { field: 'delta', pattern: /\bdelta\b/i },
+  { field: 'gamma', pattern: /\bgamma\b/i },
+  { field: 'theta', pattern: /\btheta\b/i },
+  { field: 'vega', pattern: /\bvega\b/i },
+  { field: 'implied_volatility', pattern: /\b(implied\s+volatility|iv)\b/i },
+  { field: 'hv', pattern: /\b(historical\s+volatility|hv)\b/i },
+  { field: 'opening_price', pattern: /\b(open(?:ing)?\s+price|opening\s+price|day\s+open|open)\b/i },
+  { field: 'close', pattern: /\b(previous\s+close|prev\s+close|closing\s+price|close)\b/i },
+  { field: 'high', pattern: /\b(day\s+high|high\s+price|high)\b/i },
+  { field: 'low', pattern: /\b(day\s+low|low\s+price|low)\b/i },
+  { field: 'price', pattern: /\b(spot(?:\s+price)?|underlying\s+price|current\s+price|ltp|price)\b/i },
+];
+
+const ASSUMPTION_RULE_LANGUAGE =
+  /\b(when|if|whenever|only|below|above|greater|less|cross(?:es)?|between|after|before|entry|expiry|at\s+\d{1,2}:\d{2})\b|[<>]=?/i;
+
+function canonicalAssumptionField(field: string): string {
+  if (field === 'market_time') return 'time';
+  if (field === 'opening_price') return 'open';
+  return normalizeAiRuleField(field);
+}
+
+export function assumptionReferencedFields(assumption: string): string[] {
+  const text = String(assumption ?? '');
+  if (!text.trim() || !ASSUMPTION_RULE_LANGUAGE.test(text)) return [];
+  const fields = new Set<string>();
+  for (const { field, pattern } of ASSUMPTION_FIELD_PATTERNS) {
+    if (pattern.test(text)) fields.add(canonicalAssumptionField(field));
+  }
+  return Array.from(fields).filter((field) => categoryForRuleField(field) !== null);
+}
+
+function entryConditionFields(config: AiStrategyConfiguration): Set<string> {
+  const used = new Set<string>();
+  for (const condition of config.entryConditions ?? []) {
+    const field = canonicalAssumptionField(String(condition.field ?? '').trim().toLowerCase());
+    if (field) used.add(field);
+    if (typeof condition.value === 'string') {
+      const ref = normalizeAiRuleField(condition.value);
+      if (categoryForRuleField(ref)) used.add(ref);
+    }
+  }
+  return used;
+}
 
 const EXPECTED_LEG_COUNT: Record<string, number> = {
   SHORT_STRADDLE: 2,
@@ -191,6 +262,32 @@ export function validateAiConfiguration(config: AiStrategyConfiguration): AiVali
     (Array.isArray(config.exitConditions) && config.exitConditions.length > 0);
   if (!hasExitRule) {
     warn('EXIT_RULE_MISSING', 'No target, trailing stop or exit condition is configured; the position would need a manual exit.', 'risk');
+  }
+  if ((config.warnings ?? []).some((message) => /Quantity was not specified; defaulted to 1 lot/i.test(String(message)))) {
+    warn(
+      'QUANTITY_DEFAULTED',
+      'Quantity was not specified and defaulted to 1 lot; confirm the lot size and quantity before approval.',
+      'quantity',
+    );
+  }
+
+  // Assumption-vs-configuration consistency check: an assumption that states a
+  // rule using fields absent from entryConditions must be surfaced explicitly.
+  const usedEntryFields = entryConditionFields(config);
+  const flaggedAssumptions = new Set<string>();
+  for (const assumption of config.assumptions ?? []) {
+    const referenced = assumptionReferencedFields(assumption);
+    const missing = referenced.filter((field) => !usedEntryFields.has(field));
+    if (missing.length === 0) continue;
+    const signature = `${assumption}|${missing.join(',')}`;
+    if (flaggedAssumptions.has(signature)) continue;
+    flaggedAssumptions.add(signature);
+    const excerpt = assumption.length > 120 ? `${assumption.slice(0, 117)}...` : assumption;
+    warn(
+      'ASSUMPTION_RULE_NOT_IN_CONFIG',
+      `Assumption "${excerpt}" mentions ${missing.join(', ')} but no entry condition references ${missing.length === 1 ? 'it' : 'them'} (supported fields: ${AI_CANONICAL_RULE_FIELDS.join(', ')}). Confirm the configuration matches the assumption.`,
+      'entryConditions',
+    );
   }
 
   // --- Quantity vs limits ---

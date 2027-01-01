@@ -116,41 +116,50 @@ export function AiChatThread({
       </div>
 
       {attachments.length > 0 && (
-        <div className="flex flex-wrap gap-1.5 border-b border-border/60 px-3 py-2">
-          {attachments.map((attachment) => (
-            <span
-              key={attachment.id}
-              title={`${attachment.filename} · ${attachment.kind} · ${attachment.charCount} chars extracted`}
-              className="inline-flex items-center gap-1 rounded-md border border-border/70 bg-muted/40 px-2 py-0.5 text-meta text-muted-foreground"
-            >
-              <Paperclip className="h-3 w-3" />
-              <span className="max-w-[240px] truncate text-foreground 2xl:max-w-[360px]">{attachment.filename}</span>
-              <span className="uppercase">{attachment.kind}</span>
-              {onDeleteAttachment && !readOnly && (
-                <button
-                  type="button"
-                  aria-label={`Remove attachment ${attachment.filename}`}
-                  title="Remove attachment from this conversation"
-                  disabled={busy || deletingAttachmentId === attachment.id}
-                  onClick={async () => {
-                    setDeletingAttachmentId(attachment.id);
-                    try {
-                      await onDeleteAttachment(attachment.id);
-                    } finally {
-                      setDeletingAttachmentId(null);
-                    }
-                  }}
-                  className="ml-0.5 rounded p-0.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
-                >
-                  {deletingAttachmentId === attachment.id ? (
-                    <Loader2 className="h-3 w-3 animate-spin" />
-                  ) : (
-                    <X className="h-3 w-3" />
-                  )}
-                </button>
-              )}
+        <div className="space-y-1 border-b border-border/60 px-3 py-2">
+          <div className="flex flex-wrap gap-1.5">
+            <span className="text-meta text-muted-foreground" data-testid="attachment-usage">
+              {attachments.length} attachment{attachments.length === 1 ? "" : "s"} ·{" "}
+              {Math.max(1, Math.ceil(attachments.reduce((sum, item) => sum + (item.size || 0), 0) / 1024))} KB stored
             </span>
-          ))}
+            {attachments.map((attachment) => (
+              <span
+                key={attachment.id}
+                title={`${attachment.filename} · ${attachment.kind} · ${attachment.charCount} chars extracted`}
+                className="inline-flex items-center gap-1 rounded-md border border-border/70 bg-muted/40 px-2 py-0.5 text-meta text-muted-foreground"
+              >
+                <Paperclip className="h-3 w-3" />
+                <span className="max-w-[240px] truncate text-foreground 2xl:max-w-[360px]">{attachment.filename}</span>
+                <span className="uppercase">{attachment.kind}</span>
+                {onDeleteAttachment && !readOnly && (
+                  <button
+                    type="button"
+                    aria-label={`Remove attachment ${attachment.filename}`}
+                    title="Removes the stored attachment record; extracted text already sent in chat history remains."
+                    disabled={busy || deletingAttachmentId === attachment.id}
+                    onClick={async () => {
+                      setDeletingAttachmentId(attachment.id);
+                      try {
+                        await onDeleteAttachment(attachment.id);
+                      } finally {
+                        setDeletingAttachmentId(null);
+                      }
+                    }}
+                    className="ml-0.5 rounded p-0.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
+                  >
+                    {deletingAttachmentId === attachment.id ? (
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                    ) : (
+                      <X className="h-3 w-3" />
+                    )}
+                  </button>
+                )}
+              </span>
+            ))}
+          </div>
+          <p className="text-meta text-muted-foreground">
+            Removing an attachment deletes the stored file record; extracted text already sent in chat history remains.
+          </p>
         </div>
       )}
 

@@ -1,4 +1,4 @@
-import { IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { IsBoolean, IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 
 export class CreateAiSessionDto {
   @IsOptional()
@@ -29,6 +29,11 @@ export class AiApprovalDto {
   @IsString()
   @MaxLength(1000)
   notes?: string;
+
+  /** Explicit operator acknowledgement of audit warnings (missing exit rule, default quantity, assumption mismatch). */
+  @IsOptional()
+  @IsBoolean()
+  acknowledgeWarnings?: boolean;
 }
 
 export class AiSaveDto {
