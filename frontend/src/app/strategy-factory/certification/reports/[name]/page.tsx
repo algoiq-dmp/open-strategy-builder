@@ -31,6 +31,8 @@ import {
   Ruler,
   Shield,
   TrendingUp,
+  Printer,
+  Link2,
 } from "lucide-react";
 import Link from "next/link";
 
@@ -65,6 +67,7 @@ export default function ReportViewerPage() {
   const report = getReport(name);
   const [activeSection, setActiveSection] = useState("srd");
   const [copied, setCopied] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
 
   if (!hydrated) {
     return (
@@ -72,6 +75,7 @@ export default function ReportViewerPage() {
         <StrategyFactoryNavbar />
         <main className="max-w-3xl mx-auto px-6 py-16 2xl:py-24 text-center">
           <FileText className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+          <div className="mx-auto mb-4 h-16 w-16 animate-pulse rounded-2xl bg-gray-100" aria-hidden="true" />
           <h1 className="text-2xl font-bold text-gray-900 mb-2">Loading report…</h1>
           <p className="text-gray-500">Restoring saved certification report from this browser.</p>
         </main>
@@ -87,10 +91,15 @@ export default function ReportViewerPage() {
         <main className="max-w-3xl mx-auto px-6 py-16 2xl:py-24 text-center">
           <FileText className="w-16 h-16 text-gray-300 mx-auto mb-4" />
           <h1 className="text-2xl font-bold text-gray-900 mb-2">Report Not Found</h1>
-          <p className="text-gray-500 mb-4">Strategy &quot;{name}&quot; has no saved reports.</p>
-          <Link href="/strategy-factory/certification/reports" className="text-blue-600 hover:text-blue-700 font-medium">
-            ← Back to Reports
-          </Link>
+          <p className="text-gray-500 mb-4">
+            Strategy &quot;{name}&quot; has no saved reports in this browser. Reports are stored locally after you save them during certification; clearing browser storage removes them.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-3 text-sm">
+            <Link href="/strategy-factory/certification/reports" className="font-medium text-blue-600 hover:text-blue-700">
+              ← Back to Reports
+            </Link>
+            <Link href="/strategy-factory/certification" className="text-gray-600 hover:text-gray-900">Run a new certification</Link>
+          </div>
         </main>
         <StrategyFactoryFooter />
       </div>
@@ -116,46 +125,88 @@ export default function ReportViewerPage() {
   };
 
   const copySection = () => {
-    navigator.clipboard.writeText(activeContent);
+    void navigator.clipboard?.writeText(activeContent).catch(() => undefined);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const copyLink = () => {
+    void navigator.clipboard?.writeText(window.location.href).catch(() => undefined);
+    setLinkCopied(true);
+    setTimeout(() => setLinkCopied(false), 2000);
+  };
+
+  const completedSections = reportSections.filter((s) => Boolean((report as any)[s.key])).length;
+
   return (
     <div className="min-h-screen bg-white">
       <StrategyFactoryNavbar />
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
-        <div className="flex items-center gap-4 mb-6">
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6" data-testid="report-viewer">
+        <div className="mb-4 flex flex-wrap items-center gap-2 text-xs text-gray-500">
+          <Link href="/strategy-factory/certification/reports" className="text-blue-600 hover:underline">← All saved reports</Link>
+          <span aria-hidden="true">/</span>
+          <span>Certification report</span>
+          <span aria-hidden="true">/</span>
+          <span className="font-mono">{name}</span>
+        </div>
+        <div className="mb-4 flex flex-wrap items-start gap-3">
           <Link
             href="/strategy-factory/certification/reports"
-            className="p-2 rounded-lg hover:bg-gray-50 text-gray-500 transition-colors"
+            className="rounded-lg p-2 text-gray-500 transition-colors hover:bg-gray-50"
             aria-label="Back to saved reports"
             title="Back to saved reports"
           >
             <ArrowLeft className="w-5 h-5" aria-hidden="true" />
           </Link>
-          <div className="flex-1">
-            <h1 className="text-2xl font-bold text-gray-900">{report.strategyName}</h1>
-            <p className="text-base text-gray-600">v{report.version} — Generated {new Date(report.generatedAt).toLocaleDateString("en-IN")}</p>
+          <div className="min-w-0 flex-1">
+            <h1 className="break-words text-2xl font-bold text-gray-900">{report.strategyName}</h1>
+            <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-gray-600">
+              <span className="rounded-full bg-gray-100 px-2 py-0.5 font-mono text-xs text-gray-700">v{report.version}</span>
+              <span>Generated {new Date(report.generatedAt).toLocaleDateString("en-IN")}</span>
+              <span>{completedSections} of {reportSections.length} sections with content</span>
+              <span>Internal certification record</span>
+            </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
-              onClick={copySection}
-              className="px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+              type="button"
+              onClick={copyLink}
+              className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
+              title="Copy a link to this report"
             >
-              {copied ? <Check className="w-4 h-4 text-green-600" /> : <Copy className="w-4 h-4" />}
-              {copied ? "Copied" : "Copy"}
+              {linkCopied ? <Check className="w-4 h-4 text-green-600" aria-hidden="true" /> : <Link2 className="w-4 h-4" aria-hidden="true" />}
+              {linkCopied ? "Link copied" : "Copy link"}
             </button>
             <button
-              onClick={downloadMarkdown}
-              className="px-3 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 flex items-center gap-2"
+              type="button"
+              onClick={copySection}
+              className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
             >
-              <Download className="w-4 h-4" /> Download .md
+              {copied ? <Check className="w-4 h-4 text-green-600" aria-hidden="true" /> : <Copy className="w-4 h-4" aria-hidden="true" />}
+              {copied ? "Copied" : "Copy section"}
+            </button>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
+            >
+              <Printer className="w-4 h-4" aria-hidden="true" /> Print / PDF
+            </button>
+            <button
+              type="button"
+              onClick={downloadMarkdown}
+              className="flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700"
+            >
+              <Download className="w-4 h-4" aria-hidden="true" /> Download .md
             </button>
           </div>
         </div>
 
-        <div className="flex flex-col lg:flex-row gap-6">
+        <p data-testid="report-disclaimer" className="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-900">
+          Internal certification evidence only. A completed checklist or certificate here does not authorise live trading; Gate 4 remains NOT SIGNED and Kuber Alpha owns activation, validation and execution.
+        </p>
+
+        <div className="flex flex-col gap-6 lg:flex-row">
           <div className="lg:w-64 shrink-0">
             <div className="bg-white border border-gray-100 rounded-2xl overflow-hidden sticky top-24">
               {reportSections.map((section) => {
@@ -163,12 +214,17 @@ export default function ReportViewerPage() {
                 return (
                   <button
                     key={section.key}
+                    type="button"
                     onClick={() => setActiveSection(section.key)}
+                    aria-pressed={activeSection === section.key}
                     className={`w-full flex items-center gap-3 px-4 py-2.5 text-left text-sm transition-all border-b border-gray-50 last:border-0
                       ${activeSection === section.key ? "bg-blue-50 border-l-2 border-l-blue-600 text-blue-700 font-medium" : "text-gray-600 hover:bg-gray-50"}`}
                   >
                     <SectionIcon className="w-4 h-4 shrink-0" aria-hidden="true" />
                     <span className="truncate">{section.label}</span>
+                    <span className="ml-auto text-xs text-gray-400" title={(report as any)[section.key] ? "Has content" : "Empty"} aria-label={(report as any)[section.key] ? "Has content" : "Empty"}>
+                      {(report as any)[section.key] ? "•" : "○"}
+                    </span>
                   </button>
                 );
               })}

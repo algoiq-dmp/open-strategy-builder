@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
+import { useAuth } from "@/lib/auth-context";
 import {
   ArrowRight,
   Zap,
@@ -39,12 +40,6 @@ const particlePositions = [
   { top: "15%", left: "45%", size: 5, delay: 1.2, duration: 5.5 },
   { top: "70%", left: "30%", size: 4, delay: 0.6, duration: 4 },
   { top: "50%", left: "95%", size: 6, delay: 1.8, duration: 3 },
-];
-
-const primaryCtas = [
-  { label: "Sign in", href: "/login", icon: ArrowRight, primary: true },
-  { label: "Build Strategy", href: "/builder?new=1", icon: Zap, primary: false },
-  { label: "Documentation", href: "/strategy-factory/docs", icon: BookOpen, primary: false },
 ];
 
 const secondaryCtas = [
@@ -114,10 +109,28 @@ function WorkflowBox({
 }
 
 export function HeroSection() {
+  const prefersReducedMotion = useReducedMotion();
+  const { isAuthenticated, user, hasAccess } = useAuth();
+  const canAuthor = hasAccess("trader");
+  const primaryCtas = [
+    {
+      label: isAuthenticated ? "Open Workspace" : "Sign in",
+      href: isAuthenticated ? (user?.role === "risk_approver" ? "/testing#approval-centre" : "/dashboard") : "/login",
+      icon: ArrowRight,
+      primary: true,
+    },
+    isAuthenticated
+      ? canAuthor
+        ? { label: "New Strategy", href: "/builder?new=1", icon: Zap, primary: false }
+        : { label: "Review Testing", href: "/testing", icon: BookOpen, primary: false }
+      : { label: "Build Strategy", href: "/builder?new=1", icon: Zap, primary: false },
+    { label: "Documentation", href: "/strategy-factory/docs", icon: BookOpen, primary: false },
+  ];
+
   return (
     <section
       id="home"
-      className="relative min-h-screen flex items-center overflow-hidden bg-white pt-16"
+      className="relative min-h-[88vh] flex items-center overflow-hidden bg-white pt-16"
     >
       <div
         className="absolute inset-0 pointer-events-none"
@@ -135,23 +148,25 @@ export function HeroSection() {
         }}
       />
 
-      {particlePositions.map((p, i) => (
-        <motion.div
-          key={i}
-          custom={i}
-          variants={floatVariants}
-          animate="animate"
-          className="absolute rounded-full bg-blue-400/15 pointer-events-none"
-          style={{
-            top: p.top,
-            left: p.left,
-            width: p.size * 4,
-            height: p.size * 4,
-            animationDelay: `${p.delay}s`,
-            animationDuration: `${p.duration}s`,
-          }}
-        />
-      ))}
+      {!prefersReducedMotion
+        ? particlePositions.map((p, i) => (
+            <motion.div
+              key={i}
+              custom={i}
+              variants={floatVariants}
+              animate="animate"
+              className="absolute rounded-full bg-blue-400/15 pointer-events-none"
+              style={{
+                top: p.top,
+                left: p.left,
+                width: p.size * 4,
+                height: p.size * 4,
+                animationDelay: `${p.delay}s`,
+                animationDuration: `${p.duration}s`,
+              }}
+            />
+          ))
+        : null}
 
       <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8 py-16 lg:py-16 2xl:py-24">
         <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
@@ -166,15 +181,15 @@ export function HeroSection() {
                 <span className="h-1.5 w-1.5 rounded-full bg-blue-500 animate-pulse" />
                 Part of the Algo IQ Ecosystem
               </div>
-              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-gray-900">
+              <h1 className="text-4xl font-extrabold tracking-tight text-gray-900 sm:text-5xl lg:text-6xl">
                 Strategy{" "}
                 <span className="bg-gradient-to-r from-blue-600 to-violet-600 bg-clip-text text-transparent">
                   Factory
                 </span>
               </h1>
-              <p className="text-lg sm:text-xl text-gray-500 font-medium max-w-lg">
-                Enterprise AI Strategy Builder, Backtesting &amp; Deployment
-                Platform
+              <div className="h-1.5 w-28 rounded-full bg-gradient-to-r from-blue-600 via-violet-500 to-emerald-400" aria-hidden="true" />
+              <p className="max-w-lg text-lg font-medium text-gray-600 sm:text-xl">
+                Build, test and prepare strategies for Kuber Alpha
               </p>
             </motion.div>
 
@@ -223,28 +238,12 @@ export function HeroSection() {
               ))}
             </motion.div>
 
-            <motion.div
-              variants={itemVariants}
-              className="flex items-center gap-6 pt-2"
-            >
-              <div className="flex items-center gap-2">
-                <div className="flex -space-x-2">
-                  {[0, 1, 2].map((i) => (
-                    <div
-                      key={i}
-                      className="h-8 w-8 rounded-full border-2 border-white bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center text-xs font-bold text-white shadow-sm"
-                    >
-                      {String.fromCharCode(65 + i)}
-                    </div>
-                  ))}
-                  <div className="h-8 w-8 rounded-full border-2 border-white bg-gray-100 flex items-center justify-center text-sm font-medium text-gray-500 shadow-sm">
-                    +2K
-                  </div>
-                </div>
-                <span className="text-xs text-gray-400">
-                  Trusted by 2,000+ traders
-                </span>
-              </div>
+            <motion.div variants={itemVariants} className="pt-2">
+              <p className="inline-flex flex-wrap items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-900">
+                <span className="font-semibold">Boundary:</span>
+                Strategy Factory prepares and validates; Kuber Alpha owns execution and orders.
+                <span className="font-semibold">Gate 4 is not signed.</span>
+              </p>
             </motion.div>
           </motion.div>
 

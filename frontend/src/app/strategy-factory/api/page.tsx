@@ -1,5 +1,7 @@
 import { StrategyFactoryNavbar } from "@/components/strategy-factory/navbar";
 import { StrategyFactoryFooter } from "@/components/strategy-factory/footer";
+import { BoundaryBanner } from "@/components/strategy-factory/boundary-banner";
+import { ApiReferenceExplorer } from "@/components/strategy-factory/api-reference-explorer";
 import { Metadata } from "next";
 
 import { MarketingToc } from "@/components/strategy-factory/marketing-toc";
@@ -84,69 +86,29 @@ const sdks = [
   { language: "C#", install: "dotnet add package AlgoIQ.StrategyFactory", docs: "/strategy-factory/docs" },
 ];
 
-const methodColors: Record<string, string> = {
-  GET: "bg-green-100 text-green-700",
-  POST: "bg-blue-100 text-blue-700",
-  PUT: "bg-amber-100 text-amber-700",
-  DELETE: "bg-red-100 text-red-700",
-  WS: "bg-purple-100 text-purple-700",
-};
-
 export default function ApiPage() {
   return (
     <div className="min-h-screen bg-white">
       <StrategyFactoryNavbar />
-      <main className="max-w-[1440px] mx-auto px-6 py-16 2xl:py-24">
-        <div className="mb-16">
-          <h1 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">API Documentation</h1>
-          <p className="text-xl text-gray-600 max-w-3xl">
-            Complete API reference for Strategy Factory — REST APIs, WebSocket streaming, authentication,
-            and SDKs for Python, JavaScript, Java, and C#.
+      <main className="mx-auto max-w-[1440px] px-6 py-16 2xl:py-24">
+        <div className="mb-10">
+          <h1 className="text-4xl font-bold text-gray-900 md:text-5xl">API Documentation</h1>
+          <p className="mt-3 max-w-3xl text-lg leading-8 text-gray-600">
+            Reference for Strategy Factory REST and streaming endpoints, authentication and SDK install commands. Use search, method chips and copy buttons to find the path you need.
+          </p>
+          <p className="mt-2 text-sm text-gray-500">
+            {apiSections.reduce((sum, s) => sum + s.endpoints.length, 0)} documented endpoints across {apiSections.length} areas · operator and service authentication are distinct
           </p>
         </div>
 
-        {/* SDKs */}
-        <section className="mb-16">
-          <h2 className="text-2xl font-bold text-gray-900 mb-6">SDKs & Libraries</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {sdks.map((sdk) => (
-              <div key={sdk.language} className="bg-gray-50 border border-gray-100 rounded-xl p-5">
-                <h3 className="font-semibold text-gray-900 mb-2">{sdk.language}</h3>
-                <code className="text-xs bg-gray-200 text-gray-700 px-2 py-1 rounded block mb-3 break-all">
-                  {sdk.install}
-                </code>
-                <a href={sdk.docs} className="text-sm text-blue-600 hover:text-blue-700 font-medium">
-                  Documentation →
-                </a>
-              </div>
-            ))}
-          </div>
-        </section>
+        <BoundaryBanner className="mb-8" />
 
-        {/* Endpoints */}
-        {apiSections.map((section) => (
-          <section key={section.title} className="mb-12">
-            <h2 className="text-xl font-bold text-gray-900 mb-4">{section.title}</h2>
-            <div className="bg-white border border-gray-100 rounded-2xl overflow-hidden">
-              {section.endpoints.map((ep, i) => (
-                <div
-                  key={ep.path}
-                  className={`flex items-center gap-4 px-6 py-4 ${
-                    i < section.endpoints.length - 1 ? "border-b border-gray-50" : ""
-                  }`}
-                >
-                  <span
-                    className={`text-xs font-bold px-2 py-1 rounded-md ${methodColors[ep.method] || "bg-gray-100 text-gray-600"} min-w-[52px] text-center`}
-                  >
-                    {ep.method}
-                  </span>
-                  <code className="text-sm text-gray-800 font-mono">{ep.path}</code>
-                  <span className="text-base text-gray-600 ml-auto">{ep.desc}</span>
-                </div>
-              ))}
-            </div>
-          </section>
-        ))}
+        <ApiReferenceExplorer sections={apiSections} sdks={sdks} />
+
+        <div className="mt-10 rounded-xl border border-gray-100 bg-gray-50 p-4 text-sm text-gray-600">
+          Looking for interactive endpoints? Swagger is development-only and disabled on the local LAN runtime. Use the endpoint list above and the{" "}
+          <a href="/strategy-factory/docs" className="text-blue-600 hover:underline">documentation hub</a> for request examples and troubleshooting.
+        </div>
       </main>
       <MarketingToc />
       <StrategyFactoryFooter />

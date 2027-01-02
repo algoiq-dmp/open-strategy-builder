@@ -13,6 +13,8 @@ import {
 import { SlideUp } from "@/components/ui/css-animations";
 import { HelpTrigger } from "@/components/help";
 import { BrandLogo, BrandMark } from "@/components/brand";
+import { BoundaryBanner } from "@/components/strategy-factory/boundary-banner";
+import { PrintButton } from "@/components/strategy-factory/print-button";
 
 const steps = [
   {
@@ -196,14 +198,45 @@ export default function AboutPage() {
                 </h1>
                 <HelpTrigger topicId="about" />
               </div>
-              <p className="mt-3 text-sm text-muted-foreground sm:text-sm max-w-2xl mx-auto">
-                The Open Strategy Factory is a no-code platform for designing, documenting, and deploying
-                institutional-grade algorithmic options strategies. It replaces spreadsheets, manual documentation,
-                and fragmented tools with a unified 10-step wizard, automated package generation, and a portable
-                strategy format.
+              <p className="mx-auto mt-3 max-w-2xl text-sm text-muted-foreground">
+                A no-code platform for designing, documenting and preparing institutional-grade options strategies for handover to Kuber Alpha — one 10-step wizard and one portable package format.
               </p>
+              <details className="mx-auto mt-3 max-w-2xl text-left text-sm text-muted-foreground">
+                <summary className="cursor-pointer text-center text-primary hover:underline">More about the platform</summary>
+                <p className="mt-2 leading-relaxed">
+                  The Open Strategy Factory replaces spreadsheets, manual documentation and fragmented tools with a unified
+                  10-step wizard, automated package generation and a portable strategy format. Strategy preparation and
+                  validation live here; activation, trading execution and order management belong exclusively to Kuber Alpha.
+                </p>
+              </details>
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs" data-testid="about-actions">
+                <PrintButton label="Print / PDF" className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-medium hover:bg-muted" />
+                <Link href="/docs" className="rounded-lg border border-border bg-background px-3 py-1.5 font-medium hover:bg-muted">Documentation</Link>
+                <Link href="/strategy-factory/faq" className="rounded-lg border border-border bg-background px-3 py-1.5 font-medium hover:bg-muted">FAQ</Link>
+                <Link href="/strategy-factory/troubleshooting" className="rounded-lg border border-border bg-background px-3 py-1.5 font-medium hover:bg-muted">Troubleshooting</Link>
+              </div>
+              <p className="mt-3 text-xs text-muted-foreground">Updated 02 Jan 2027 · v2.0</p>
             </div>
           </FadeInUp>
+        </div>
+      </section>
+
+      <section className="pb-2">
+        <div className="container max-w-4xl">
+          <BoundaryBanner compact className="mb-4" />
+          <nav aria-label="On this page" data-testid="about-toc" className="sticky top-14 z-30 flex flex-wrap items-center gap-1 rounded-xl border border-border/60 bg-background/95 p-2 text-xs backdrop-blur">
+            <span className="px-1 font-semibold text-muted-foreground">On this page:</span>
+            {[
+              { id: "about-why", label: "Why Strategy Factory" },
+              { id: "about-workflow", label: "How it works" },
+              { id: "about-architecture", label: "Architecture" },
+              { id: "about-start", label: "Get started" },
+            ].map((item) => (
+              <a key={item.id} href={`#${item.id}`} className="rounded px-2 py-1 text-muted-foreground hover:bg-muted hover:text-foreground">
+                {item.label}
+              </a>
+            ))}
+          </nav>
         </div>
       </section>
 
@@ -224,7 +257,7 @@ export default function AboutPage() {
         </div>
       </section>
 
-      <section className="py-10 sm:py-14">
+      <section id="about-why" className="scroll-mt-28 py-10 sm:py-14">
         <div className="container">
           <FadeInUp>
             <div className="mx-auto max-w-2xl text-center mb-10">
@@ -306,7 +339,7 @@ export default function AboutPage() {
         </div>
       </section>
 
-      <section className="py-10 sm:py-14">
+      <section id="about-workflow" className="scroll-mt-28 py-10 sm:py-14">
         <div className="container">
           <FadeInUp>
             <div className="mx-auto max-w-2xl text-center mb-10">
@@ -350,7 +383,7 @@ export default function AboutPage() {
         </div>
       </section>
 
-      <section className="py-10 sm:py-14">
+      <section id="about-architecture" className="scroll-mt-28 py-10 sm:py-14">
         <div className="container">
           <FadeInUp>
             <div className="mx-auto max-w-2xl text-center mb-10">
@@ -397,7 +430,7 @@ export default function AboutPage() {
         </div>
       </section>
 
-      <section className="py-10 sm:py-14">
+      <section id="about-start" className="scroll-mt-28 py-10 sm:py-14">
         <div className="container">
           <FadeInUp>
             <div className="relative mx-auto max-w-2xl overflow-hidden rounded-xl border border-primary/20 bg-gradient-to-br from-primary/5 to-background p-6 text-center sm:p-10">
@@ -411,18 +444,24 @@ export default function AboutPage() {
                   Start with a Short Straddle template — 2 legs, default risk rules,
                   and a generated strategy package in under 60 seconds. No sign-up required.
                 </p>
-                <div className="mt-6 flex items-center justify-center gap-3">
-                  <Link href="/dashboard">
-                    <span className="inline-flex items-center justify-center rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors">
+                <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                  <Link href="/builder?new=1">
+                    <span className="inline-flex items-center justify-center rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90">
                       Launch Builder
                     </span>
                   </Link>
                   <Link href="/guidelines">
-                    <span className="inline-flex items-center justify-center rounded-lg border border-border bg-background px-5 py-2.5 text-sm font-medium hover:bg-accent transition-colors">
+                    <span className="inline-flex items-center justify-center rounded-lg border border-border bg-background px-5 py-2.5 text-sm font-medium transition-colors hover:bg-accent">
                       View Guidelines
                     </span>
                   </Link>
+                  <Link href="/login">
+                    <span className="inline-flex items-center justify-center rounded-lg border border-border bg-background px-5 py-2.5 text-sm font-medium transition-colors hover:bg-accent">
+                      Sign in
+                    </span>
+                  </Link>
                 </div>
+                <p className="mt-3 text-xs text-muted-foreground">Saving drafts requires a signed-in account with author access. Building never activates a strategy or sends orders.</p>
               </div>
             </div>
           </FadeInUp>
@@ -436,9 +475,11 @@ export default function AboutPage() {
               <BrandMark className="h-6 w-6" title="ALGO Strategy Factory" />
               <span className="text-xs text-muted-foreground">ALGO Strategy Factory — by ALGO IQ</span>
             </div>
-            <div className="flex items-center gap-4 text-xs text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
               <Link href="/">Home</Link>
               <Link href="/guidelines">Guidelines</Link>
+              <Link href="/docs">Docs</Link>
+              <Link href="/strategy-factory/faq">FAQ</Link>
               <span className="h-3 w-px bg-border" />
               <span>v2.0.0</span>
               <span className="h-3 w-px bg-border" />

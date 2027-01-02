@@ -56,6 +56,7 @@ import {
 import Link from "next/link";
 
 import { MarketingToc } from "@/components/strategy-factory/marketing-toc";
+import { BoundaryBanner } from "@/components/strategy-factory/boundary-banner";
 const phaseMeta: Record<CertificationPhase, { label: string; icon: typeof Shield; description: string }> = {
   documentation: { label: "Strategy Documentation", icon: FileText, description: "Define strategy parameters, objectives, and constraints" },
   functional: { label: "Functional Checklist", icon: CheckCircle2, description: "Verify all functional components work correctly" },
@@ -141,22 +142,44 @@ export default function CertificationPage() {
               <p className="text-base text-gray-600">Institutional-grade strategy release lifecycle</p>
             </div>
           </div>
-          <div className="flex items-center gap-4 mt-4">
+          <div className="mt-4 flex flex-wrap items-center gap-4">
             <div className="flex items-center gap-2 text-sm">
-              <BarChart3 className="w-4 h-4 text-blue-600" />
+              <BarChart3 className="w-4 h-4 text-blue-600" aria-hidden="true" />
               <span className="font-medium">{overall}%</span>
               <span className="text-gray-500">Overall Readiness</span>
             </div>
-            <div className="h-4 w-px bg-gray-200" />
-            <div className="flex-1 h-2 bg-gray-100 rounded-full overflow-hidden">
+            <span className="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-600">
+              Phase {(Object.keys(phaseMeta) as CertificationPhase[]).indexOf(activePhase) + 1} of {Object.keys(phaseMeta).length}
+            </span>
+            <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800" data-testid="certification-gate4-badge">
+              Gate 4: NOT SIGNED
+            </span>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="rounded-lg border border-gray-200 bg-white px-2.5 py-1 text-xs font-medium text-gray-600 hover:bg-gray-50"
+            >
+              Print / export evidence
+            </button>
+            <div className="h-2 min-w-32 flex-1 overflow-hidden rounded-full bg-gray-100">
               <motion.div
-                className="h-full bg-gradient-to-r from-blue-500 to-indigo-600 rounded-full"
+                className="h-full rounded-full bg-gradient-to-r from-blue-500 to-indigo-600"
                 initial={{ width: 0 }}
                 animate={{ width: `${overall}%` }}
                 transition={{ duration: 0.5 }}
               />
             </div>
           </div>
+          <p className="mt-2 text-xs text-gray-500">
+            Internal certification tracks documentation, checklists and approvals for handover. It never grants live-trading authorisation; Kuber Alpha owns deployment, execution and trading validation.
+          </p>
+          <BoundaryBanner compact className="mt-3" />
+        </div>
+
+        <div className="sticky top-16 z-20 mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-gray-200 bg-white/95 px-3 py-2 text-xs shadow-sm backdrop-blur" data-testid="certification-sticky-progress">
+          <span className="font-semibold text-gray-900">Current phase: {phaseMeta[activePhase].label}</span>
+          <span className="text-gray-500">{progress.passed} passed · {progress.failed} failed · {progress.total - progress.passed - progress.failed} pending</span>
+          <span className="ml-auto text-gray-500">Progress is saved in this browser for this session.</span>
         </div>
 
         <div className="flex flex-col lg:flex-row gap-6">

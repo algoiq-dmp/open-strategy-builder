@@ -1,5 +1,7 @@
 import { StrategyFactoryNavbar } from "@/components/strategy-factory/navbar";
 import { StrategyFactoryFooter } from "@/components/strategy-factory/footer";
+import { BoundaryBanner } from "@/components/strategy-factory/boundary-banner";
+import { ArchitectureExplorer } from "@/components/strategy-factory/architecture-explorer";
 import { Metadata } from "next";
 
 import { MarketingToc } from "@/components/strategy-factory/marketing-toc";
@@ -70,70 +72,50 @@ export default function ArchitecturePage() {
   return (
     <div className="min-h-screen bg-white">
       <StrategyFactoryNavbar />
-      <main className="max-w-[1440px] mx-auto px-6 py-16 2xl:py-24">
-        <div className="mb-16">
-          <h1 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">Architecture Explorer</h1>
-          <p className="text-xl text-gray-600 max-w-3xl">
-            Explore the complete architecture of Strategy Factory — from high-level ecosystem topology to
-            low-level strategy pipeline, deployment infrastructure, and scaling patterns.
+      <main className="mx-auto max-w-[1440px] px-6 py-16 2xl:py-24">
+        <div className="mb-10">
+          <h1 className="text-4xl font-bold text-gray-900 md:text-5xl">Architecture Explorer</h1>
+          <p className="mt-3 max-w-3xl text-lg leading-8 text-gray-600">
+            Explore the ecosystem topology, strategy pipeline, deployment topology and scaling patterns. Use search to filter components and collapse layers you do not need.
           </p>
         </div>
+        <BoundaryBanner className="mb-8" />
+        <ArchitectureExplorer layers={architectureLayers} />
 
-        <div className="space-y-20">
-          {architectureLayers.map((layer) => (
-            <section key={layer.title}>
-              <h2 className="text-2xl font-bold text-gray-900 mb-2">{layer.title}</h2>
-              <p className="text-gray-600 mb-8 leading-relaxed">{layer.description}</p>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {layer.items.map((item) => (
-                  <div
-                    key={item.label}
-                    className="bg-white border border-gray-100 rounded-xl p-5 hover:border-blue-200 hover:shadow-md transition-all"
-                  >
-                    <h3 className="font-semibold text-gray-900 text-sm mb-1">{item.label}</h3>
-                    <p className="text-base text-gray-600 leading-relaxed">{item.desc}</p>
-                  </div>
-                ))}
-              </div>
-            </section>
-          ))}
-
-          {/* Disaster Recovery */}
-          <section>
-            <h2 className="text-2xl font-bold text-gray-900 mb-2">Disaster Recovery</h2>
-            <p className="text-gray-600 mb-8">
-              Strategy Factory implements comprehensive disaster recovery procedures to ensure business continuity.
-            </p>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="bg-white border border-gray-100 rounded-xl p-5">
-                <h3 className="font-semibold text-gray-900 mb-2">Backup Strategy</h3>
-                <ul className="text-base text-gray-600 space-y-1">
-                  <li>• Daily database backups at 2 AM</li>
-                  <li>• 30-day retention policy</li>
-                  <li>• S3 remote storage (optional)</li>
-                  <li>• Integrity verification on each backup</li>
-                </ul>
-              </div>
-              <div className="bg-white border border-gray-100 rounded-xl p-5">
-                <h3 className="font-semibold text-gray-900 mb-2">Recovery Objectives</h3>
-                <ul className="text-base text-gray-600 space-y-1">
-                  <li>• RTO: 1 hour (manual deploy from backup)</li>
-                  <li>• RPO: 24 hours (daily backup cadence)</li>
-                  <li>• Restore tested monthly</li>
-                </ul>
-              </div>
-              <div className="bg-white border border-gray-100 rounded-xl p-5">
-                <h3 className="font-semibold text-gray-900 mb-2">High Availability</h3>
-                <ul className="text-base text-gray-600 space-y-1">
-                  <li>• PM2 cluster mode (2+ instances)</li>
-                  <li>• Docker restart: unless-stopped</li>
-                  <li>• Health checks on all services</li>
-                  <li>• Auto-restart on failure</li>
-                </ul>
-              </div>
+        <section className="mt-16 scroll-mt-24">
+          <h2 className="mb-2 text-2xl font-bold text-gray-900">Disaster Recovery</h2>
+          <p className="mb-8 text-gray-600">
+            Reference backup, recovery and high-availability practices for the platform deployment.
+          </p>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <div className="rounded-xl border border-gray-100 bg-white p-5">
+              <h3 className="mb-2 font-semibold text-gray-900">Backup Strategy</h3>
+              <ul className="space-y-1 text-sm text-gray-600">
+                <li>• Daily database backups at 2 AM</li>
+                <li>• 30-day retention policy</li>
+                <li>• S3 remote storage (optional)</li>
+                <li>• Integrity verification on each backup</li>
+              </ul>
             </div>
-          </section>
-        </div>
+            <div className="rounded-xl border border-gray-100 bg-white p-5">
+              <h3 className="mb-2 font-semibold text-gray-900">Recovery Objectives</h3>
+              <ul className="space-y-1 text-sm text-gray-600">
+                <li>• RTO: 1 hour (manual deploy from backup)</li>
+                <li>• RPO: 24 hours (daily backup cadence)</li>
+                <li>• Restore tested monthly</li>
+              </ul>
+            </div>
+            <div className="rounded-xl border border-gray-100 bg-white p-5">
+              <h3 className="mb-2 font-semibold text-gray-900">High Availability</h3>
+              <ul className="space-y-1 text-sm text-gray-600">
+                <li>• PM2 cluster mode (2+ instances)</li>
+                <li>• Docker restart: unless-stopped</li>
+                <li>• Health checks on all services</li>
+                <li>• Auto-restart on failure</li>
+              </ul>
+            </div>
+          </div>
+        </section>
       </main>
       <MarketingToc />
       <StrategyFactoryFooter />

@@ -22,6 +22,8 @@ import {
   Lock,
   Zap,
   Globe,
+  Search,
+  Printer,
 } from "lucide-react";
 
 import { MarketingToc } from "@/components/strategy-factory/marketing-toc";
@@ -45,12 +47,16 @@ export default function SVLPage() {
   const [tests, setTests] = useState<SVLTestCase[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
+  const [query, setQuery] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
 
   // Sprint 4: fetch the large validation catalog on demand from /data instead
   // of shipping ~230 kB of TS data in the route bundle.
   useEffect(() => {
     let cancelled = false;
+    setLoading(true);
+    setLoadError(null);
     loadSvlData()
       .then((data) => {
         if (cancelled) return;
@@ -68,12 +74,37 @@ export default function SVLPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [reloadKey]);
 
-  const moduleTests = useMemo(() => tests.filter((t) => t.category === activeModule), [tests, activeModule]);
+  const moduleTests = useMemo(
+    () =>
+      tests.filter((t) => {
+        if (t.category !== activeModule) return false;
+        const q = query.trim().toLowerCase();
+        if (!q) return true;
+        return `${t.id} ${t.title} ${t.description} ${t.priority} ${t.status}`.toLowerCase().includes(q);
+      }),
+    [tests, activeModule, query],
+  );
   const moduleMeta = svlModules.find((m) => m.id === activeModule);
   const passed = moduleTests.filter((t) => t.status === "pass").length;
   const failed = moduleTests.filter((t) => t.status === "fail").length;
+  const allModuleIds = useMemo(
+    () => tests.filter((t) => t.category === activeModule).map((t) => t.id),
+    [tests, activeModule],
+  );
+
+  const toggleExpanded = (id: string) => {
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+  const expandAllVisible = () =>
+    setExpandedIds((prev) => new Set(Array.from(prev).concat(moduleTests.map((t) => t.id))));
+  const collapseAll = () => setExpandedIds(new Set());
 
   const overallPassed = tests.filter((t) => t.status === "pass").length;
   const overallFailed = tests.filter((t) => t.status === "fail").length;
@@ -96,16 +127,28 @@ export default function SVLPage() {
       <main className="max-w-[1440px] mx-auto px-4 sm:px-6 py-8">
         {/* Header */}
         <div className="mb-8">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="p-2 rounded-xl bg-gradient-to-br from-purple-600 to-pink-600">
-              <Beaker className="w-6 h-6 text-white" />
+          <div className="mb-2 flex flex-wrap items-start justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="rounded-xl bg-gradient-to-br from-purple-600 to-pink-600 p-2">
+                <Beaker className="w-6 h-6 text-white" aria-hidden="true" />
+              </div>
+              <div>
+                <h1 className="text-2xl font-bold text-gray-900 md:text-3xl">Strategy Validation Lab (SVL)</h1>
+                <p className="text-base text-gray-600">{svlModules.length} modules · {tests.length} validation test cases (reference catalogue)</p>
+              </div>
             </div>
-            <div>
-              <h1 className="text-2xl md:text-3xl font-bold text-gray-900">Strategy Validation Lab (SVL)</h1>
-              <p className="text-base text-gray-600">564 institutional-grade live validation test cases across 12 modules</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" onClick={expandAllVisible} disabled={moduleTests.length === 0} className="rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-50">Expand module</button>
+              <button type="button" onClick={collapseAll} disabled={expandedIds.size === 0} className="rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-50">Collapse all</button>
+              <button type="button" onClick={() => window.print()} className="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50">
+                <Printer className="h-3.5 w-3.5" aria-hidden="true" /> Print checklist
+              </button>
             </div>
           </div>
-          <div className="flex items-center gap-4 mt-4">
+          <p data-testid="svl-scope-note" className="mb-3 rounded-xl border border-purple-200 bg-purple-50 px-3 py-2 text-sm text-purple-900">
+            <span className="font-semibold">Reference test catalogue:</span> SVL lists validation cases and evidence checklists for design review and test planning. Marking a status or ticking evidence here stays in this browser session and never approves a strategy, activates trading or sends orders. Live validation and execution belong to Kuber Alpha.
+          </p>
+          <div className="mt-4 flex flex-wrap items-center gap-4">
             <div className="flex items-center gap-2 text-sm">
               <CheckCircle2 className="w-4 h-4 text-green-600" />
               <span className="font-medium text-green-600">{overallPassed}</span>
@@ -163,30 +206,53 @@ export default function SVLPage() {
 
           {/* Test Cases */}
           <div className="flex-1 min-w-0">
-            <div className="bg-white border border-gray-100 rounded-2xl p-6 mb-6">
-              <div className="flex items-center justify-between mb-4">
+            <div className="mb-6 rounded-2xl border border-gray-100 bg-white p-6">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="text-lg font-bold text-gray-900">{moduleMeta?.title}</h2>
                   <p className="text-base text-gray-600">{moduleMeta?.description} — {moduleMeta?.testCount} test cases, {moduleMeta?.requiredPassRate}% pass required</p>
                 </div>
                 <div className="flex items-center gap-4 text-sm">
-                  <span className="text-green-600 font-medium">{passed} passed</span>
-                  <span className="text-red-600 font-medium">{failed} failed</span>
+                  <span className="font-medium text-green-600">{passed} passed</span>
+                  <span className="font-medium text-red-600">{failed} failed</span>
                 </div>
               </div>
+              <div className="mb-3 flex flex-wrap items-center gap-2">
+                <div className="relative min-w-52 flex-1">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden="true" />
+                  <input
+                    type="text"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="Filter test cases by id, title or status…"
+                    aria-label="Filter SVL test cases"
+                    className="w-full rounded-lg border border-gray-200 bg-white py-1.5 pl-9 pr-3 text-sm text-gray-900 placeholder-gray-400 focus:border-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-500/30"
+                  />
+                </div>
+                <span className="text-meta text-gray-500">{moduleTests.length} of {allModuleIds.length} cases shown</span>
+                {query ? (
+                  <button type="button" onClick={() => setQuery("")} className="text-xs font-medium text-purple-600 hover:underline">Clear filter</button>
+                ) : null}
+              </div>
 
-              <div className="space-y-3 max-h-[600px] overflow-y-auto pr-2">
+              <div className="max-h-[600px] space-y-3 overflow-y-auto pr-2">
                 {loading ? (
                   <p className="py-10 text-center text-base text-gray-600" data-testid="svl-loading">
                     Loading validation cases…
                   </p>
                 ) : loadError ? (
-                  <p className="py-10 text-center text-sm text-red-600" role="alert">
-                    {loadError}
-                  </p>
+                  <div className="py-10 text-center" role="alert">
+                    <p className="text-sm text-red-600">{loadError}</p>
+                    <button type="button" onClick={() => setReloadKey((key) => key + 1)} className="mt-2 rounded-md border border-gray-200 px-3 py-1 text-sm text-gray-700 hover:bg-gray-50">Retry</button>
+                  </div>
+                ) : moduleTests.length === 0 && !loading ? (
+                  <div className="py-8 text-center text-sm text-gray-500">
+                    No test cases match{query ? ` “${query}”` : " this filter"}.
+                    <button type="button" onClick={() => setQuery("")} className="ml-2 font-medium text-purple-600 hover:underline">Clear filter</button>
+                  </div>
                 ) : null}
                 {moduleTests.map((tc) => {
-                  const isExpanded = expandedId === tc.id;
+                  const isExpanded = expandedIds.has(tc.id);
                   return (
                     <div key={tc.id} className={`border rounded-xl p-4 ${statusColor[tc.status]}`}>
                       <div className="flex items-start justify-between gap-3">
@@ -238,7 +304,7 @@ export default function SVLPage() {
                             <option value="blocked">Blocked</option>
                           </select>
                           <button
-                            onClick={() => setExpandedId(isExpanded ? null : tc.id)}
+                            onClick={() => toggleExpanded(tc.id)}
                             className="p-1 rounded hover:bg-gray-100 text-gray-400"
                             aria-label={isExpanded ? `Hide details for ${tc.id}` : `Show details for ${tc.id}`}
                             aria-expanded={isExpanded}

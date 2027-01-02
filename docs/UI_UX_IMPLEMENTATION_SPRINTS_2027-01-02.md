@@ -11,7 +11,7 @@
 | **Sprint 1** | Shared foundations + core workflow pages | `usePersistentState`; Dashboard; Strategy Bank; Builder; Testing (Master Control); Readiness; Settings | ✅ Committed `eb5f1a3`, deployed, live verified |
 | **Sprint 2** | Detail, data & access workspaces | Compare; Import; Legacy Templates; Strategy dossier; Testing detail; Login | ✅ Delivered in this pass (commit follows) |
 | **Sprint 2 (remaining)** | Other detail/admin/config pages | Rule Templates; External Sources list/detail; Versions; Adjustments; Library; Compiler sessions list/detail; Backtest; Knowledge; Docs hub/article; Connectivity; Admin overview / Users / Roles | ✅ Delivered (this pass; commit follows) |
-| **Sprint 3** | Public marketing surfaces, legacy redirects & content polish | `/strategy-factory/**` pages, `/about`, `/guidelines`, redirect routes, smoke tests & docs | Planned |
+| **Sprint 3** | Public marketing surfaces, legacy redirects & content polish | `/strategy-factory/**` pages, `/about`, `/guidelines`, redirect routes, shared boundary/copy/print helpers | ✅ Delivered (this pass; commit follows) |
 
 ## Sprint 1 implemented items
 
@@ -137,11 +137,41 @@
 - Users: info description + role/status filters + clear, counts meta, create-user inline validation (name/email/duplicate/8-char password) with disabled reasons, accessible labels/autocomplete, deactivation guidance, richer delete confirmation; existing split/DataTable guardrails preserved.
 - Roles: info description + system-count meta; permissions grouped by module with All/None per group, filter, tooltips, unsaved-changes indicator + Reset + sticky save bar, system-role protection warning and client delete guard, delete protection label in detail.
 
-### Still planned (Sprint 3)
-- `/strategy-factory/**` marketing surfaces, `/about`, `/guidelines`, redirect routes, title artwork (blocked: no DeepSeek image model / image credits).
+## Sprint 3 implemented items (this pass)
+
+### Shared marketing helpers
+- `BoundaryBanner`: visible Gate 4 NOT SIGNED + Strategy Factory prepares / Kuber Alpha executes boundary callout.
+- `CopyTextButton`, `PrintButton`, `ApiReferenceExplorer` (search, method chips, section jumps, copy path/install), `DocsExplorer` (search/clear/start-here/no-results), `ArchitectureExplorer` (search, expand/collapse all, boundary note, related links).
+
+### Marketing / public pages
+- **Home + Hero:** removes fake "Trusted by 2,000+ traders" social proof; role-aware primary CTAs (Open app/New Strategy/Review Testing); reduced-motion particle suppression; title gradient accent; boundary banner + honest Gate 4 copy; offline help PDF link.
+- **API:** interactive endpoint explorer with search/method filter/section jump/copy path and copy install commands; auth/service callout; Swagger offline note; boundary banner.
+- **Architecture:** searchable/collapsible layer explorer, ownership boundary note, expand/collapse all, related links, last-updated meta; disaster recovery cards retained.
+- **Docs (marketing):** searchable topic explorer with Start here (in-app docs, builder overview, offline PDF), counts, clear/no-results; boundary banner.
+- **Execution handover:** boundary banner, print checklist, links to Test & Validate / readiness / integration reference, explicit Gate 4 NOT SIGNED step, downloadable guide links.
+- **Testing hub:** boundary banner, live Test & Validate / docs / validation guidance links, Gate 4 note, in-app Test & Validate CTA.
+- **Testing/backtest:** reference benchmark caveat vs synthetic in-app backtest, links to /backtest + docs, boundary banner, limitations note.
+- **Testing/paper-trading:** boundary banner, numbered handover workflow, operator vs risk-approver responsibilities, FAQ/readiness/docs links.
+- **Testing/UAT:** boundary banner, category filter chips + counts, scenario search, copy checklist + CSV export, empty state, manual/reference disclaimer, links.
+- **Testing/SVL:** scope note (reference catalogue, browser-session status only), module search, expand module/collapse all, print checklist, retry on load error, no-match state, kept async data loader + aria labels.
+- **FAQ:** expand all/collapse all, category counts, search clear/Esc, deep-link `#faq-<id>` support, no-results state, retry, copy-answer action, boundary banner.
+- **Troubleshooting:** category chips + counts, search clear/Esc, no-results state, retry, copy guide, still-blocked evidence checklist, related FAQ/docs links.
+- **Marketing Guidelines:** sticky section nav, expand/collapse all, copy checklist, print/PDF, builder CTA, boundary banner, updated meta.
+- **Certification workspace:** boundary banner + Gate 4 badge, sticky progress strip with phase count, print/export evidence action, phase status summary.
+- **Certification reports:** boundary banner, search/sort/clear, result counts, richer empty states, Open + PDF/print actions, skeleton loading.
+- **Certification report detail:** breadcrumb/meta (version, generated, section coverage), copy link, copy section, print/PDF, download .md, disclaimer (internal record, Gate 4 unsigned), section content indicators, improved not-found state (heading preserved).
+- **About & in-app Guidelines:** concise hero with expandable detail, sticky on-this-page TOC, print/PDF, copy checklist, boundary banner, last-updated meta, Builder/docs/FAQ/troubleshooting links, footer docs/FAQ links.
+
+### Legacy redirects
+- New `lib/redirect-query.ts` (`buildRedirectTarget`) preserves query params and maps `/library/strategies|components|rules` to `/library?tab=...`; root `/`, `/compiler`, `/journal-templates`, `/library/*` pages now async and query-preserving.
+
+### Still open / not possible in this pass
+- Title artwork: no DeepSeek image model available and image-provider credits unavailable; title treatment uses typography/gradient accents instead of generated artwork. Revisit once an image model/credit is configured.
+- Per-node WCAG contrast sweep across all 19 public routes and full Playwright marketing regression were not rerun in this pass.
 
 ## Verification
 - Sprint 1: new guardrail test; P1 guardrail + 1920 E2E dashboard KPI count updated 6 → 4; full frontend suite **64 files / 574 tests** passed; tsc clean; deployed via staged build and live-verified with Playwright (no page errors).
 - Sprint 2: new `ui-ux-sprint2-2027-01-02.test.ts`; full frontend suite **65 files / 581 tests** passed; tsc clean; deployed via staged build and live-verified.
 - Sprint 2 remaining: new `ui-ux-sprint2-remaining-2027-01-02.test.ts`; full frontend suite **66 files / 593 tests** passed; tsc clean.
+- Sprint 3: new `ui-ux-sprint3-2027-01-02.test.ts` (shared helpers + redirect query unit checks); full frontend suite **67 files / 602 tests** passed; tsc clean.
 - No live activation, no orders; Gate 4 remains NOT SIGNED.

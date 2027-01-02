@@ -36,6 +36,8 @@ import {
 } from "lucide-react";
 
 import { MarketingToc } from "@/components/strategy-factory/marketing-toc";
+import { BoundaryBanner } from "@/components/strategy-factory/boundary-banner";
+import { useAuth } from "@/lib/auth-context";
 const aboutHighlights = [
   {
     icon: Zap,
@@ -81,12 +83,16 @@ const quickLinks = [
 ];
 
 export default function StrategyFactoryPage() {
+  const { isAuthenticated } = useAuth();
   return (
     <div className="min-h-screen bg-white">
       <StrategyFactoryNavbar />
 
       <main>
         <HeroSection />
+        <section id="boundary" className="mx-auto max-w-[1440px] px-4 pt-4 sm:px-6 lg:px-8">
+          <BoundaryBanner compact />
+        </section>
         <AnimatedKpis />
 
         {/* About Section */}
@@ -534,8 +540,7 @@ export default function StrategyFactoryPage() {
               transition={{ delay: 0.1 }}
               className="text-lg text-blue-100 mb-8 max-w-2xl mx-auto"
             >
-              Join the Algo IQ Ecosystem. Design, backtest, optimize, and deploy algorithmic trading
-              strategies with enterprise-grade AI assistance.
+              Design, test and prepare strategies in Strategy Factory, then hand validated definitions to Kuber Alpha. Execution, orders and live monitoring stay in Kuber Alpha; Gate 4 remains unsigned.
             </motion.p>
             <motion.div
               initial={{ opacity: 0, y: 20 }}
@@ -545,17 +550,24 @@ export default function StrategyFactoryPage() {
               className="flex flex-wrap gap-4 justify-center"
             >
               <Link
-                href="/login"
-                className="px-8 py-3 bg-white text-blue-700 font-semibold rounded-xl hover:bg-gray-100 transition-colors shadow-lg"
+                href={isAuthenticated ? "/dashboard" : "/login"}
+                className="rounded-xl bg-white px-8 py-3 font-semibold text-blue-700 shadow-lg transition-colors hover:bg-gray-100"
               >
-                Login to Strategy Factory
+                {isAuthenticated ? "Open Workspace" : "Sign in to Strategy Factory"}
               </Link>
               <Link
                 href="/strategy-factory/docs"
-                className="px-8 py-3 bg-white/10 text-white font-semibold rounded-xl hover:bg-white/20 transition-colors border border-white/20"
+                className="rounded-xl border border-white/20 bg-white/10 px-8 py-3 font-semibold text-white transition-colors hover:bg-white/20"
               >
                 View Documentation
               </Link>
+              <a
+                href="/help/Strategy-Factory-Detailed-Help-Guide.pdf"
+                download
+                className="rounded-xl border border-white/20 bg-transparent px-8 py-3 font-semibold text-white transition-colors hover:bg-white/10"
+              >
+                Offline Help PDF
+              </a>
             </motion.div>
           </div>
         </section>

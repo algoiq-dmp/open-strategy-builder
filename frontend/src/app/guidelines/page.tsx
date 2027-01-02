@@ -6,6 +6,9 @@ import { FadeInUp, StaggerScrollContainer, GlowCard } from "@/components/ui/anim
 import { SlideUp } from "@/components/ui/css-animations";
 import { HelpTrigger } from "@/components/help";
 import { BrandLogo, BrandMark } from "@/components/brand";
+import { BoundaryBanner } from "@/components/strategy-factory/boundary-banner";
+import { PrintButton } from "@/components/strategy-factory/print-button";
+import { CopyTextButton } from "@/components/strategy-factory/copy-button";
 
 const families = [
   {
@@ -355,17 +358,55 @@ export default function GuidelinesPage() {
                 </h1>
                 <HelpTrigger topicId="guidelines" />
               </div>
-              <p className="mt-3 text-sm text-muted-foreground sm:text-sm max-w-2xl mx-auto">
-                Comprehensive guidance for designing options strategies with the Strategy Factory platform.
-                Covers strategy family combinations, step-by-step best practices, risk management approaches,
-                and deployment workflows.
+              <p className="mx-auto mt-3 max-w-2xl text-sm text-muted-foreground">
+                Guidance for designing options strategies: family combinations, 10-step best practices, risk management and handover preparation.
               </p>
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs" data-testid="guidelines-app-actions">
+                <PrintButton label="Print / PDF" className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-medium hover:bg-muted" />
+                <CopyTextButton
+                  text={[
+                    "Strategy family combinations",
+                    ...families.map((f) => `- ${f.name} (${f.legs}): ${f.setup}`),
+                    "10-step best practices",
+                    ...stepGuidelines.map((sg) => `- ${sg.step}: ${sg.guidelines[0]}`),
+                    "General best practices",
+                    ...bestPractices.map((bp, i) => `${i + 1}. ${bp.title}: ${bp.desc}`),
+                  ].join("\n")}
+                  label="Copy checklist"
+                  ariaLabel="Copy strategy builder guidelines checklist"
+                  className="inline-flex items-center gap-1 rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+                />
+                <Link href="/builder?new=1" className="rounded-lg bg-primary px-3 py-1.5 font-semibold text-primary-foreground hover:bg-primary/90">Open Builder</Link>
+                <Link href="/strategy-factory/guidelines" className="rounded-lg border border-border bg-background px-3 py-1.5 font-medium hover:bg-muted">Marketing guidelines</Link>
+              </div>
+              <p className="mt-3 text-xs text-muted-foreground">Updated 02 Jan 2027 · applies to the Builder and the Strategy Bank</p>
             </div>
           </FadeInUp>
         </div>
       </section>
 
-      <section className="py-6 sm:py-10">
+      <section className="pb-2">
+        <div className="container max-w-4xl">
+          <BoundaryBanner compact className="mb-3" />
+          <nav aria-label="On this page" data-testid="guidelines-app-toc" className="sticky top-14 z-30 flex flex-wrap items-center gap-1 rounded-xl border border-border/60 bg-background/95 p-2 text-xs backdrop-blur">
+            <span className="px-1 font-semibold text-muted-foreground">On this page:</span>
+            {[
+              { id: "guidelines-families", label: "Families" },
+              { id: "guidelines-steps", label: "Step-by-step" },
+              { id: "guidelines-combos", label: "Combinations" },
+              { id: "guidelines-practices", label: "Best practices" },
+              { id: "guidelines-apply", label: "Apply" },
+            ].map((item) => (
+              <a key={item.id} href={`#${item.id}`} className="rounded px-2 py-1 text-muted-foreground hover:bg-muted hover:text-foreground">
+                {item.label}
+              </a>
+            ))}
+            <Link href="/strategy-factory/troubleshooting" className="ml-auto rounded px-2 py-1 text-muted-foreground hover:bg-muted hover:text-foreground">Troubleshooting</Link>
+          </nav>
+        </div>
+      </section>
+
+      <section id="guidelines-families" className="scroll-mt-28 py-6 sm:py-10">
         <div className="container">
           <FadeInUp>
             <div className="mx-auto max-w-2xl text-center mb-8">
@@ -426,7 +467,7 @@ export default function GuidelinesPage() {
         </div>
       </section>
 
-      <section className="py-10 sm:py-14">
+      <section id="guidelines-steps" className="scroll-mt-28 py-10 sm:py-14">
         <div className="container">
           <FadeInUp>
             <div className="mx-auto max-w-2xl text-center mb-8">
@@ -463,7 +504,7 @@ export default function GuidelinesPage() {
         </div>
       </section>
 
-      <section className="py-10 sm:py-14">
+      <section id="guidelines-combos" className="scroll-mt-28 py-10 sm:py-14">
         <div className="container">
           <FadeInUp>
             <div className="mx-auto max-w-2xl text-center mb-8">
@@ -499,7 +540,7 @@ export default function GuidelinesPage() {
         </div>
       </section>
 
-      <section className="py-10 sm:py-14">
+      <section id="guidelines-practices" className="scroll-mt-28 py-10 sm:py-14">
         <div className="container">
           <FadeInUp>
             <div className="mx-auto max-w-2xl text-center mb-8">
@@ -533,7 +574,7 @@ export default function GuidelinesPage() {
         </div>
       </section>
 
-      <section className="py-10 sm:py-14">
+      <section id="guidelines-apply" className="scroll-mt-28 py-10 sm:py-14">
         <div className="container">
           <FadeInUp>
             <div className="relative mx-auto max-w-2xl overflow-hidden rounded-xl border border-primary/20 bg-gradient-to-br from-primary/5 to-background p-6 text-center sm:p-10">
@@ -547,18 +588,24 @@ export default function GuidelinesPage() {
                   Open the Strategy Builder and put these principles into practice.
                   Start with a Short Straddle and work through each step.
                 </p>
-                <div className="mt-6 flex items-center justify-center gap-3">
-                  <Link href="/dashboard">
-                    <span className="inline-flex items-center justify-center rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors">
+                <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                  <Link href="/builder?new=1">
+                    <span className="inline-flex items-center justify-center rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90">
                       Open Builder
                     </span>
                   </Link>
                   <Link href="/about">
-                    <span className="inline-flex items-center justify-center rounded-lg border border-border bg-background px-5 py-2.5 text-sm font-medium hover:bg-accent transition-colors">
+                    <span className="inline-flex items-center justify-center rounded-lg border border-border bg-background px-5 py-2.5 text-sm font-medium transition-colors hover:bg-accent">
                       Learn More
                     </span>
                   </Link>
+                  <Link href="/docs/builder-overview">
+                    <span className="inline-flex items-center justify-center rounded-lg border border-border bg-background px-5 py-2.5 text-sm font-medium transition-colors hover:bg-accent">
+                      Builder docs
+                    </span>
+                  </Link>
                 </div>
+                <p className="mt-3 text-xs text-muted-foreground">Builder guidance is a design aid; saving never activates a strategy or sends orders.</p>
               </div>
             </div>
           </FadeInUp>
@@ -572,9 +619,11 @@ export default function GuidelinesPage() {
               <BrandMark className="h-6 w-6" title="ALGO Strategy Factory" />
               <span className="text-xs text-muted-foreground">ALGO Strategy Factory — by ALGO IQ</span>
             </div>
-            <div className="flex items-center gap-4 text-xs text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
               <Link href="/">Home</Link>
               <Link href="/about">About</Link>
+              <Link href="/docs">Docs</Link>
+              <Link href="/strategy-factory/guidelines">Marketing guidelines</Link>
               <span className="h-3 w-px bg-border" />
               <span>v2.0.0</span>
               <span className="h-3 w-px bg-border" />

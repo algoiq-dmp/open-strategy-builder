@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 
 import { MarketingToc } from "@/components/strategy-factory/marketing-toc";
+import { BoundaryBanner } from "@/components/strategy-factory/boundary-banner";
 const iconMap: Record<string, typeof Beaker> = {
   "bar-chart": BarChart3,
   "trending-up": TrendingUp,
@@ -47,11 +48,19 @@ export default function TestingHubPage() {
               <Beaker className="w-6 h-6 text-white" />
             </div>
             <div>
-              <h1 className="text-3xl font-bold text-gray-900">Testing & Validation Hub</h1>
-              <p className="text-gray-500 text-sm">The mandatory gateway between strategy design and live execution</p>
+              <h1 className="text-3xl font-bold text-gray-900">Testing &amp; Validation Hub</h1>
+              <p className="text-gray-500 text-sm">The mandatory gateway between strategy design and handover — testing in Strategy Factory, trading validation in Kuber Alpha</p>
             </div>
           </div>
+          <div data-testid="testing-hub-links" className="mt-4 flex flex-wrap items-center gap-3 text-sm">
+            <Link href="/testing" className="rounded-lg bg-amber-600 px-3 py-1.5 font-medium text-white hover:bg-amber-700">Open live Test &amp; Validate</Link>
+            <Link href="/docs" className="rounded-lg border border-gray-200 bg-white px-3 py-1.5 font-medium text-gray-700 hover:bg-gray-50">In-app documentation</Link>
+            <Link href="/strategy-factory/testing/paper-trading" className="rounded-lg border border-gray-200 bg-white px-3 py-1.5 font-medium text-gray-700 hover:bg-gray-50">Validation guidance</Link>
+            <Link href="/strategy-factory/testing/uat" className="text-gray-600 hover:text-gray-900">Scenario testing</Link>
+          </div>
         </div>
+
+        <BoundaryBanner className="mb-8" />
 
         {/* Flow Pipeline */}
         <div className="bg-white border border-gray-100 rounded-2xl p-6 mb-10 overflow-x-auto">
@@ -237,7 +246,14 @@ export default function TestingHubPage() {
                 >
                   <Shield className="w-4 h-4" /> Go to Certification
                 </Link>
+                <Link
+                  href="/testing"
+                  className="px-4 py-2 bg-white border border-gray-200 text-gray-700 text-sm font-medium rounded-xl hover:bg-gray-50 transition-colors flex items-center gap-2"
+                >
+                  <BarChart3 className="w-4 h-4" /> Open Test &amp; Validate
+                </Link>
               </div>
+              <p className="mt-3 text-xs text-amber-800">Kuber Alpha owns paper/live validation, activation and orders. Gate 4 is not signed — no strategy is authorised for live trading.</p>
             </div>
           </div>
         </div>
