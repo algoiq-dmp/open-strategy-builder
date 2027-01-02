@@ -225,12 +225,12 @@ export default function VersionsPage() {
                                 {index < filteredVersions.length - 1 ? <span className="h-4 w-px bg-border" aria-hidden="true" /> : null}
                               </div>
                               <div className="min-w-0 flex-1">
-                                <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-foreground">
+                                <div className="flex flex-wrap items-center gap-2 text-sm font-medium text-foreground">
                                   <Link href={`/strategies/${encodeURIComponent(v.strategyId || "")}/docs`} className="truncate hover:text-primary hover:underline" title={v.strategyName}>
                                     {v.strategyName}
                                   </Link>
                                   {index === 0 ? <Badge variant="success" size="sm" title="Most recent snapshot in this list">Latest</Badge> : null}
-                                </p>
+                                </div>
                                 <div className="mt-1 flex min-w-0 flex-wrap items-center gap-2 text-xs text-muted-foreground">
                                   <span className="shrink-0">{v.date}</span>
                                   <span className="shrink-0">by {v.author}</span>

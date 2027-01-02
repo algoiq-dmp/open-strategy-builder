@@ -208,10 +208,10 @@ export default function ExternalSourcesPage() {
           </div>
 
           {!canWrite && (
-            <p className="flex items-center gap-2 text-sm text-muted-foreground">
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Badge variant="neutral" size="sm">Read-only</Badge>
-              Changing sources, credentials or toggles requires the trader or admin role. You can search, inspect and open source details.
-            </p>
+              <span>Changing sources, credentials or toggles requires the trader or admin role. You can search, inspect and open source details.</span>
+            </div>
           )}
 
           {isError ? (

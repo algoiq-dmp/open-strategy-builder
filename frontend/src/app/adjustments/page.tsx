@@ -402,10 +402,10 @@ export default function AdjustmentsPage() {
 
               <StaggerItem>
                 {!canWrite && (
-                  <p className="mb-2 flex items-center gap-2 text-xs text-muted-foreground">
+                  <div className="mb-2 flex items-center gap-2 text-xs text-muted-foreground">
                     <Badge variant="neutral" size="sm">Read-only</Badge>
-                    Creating, editing or enabling adjustment templates requires trader or admin; deleting requires admin. You can still search and inspect templates.
-                  </p>
+                    <span>Creating, editing or enabling adjustment templates requires trader or admin; deleting requires admin. You can still search and inspect templates.</span>
+                  </div>
                 )}
 
                 <div className="mb-2 flex flex-wrap items-center gap-2">
