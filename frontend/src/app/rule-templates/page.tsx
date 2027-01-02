@@ -114,12 +114,13 @@ export default function RuleTemplatesPage() {
       <AnimatedPage>
         <div className="space-y-4">
           <PageHeader helpTopic="rule-templates"
-            title="Rule Templates"
-            subtitle="Configure once, reuse for every signal — one vocabulary for external, manual and AI strategies"
+            title="Risk Templates"
+            subtitle="Configure reusable risk envelopes once and apply them to every signal — one vocabulary for external, manual and AI strategies. These are distinct from the read-only Legacy Templates catalogue and from per-strategy adjustments in Builder Step 6. Editing creates a new configuration version; activation never sends orders or activates a strategy."
             meta={
               <span>
                 {templates.length} template{templates.length === 1 ? "" : "s"} ·{" "}
                 {templates.filter((t) => t.isActive).length} active
+                {!canWrite ? ` · read-only role (${templates.length > 0 ? "trader or admin required for edits" : "view only"})` : ""}
               </span>
             }
             actions={
@@ -162,9 +163,32 @@ export default function RuleTemplatesPage() {
                       className="h-9 w-full pl-8"
                     />
                   </div>
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    {filtered.length} of {templates.length} shown
+                  <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                    <span>{filtered.length} of {templates.length} shown</span>
+                    {(search.trim() || modeFilter !== "all") ? (
+                      <button
+                        type="button"
+                        onClick={() => { setSearch(""); setModeFilter("all"); }}
+                        className="text-primary hover:underline"
+                      >
+                        Clear filters
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+
+                <div className="rounded-md border border-border/50 p-2">
+                  <p className="mb-1.5 text-meta font-semibold uppercase tracking-wider text-muted-foreground">
+                    Status legend
                   </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(Object.entries(TEMPLATE_STATUS_META) as Array<[string, { label: string; variant: "success" | "warning" | "info" | "neutral" | "destructive" }]>).map(([key, meta]) => (
+                      <Badge key={key} variant={meta.variant} size="sm" title={`Template status: ${meta.label}`}>
+                        {meta.label}
+                      </Badge>
+                    ))}
+                    <Badge variant="neutral" size="sm" title="Inactive templates do not accept new signals; open instances are untouched.">Inactive</Badge>
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2">
@@ -214,12 +238,17 @@ export default function RuleTemplatesPage() {
                     description={
                       templates.length === 0
                         ? "Configure risk rules for an external strategy from its source catalog. Saving the manual builder with a stop loss or target also creates a template here."
-                        : "Try a different creation mode or search term."
+                        : "Try a different creation mode or clear the search."
+                    }
+                    hint={
+                      templates.length === 0
+                        ? "Risk Templates hold reusable limits (max lots, quantity, capital, daily loss, instrument allow-list, execution policy) and every risk change creates a new version."
+                        : undefined
                     }
                     action={
                       templates.length === 0
                         ? { label: "Open External Sources", onClick: () => router.push("/external-sources") }
-                        : undefined
+                        : { label: "Clear filters", onClick: () => { setSearch(""); setModeFilter("all"); } }
                     }
                   />
                 }
@@ -282,7 +311,13 @@ export default function RuleTemplatesPage() {
                       <div className="text-xs">
                         {template.source ? (
                           <>
-                            <div className="text-foreground">{template.source.name}</div>
+                            <Link
+                              href={`/external-sources/${template.source.id}`}
+                              onClick={(e) => e.stopPropagation()}
+                              className="text-primary hover:underline"
+                            >
+                              {template.source.name}
+                            </Link>
                             <div className="font-mono text-muted-foreground">
                               {template.externalStrategyId ?? "—"}
                             </div>
@@ -290,7 +325,13 @@ export default function RuleTemplatesPage() {
                         ) : template.baseStrategyId ? (
                           <div className="text-muted-foreground">
                             Manual strategy{" "}
-                            <span className="font-mono">{template.baseStrategyId.slice(0, 8)}…</span>
+                            <Link
+                              href={`/strategies/${encodeURIComponent(template.baseStrategyId)}/docs`}
+                              onClick={(e) => e.stopPropagation()}
+                              className="font-mono text-primary hover:underline"
+                            >
+                              {template.baseStrategyId.slice(0, 8)}…
+                            </Link>
                           </div>
                         ) : (
                           <span className="text-muted-foreground">—</span>

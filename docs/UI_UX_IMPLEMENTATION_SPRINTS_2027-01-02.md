@@ -10,7 +10,7 @@
 |---|---|---|---|
 | **Sprint 1** | Shared foundations + core workflow pages | `usePersistentState`; Dashboard; Strategy Bank; Builder; Testing (Master Control); Readiness; Settings | ✅ Committed `eb5f1a3`, deployed, live verified |
 | **Sprint 2** | Detail, data & access workspaces | Compare; Import; Legacy Templates; Strategy dossier; Testing detail; Login | ✅ Delivered in this pass (commit follows) |
-| **Sprint 2 (remaining)** | Other detail/admin/config pages | Rule Templates; External Source detail/list; Versions; Adjustments; Library; Compiler sessions; Backtest; Knowledge; Docs hub/article; Connectivity; Admin / Users / Roles | Planned |
+| **Sprint 2 (remaining)** | Other detail/admin/config pages | Rule Templates; External Sources list/detail; Versions; Adjustments; Library; Compiler sessions list/detail; Backtest; Knowledge; Docs hub/article; Connectivity; Admin overview / Users / Roles | ✅ Delivered (this pass; commit follows) |
 | **Sprint 3** | Public marketing surfaces, legacy redirects & content polish | `/strategy-factory/**` pages, `/about`, `/guidelines`, redirect routes, smoke tests & docs | Planned |
 
 ## Sprint 1 implemented items
@@ -95,11 +95,53 @@
 - Specific error messages for invalid credentials, locked accounts and 429 rate limits; accessible alert (`role="alert"`, `aria-live`).
 - Role-selector hint clarifies manual support-account Login IDs; sign-in guidance behind Help + info control; locked-account guidance.
 
-### Still planned (not claimed done)
-- Rule Templates, External Sources list/detail, Versions, Adjustments, Library, Compiler sessions, Backtest, Knowledge, Docs hub/article, Connectivity, Admin/Users/Roles.
-- Sprint 3 marketing surfaces, `/about`, `/guidelines`, redirect routes, title artwork (blocked: no DeepSeek image model / image credits).
+## Sprint 2 remaining implemented items (this pass)
+
+### Rule Templates (`/rule-templates`)
+- Renamed page to **Risk Templates** with info description and read-only role note.
+- Filters rail: search + mode, clear filters, status legend (all statuses + inactive).
+- Empty state now includes risk-limit hint and a Clear filters action; source and manual strategy rows deep-link to External Source detail / Strategy dossier.
+
+### External Sources (`/external-sources`, `/external-sources/[id]`)
+- List: configuration-only banner with status legend + docs/Risk Templates links; search + status filter (incl. disabled) + clear filters; read-only role note; richer empty state with setup sequence hint and docs action; guardrails preserved.
+- Detail: linkable sticky tabs (`?tab=catalog|mappings`); copyable source ID; role-aware read-only note; Route A binding card collapsible (expanded by default for writers); credentials/rotation/sync metadata kept in visible meta.
+
+### Versions (`/versions`)
+- Linkable tabs (`?tab=versions|compare|audit`); sticky search/author filter toolbar + clear; timeline rows with Latest badge; visible action buttons; JSON snapshot download; links to dossier/testing/readiness; filtered audit; richer rollback confirmation listing status/approval/sync impact; empty filter states.
+
+### Adjustments (`/adjustments`)
+- Consistent **Adjustments** title + info description; callout linking Builder Step 6 and Risk Templates; read-only badge/note; type and enabled-state filters + search + clear; result counts; filtered empty state; dependency-aware delete confirmation; responsive type grid.
+
+### Library (`/library`)
+- Linkable tab (`?tab=`), search + sort (name/market/complexity), result/read-only meta, "Open dossier" affordance, empty/search empty states with docs/Strategy Bank links; existing read-only card contract preserved.
+
+### Compiler sessions (`/compiler/sessions`, `/compiler/sessions/[id]`)
+- List: PageHeader with info description; design-aid-only note linking Builder; search + sort + clear; example title chips; visible delete button; accessible session links; no-match and richer empty states.
+- Detail: consistent page header with session ID/links and info description; design-aid safety callout; missing-id fallback; ConversationWorkspace preserved.
+
+### Backtest (`/backtest`)
+- Empty-state "Before you run" guide; date-range presets (30/90/180 days); cost presets (zero/default/illustrative retail with disclaimer); inline validation hint; error state with Back to configuration; synthetic badge in title meta; results include Net vs Gross Return, fees/slippage; Trade log CSV + Result JSON export; trade filter (all/win/loss) and sort; no-match state.
+
+### Knowledge (`/knowledge`)
+- Sidebar collapse preference persisted; inline validation hints/aria-invalid for new entry title/content; Copy entry and Print actions in context panel; existing 3-column contract preserved.
+
+### Docs (`/docs`, `/docs/[slug]`)
+- Hub: search clear/hint, Esc clears, Start here card, category article counts + filter, result count, no-results state with reset/FAQ; preserved category grid contract.
+- Article: reading progress bar, scrollspy active TOC section, Copy link, Print/PDF, copyable code snippet blocks, helpful feedback (local only), previous/next article navigation; preserved 3-column contract.
+
+### Connectivity (`/connectivity`)
+- Long permanent paragraph moved into title info description; visible meta states read-only/Stage 2 boundary; EngineConnectivity unchanged.
+
+### Admin (`/admin`, `/admin/users`, `/admin/roles`)
+- Overview: Refresh action, last-updated meta, metric cards link to Engine Connectivity, retry-metrics state, counts link to Users/Roles, structured Service Status replaces terminal decoration, access-denied explanation with dashboard link.
+- Users: info description + role/status filters + clear, counts meta, create-user inline validation (name/email/duplicate/8-char password) with disabled reasons, accessible labels/autocomplete, deactivation guidance, richer delete confirmation; existing split/DataTable guardrails preserved.
+- Roles: info description + system-count meta; permissions grouped by module with All/None per group, filter, tooltips, unsaved-changes indicator + Reset + sticky save bar, system-role protection warning and client delete guard, delete protection label in detail.
+
+### Still planned (Sprint 3)
+- `/strategy-factory/**` marketing surfaces, `/about`, `/guidelines`, redirect routes, title artwork (blocked: no DeepSeek image model / image credits).
 
 ## Verification
 - Sprint 1: new guardrail test; P1 guardrail + 1920 E2E dashboard KPI count updated 6 → 4; full frontend suite **64 files / 574 tests** passed; tsc clean; deployed via staged build and live-verified with Playwright (no page errors).
 - Sprint 2: new `ui-ux-sprint2-2027-01-02.test.ts`; full frontend suite **65 files / 581 tests** passed; tsc clean; deployed via staged build and live-verified.
+- Sprint 2 remaining: new `ui-ux-sprint2-remaining-2027-01-02.test.ts`; full frontend suite **66 files / 593 tests** passed; tsc clean.
 - No live activation, no orders; Gate 4 remains NOT SIGNED.

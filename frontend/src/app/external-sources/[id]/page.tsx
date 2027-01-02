@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -61,7 +61,34 @@ export default function ExternalSourceDetailPage() {
   const queryClient = useQueryClient();
 
   const [tab, setTab] = useState<Tab>("catalog");
+  const [bindingOpen, setBindingOpen] = useState(canWrite);
+  const [copiedId, setCopiedId] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      const urlTab = new URLSearchParams(window.location.search).get("tab");
+      if (urlTab === "catalog" || urlTab === "mappings") setTab(urlTab);
+    } catch { /* ignore */ }
+  }, []);
+
+  const changeTab = (next: Tab) => {
+    setTab(next);
+    try {
+      const url = new URL(window.location.href);
+      if (next === "catalog") url.searchParams.delete("tab");
+      else url.searchParams.set("tab", next);
+      window.history.replaceState(null, "", `${url.pathname}${url.search}`);
+    } catch { /* ignore */ }
+  };
+
+  const copySourceId = async () => {
+    try {
+      await navigator.clipboard.writeText(sourceId);
+      setCopiedId(true);
+      setTimeout(() => setCopiedId(false), 1600);
+    } catch { /* clipboard unavailable */ }
+  };
   const [editSourceOpen, setEditSourceOpen] = useState(false);
   const [rotateOpen, setRotateOpen] = useState(false);
   const [templatePreset, setTemplatePreset] = useState<{
@@ -242,18 +269,30 @@ export default function ExternalSourceDetailPage() {
 
           <PageHeader helpTopic="external-sources-detail"
             title={source.name}
-            subtitle="Provider connection, strategy catalog, mappings and incoming signals (configuration only; runtime signals are handled by Kuber Alpha)."
+            subtitle="Provider connection, strategy catalog, mappings and incoming signals (configuration only; runtime signals are handled by Kuber Alpha). Tabs are linkable with ?tab=catalog or ?tab=mappings. Credentials remain sealed write-only and are never displayed."
             meta={
               <>
-                <span className="font-mono text-xs">{source.provider} · {source.apiBaseUrl}</span>
+                <span className="break-all font-mono text-xs">{source.provider} · {source.apiBaseUrl}</span>
                 <Badge variant={source.isEnabled ? statusMeta.variant : "neutral"} size="sm">
                   {source.isEnabled ? statusMeta.label : "Disabled"}
                 </Badge>
+                <span className="inline-flex items-center gap-1 font-mono text-meta">
+                  sourceId {sourceId}
+                  <button
+                    type="button"
+                    onClick={() => void copySourceId()}
+                    className="rounded border border-border px-1.5 py-0.5 text-meta text-muted-foreground hover:bg-muted hover:text-foreground"
+                    aria-label="Copy source ID"
+                  >
+                    {copiedId ? "Copied" : "Copy ID"}
+                  </button>
+                </span>
                 <span>
                   Credentials: sealed · key v{source.credential.keyVersion ?? "?"} · rotated{" "}
                   {formatWhen(source.credential.rotatedAt)}
                 </span>
                 <span>Last sync {formatWhen(source.lastSyncAt)}</span>
+                {!canWrite ? <Badge variant="neutral" size="sm">Read-only role</Badge> : null}
               </>
             }
             actions={
@@ -273,11 +312,13 @@ export default function ExternalSourceDetailPage() {
                   <Button size="sm" variant="outline" onClick={() => setEditSourceOpen(true)}>
                     <Pencil className="h-3.5 w-3.5" /> Edit
                   </Button>
-                  <Button size="sm" variant="outline" onClick={() => setRotateOpen(true)}>
+                  <Button size="sm" variant="outline" title="Replace the sealed provider secret" onClick={() => setRotateOpen(true)}>
                     <KeyRound className="h-3.5 w-3.5" /> Rotate credentials
                   </Button>
                 </>
-              ) : null
+              ) : (
+                <span className="text-meta text-muted-foreground">Read-only: test, sync, edit, rotate and enable/disable require trader or admin.</span>
+              )
             }
           />
 
@@ -305,9 +346,15 @@ export default function ExternalSourceDetailPage() {
               <Card className="p-3" data-testid="source-route-a-binding">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <p className="text-xs font-semibold text-foreground">
-                      Route A binding &amp; connector matrix (read-only)
-                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setBindingOpen((v) => !v)}
+                      aria-expanded={bindingOpen}
+                      data-testid="source-route-a-toggle"
+                      className="text-left text-xs font-semibold text-foreground hover:text-primary"
+                    >
+                      Route A binding &amp; connector matrix (read-only) · {bindingOpen ? "Hide" : "Show"}
+                    </button>
                     <p className="mt-0.5 text-xs text-muted-foreground">
                       Non-secret source binding used when Route A intake is enabled; provider
                       credentials stay sealed write-only.
@@ -322,6 +369,8 @@ export default function ExternalSourceDetailPage() {
                     </Badge>
                   </div>
                 </div>
+                {bindingOpen ? (
+                <>
                 <p className="mt-2 text-xs text-muted-foreground">{bindingMeta.detail}</p>
                 <p className="mt-1 text-xs text-muted-foreground">{matrix.blocker}</p>
                 {routeABindingQuery.isError ? (
@@ -364,15 +413,22 @@ export default function ExternalSourceDetailPage() {
                   Route A source intake is enabled for PAPER. This card is informational and
                   never activates a strategy or sends orders.
                 </p>
+                </>
+                ) : null}
               </Card>
             );
           })()}
 
-          <div className="flex flex-wrap items-center gap-1 border-b border-border/60 pb-1" role="tablist" aria-label="Source sections">
+          <div
+            className="sticky top-[calc(var(--header-h)+0.25rem)] z-[var(--z-sticky)] flex flex-wrap items-center gap-1 rounded-lg border border-border/50 bg-card/95 p-1.5 backdrop-blur"
+            role="tablist"
+            aria-label="Source sections"
+            data-testid="source-detail-tabs"
+          >
             {(
               [
                 { id: "catalog" as const, label: `Catalog (${catalog.length})` },
-                { id: "mappings" as const, label: `Mappings (${mappings.filter((m) => m.isActive).length})` },
+                { id: "mappings" as const, label: `Mappings (${mappings.filter((m) => m.isActive).length} active / ${mappings.length} total)` },
               ]
             ).map((item) => (
               <button
@@ -380,7 +436,7 @@ export default function ExternalSourceDetailPage() {
                 type="button"
                 role="tab"
                 aria-selected={tab === item.id}
-                onClick={() => setTab(item.id)}
+                onClick={() => changeTab(item.id)}
                 className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
                   tab === item.id
                     ? "bg-primary/15 text-primary"

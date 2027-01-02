@@ -9,14 +9,13 @@ export default function ConnectivityPage() {
   return (
     <AppShell>
       <div className="space-y-3">
-        <div>
-          <PageHeader helpTopic="connectivity" title="Engine Connectivity" className="pb-0" />
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            Read-only engine connectivity: DXCC engine information &amp; live status, Lakshmi live market-data status, API keys and
-            connections, preserved Vega informational output documentation, engine registry and integration contracts. No live
-            trading, no positions, no trade imports in Strategy Factory — execution belongs exclusively to Kuber Alpha.
-          </p>
-        </div>
+        <PageHeader
+          helpTopic="connectivity"
+          title="Engine Connectivity"
+          subtitle="Read-only engine connectivity: DXCC engine information and live status, Lakshmi live market-data status, API keys and connections, preserved Vega informational output documentation, engine registry and integration contracts. No live trading, no positions and no trade imports in Strategy Factory — execution belongs exclusively to Kuber Alpha. Admin mutations require an admin account; analyst and other roles get a read-only view."
+          meta={<span>Read-only visibility · Stage 2 boundary: no live trading, no positions, no trade imports</span>}
+          className="pb-0"
+        />
         <EngineConnectivity />
       </div>
     </AppShell>

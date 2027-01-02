@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AppShell } from "@/components/layout/app-shell";
@@ -70,11 +70,34 @@ export default function ExternalSourcesPage() {
   const [rotating, setRotating] = useState<ExternalSource | null>(null);
   const [deleting, setDeleting] = useState<ExternalSource | null>(null);
   const [busy, setBusy] = useState<{ id: string; action: string } | null>(null);
+  const [sourceSearch, setSourceSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
 
   const { data: sources = [], isLoading, isError, error, refetch } = useQuery({
     queryKey: ["external-sources"],
     queryFn: listExternalSources,
   });
+
+  const statusOptions = useMemo(() => {
+    const keys = new Set<string>(Object.keys(SOURCE_STATUS_META));
+    sources.forEach((s) => keys.add(s.status));
+    return Array.from(keys);
+  }, [sources]);
+
+  const visibleSources = useMemo(() => {
+    const q = sourceSearch.trim().toLowerCase();
+    return sources.filter((s) => {
+      if (statusFilter === "disabled") {
+        if (s.isEnabled) return false;
+      } else if (statusFilter !== "all" && s.status !== statusFilter) {
+        return false;
+      }
+      if (!q) return true;
+      return `${s.name} ${s.provider} ${s.apiBaseUrl} ${s.status} ${s.lastErrorCode ?? ""}`
+        .toLowerCase()
+        .includes(q);
+    });
+  }, [sources, sourceSearch, statusFilter]);
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["external-sources"] });
 
@@ -148,6 +171,8 @@ export default function ExternalSourcesPage() {
             meta={
               <span>
                 {sources.length} source{sources.length === 1 ? "" : "s"} · {sources.filter((s) => s.isEnabled).length} enabled
+                {" "}· configuration only — Kuber Alpha handles runtime signals and execution
+                {!canWrite ? " · read-only role" : ""}
               </span>
             }
             actions={
@@ -165,9 +190,27 @@ export default function ExternalSourcesPage() {
             }
           />
 
+          <div
+            data-testid="external-sources-banner"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-sm"
+          >
+            <p className="text-muted-foreground">
+              <span className="font-medium text-foreground">Configuration only.</span>{" "}
+              Provider connections, credentials (vault-sealed, write-only), catalogs and reusable risk templates are configured here; runtime signals and execution belong exclusively to Kuber Alpha.
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="success" size="sm" title="Source is enabled and tested">READY</Badge>
+              <Badge variant="warning" size="sm" title="Needs review, test or configuration">Attention</Badge>
+              <Badge variant="destructive" size="sm" title="Connection or configuration error">Blocked / error</Badge>
+              <Link href="/rule-templates" className="font-medium text-primary hover:underline">Risk Templates</Link>
+              <Link href="/docs/kuber-alpha-integration" className="text-primary hover:underline">Docs</Link>
+            </div>
+          </div>
+
           {!canWrite && (
-            <p className="text-sm text-muted-foreground">
-              Read-only view — changing sources requires the trader or admin role.
+            <p className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Badge variant="neutral" size="sm">Read-only</Badge>
+              Changing sources, credentials or toggles requires the trader or admin role. You can search, inspect and open source details.
             </p>
           )}
 
@@ -203,10 +246,45 @@ export default function ExternalSourcesPage() {
           </div>
 
           {isError ? null : (
-          <Card className="p-0">
+          <Card className="overflow-hidden p-0">
+            <div className="flex flex-wrap items-center gap-2 border-b border-border/40 p-3">
+              <input
+                value={sourceSearch}
+                onChange={(e) => setSourceSearch(e.target.value)}
+                placeholder="Search sources by name, provider, URL, error code…"
+                aria-label="Search external sources"
+                className="h-8 w-full rounded-md border border-border/50 bg-background px-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-80"
+              />
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                aria-label="Filter sources by status"
+                className="h-8 rounded-md border border-border/50 bg-background px-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <option value="all">All statuses</option>
+                <option value="disabled">Disabled</option>
+                {statusOptions.map((status) => (
+                  <option key={status} value={status}>
+                    {(SOURCE_STATUS_META as Record<string, { label: string }>)[status]?.label ?? status}
+                  </option>
+                ))}
+              </select>
+              <span className="text-meta text-muted-foreground">
+                {visibleSources.length} of {sources.length} shown
+              </span>
+              {(sourceSearch.trim() || statusFilter !== "all") && (
+                <button
+                  type="button"
+                  onClick={() => { setSourceSearch(""); setStatusFilter("all"); }}
+                  className="text-meta text-primary hover:underline"
+                >
+                  Clear filters
+                </button>
+              )}
+            </div>
             <DataTable
               tableId="external-sources"
-              rows={sources}
+              rows={visibleSources}
               loading={isLoading}
               rowKey={(s) => s.id}
               caption="Configured external sources"
@@ -215,18 +293,29 @@ export default function ExternalSourcesPage() {
               empty={
                 <EmptyState
                   icon={<PlugZap className="h-10 w-10 text-muted-foreground/80" />}
-                  title="No external sources yet"
-                  description="Register a provider (for example Aalap) with its documented API base URL, authentication and endpoint paths. Credentials are sealed by the vault."
-                  action={
-                    canWrite
-                      ? {
-                          label: "Register source",
-                          onClick: () => {
-                            setEditing(null);
-                            setDialogOpen(true);
-                          },
-                        }
+                  title={sources.length === 0 ? "No external sources yet" : "No sources match these filters"}
+                  description={
+                    sources.length === 0
+                      ? "Register a provider (for example Aalap) with its documented API base URL, authentication and endpoint paths. Credentials are sealed by the vault and never returned in plaintext."
+                      : "Try a different search or clear the filters."
+                  }
+                  hint={
+                    sources.length === 0
+                      ? "After registering: Test connection → Sync catalog → configure Risk Templates for each external strategy → bind mapping. Signals are executed by Kuber Alpha, never here."
                       : undefined
+                  }
+                  action={
+                    sources.length === 0
+                      ? canWrite
+                        ? {
+                            label: "Register source",
+                            onClick: () => {
+                              setEditing(null);
+                              setDialogOpen(true);
+                            },
+                          }
+                        : { label: "Read integration docs", onClick: () => { window.location.href = "/docs/kuber-alpha-integration"; } }
+                      : { label: "Clear filters", onClick: () => { setSourceSearch(""); setStatusFilter("all"); } }
                   }
                 />
               }

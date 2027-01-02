@@ -22,15 +22,38 @@ const ALL_PERMISSIONS = [
   "audit:read",
 ];
 
+const PERMISSION_MODULES: Array<{ key: string; label: string; description: string }> = [
+  { key: "strategies", label: "Strategies", description: "Read, create/update, deploy or delete saved strategies." },
+  { key: "templates", label: "Templates", description: "Read or configure reusable risk/rule templates." },
+  { key: "library", label: "Library", description: "Read or write the strategy library catalogue." },
+  { key: "adjustments", label: "Adjustments", description: "Read or author adjustment templates." },
+  { key: "compiler", label: "Compiler", description: "Use compiler sessions and knowledge tooling." },
+  { key: "knowledge", label: "Knowledge base", description: "Read or write knowledge base entries." },
+  { key: "users", label: "Users", description: "View or manage user accounts." },
+  { key: "roles", label: "Roles", description: "View or modify role permissions." },
+  { key: "settings", label: "Settings", description: "Read or change platform settings." },
+  { key: "audit", label: "Audit", description: "Read audit history." },
+];
+
+const EMPTY_FORM = { name: "", displayName: "", description: "", level: 0, permissions: [] as string[] };
+
 export default function AdminRolesPage() {
   const [roles, setRoles] = useState<AdminRole[]>([]);
   const [loading, setLoading] = useState(true);
   const [showNew, setShowNew] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [form, setForm] = useState({ name: "", displayName: "", description: "", level: 0, permissions: [] as string[] });
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [originalForm, setOriginalForm] = useState(EMPTY_FORM);
+  const [permQuery, setPermQuery] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
   const { addToast } = useToast();
+
+  const formDirty = showNew
+    ? Boolean(form.name || form.displayName || form.description || form.permissions.length)
+    : editId
+      ? JSON.stringify(form) !== JSON.stringify(originalForm)
+      : false;
 
   const load = async () => {
     setLoading(true);
@@ -78,6 +101,12 @@ export default function AdminRolesPage() {
   };
 
   const handleDelete = async (id: string) => {
+    const target = roles.find((r) => r.id === id);
+    if (target?.isSystem) {
+      addToast({ title: "Protected system role", message: "System roles cannot be deleted.", type: "error" });
+      setDeleteTarget(null);
+      return;
+    }
     try {
       await deleteRole(id);
       setRoles((prev) => prev.filter((r) => r.id !== id));
@@ -87,23 +116,38 @@ export default function AdminRolesPage() {
     setDeleteTarget(null);
   };
 
-  const resetForm = () => setForm({ name: "", displayName: "", description: "", level: 0, permissions: [] });
+  const resetForm = () => setForm(EMPTY_FORM);
+  const closeForm = () => { setShowNew(false); setEditId(null); };
 
   const startEdit = (role: AdminRole) => {
+    const next = { name: role.name, displayName: role.displayName, description: role.description || "", level: role.level, permissions: [...role.permissions] };
     setEditId(role.id);
     setSelectedId(role.id);
-    setForm({ name: role.name, displayName: role.displayName, description: role.description || "", level: role.level, permissions: role.permissions });
+    setForm(next);
+    setOriginalForm(next);
+    setPermQuery("");
     setShowNew(false);
-  };
-
-  const closeForm = () => {
-    setShowNew(false);
-    setEditId(null);
   };
 
   const togglePermission = (perm: string) => {
     setForm((p) => ({ ...p, permissions: p.permissions.includes(perm) ? p.permissions.filter((x) => x !== perm) : [...p.permissions, perm] }));
   };
+
+  const setGroupPermissions = (moduleKey: string, checked: boolean) => {
+    const groupPerms = ALL_PERMISSIONS.filter((perm) => perm.startsWith(`${moduleKey}:`));
+    setForm((p) => {
+      const rest = p.permissions.filter((perm) => !groupPerms.includes(perm));
+      return { ...p, permissions: checked ? [...rest, ...groupPerms] : rest };
+    });
+  };
+
+  const filteredPermissions = useMemo(
+    () =>
+      ALL_PERMISSIONS.filter((perm) =>
+        !permQuery.trim() || perm.toLowerCase().includes(permQuery.trim().toLowerCase()),
+      ),
+    [permQuery],
+  );
 
   const formOpen = showNew || Boolean(editId);
 
@@ -114,17 +158,26 @@ export default function AdminRolesPage() {
           <div className="w-full space-y-4" data-testid="admin-roles-layout">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <PageHeader helpTopic="role-management" title="Role Management" className="pb-0" />
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  {loading ? "Loading roles…" : `${roles.length} role${roles.length === 1 ? "" : "s"}`}
-                </p>
+                <PageHeader
+                  helpTopic="role-management"
+                  title="Role Management"
+                  subtitle="Roles group permission flags that are bound to user accounts on the server. System roles are protected from deletion; edit them carefully and review the permission diff before saving. Changes take effect for affected users on their next authenticated request."
+                  meta={
+                    <span>
+                      {loading ? "Loading roles…" : `${roles.length} role${roles.length === 1 ? "" : "s"} · ${roles.filter((r) => r.isSystem).length} system protected`}
+                    </span>
+                  }
+                  className="pb-0"
+                />
               </div>
               <Button
                 size="sm"
                 onClick={() => {
                   resetForm();
+                  setOriginalForm(EMPTY_FORM);
                   setShowNew(!showNew);
                   setEditId(null);
+                  setPermQuery("");
                 }}
               >
                 + Add Role
@@ -249,34 +302,106 @@ export default function AdminRolesPage() {
                         />
                       </div>
                     </div>
+                    {editId && roles.find((r) => r.id === editId)?.isSystem ? (
+                      <p className="rounded-md border border-accent/30 bg-accent/5 px-2 py-1.5 text-meta text-muted-foreground">
+                        System role: deletion is disabled. Review permission changes carefully before saving.
+                      </p>
+                    ) : null}
                     <div>
-                      <label className="mb-1 block text-sm text-muted-foreground">Permissions:</label>
-                      <div className="flex flex-wrap gap-1">
-                        {ALL_PERMISSIONS.map((perm) => (
-                          <button
-                            key={perm}
-                            type="button"
-                            onClick={() => togglePermission(perm)}
-                            className={`rounded-full px-1.5 py-0.5 text-sm font-medium transition-colors ${
-                              form.permissions.includes(perm)
-                                ? "bg-primary text-primary-foreground"
-                                : "bg-muted text-muted-foreground hover:text-foreground"
-                            }`}
-                          >
-                            {perm}
-                          </button>
-                        ))}
+                      <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                        <label className="text-sm text-muted-foreground" htmlFor="role-perm-search">
+                          Permissions ({form.permissions.length} selected):
+                        </label>
+                        <input
+                          id="role-perm-search"
+                          value={permQuery}
+                          onChange={(e) => setPermQuery(e.target.value)}
+                          placeholder="Filter permissions…"
+                          className="h-7 w-40 rounded-md border border-border/50 bg-background px-2 text-sm outline-none focus:border-primary/50"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        {PERMISSION_MODULES.map((module) => {
+                          const groupPerms = ALL_PERMISSIONS.filter((perm) => perm.startsWith(`${module.key}:`));
+                          const visibleGroupPerms = groupPerms.filter((perm) => filteredPermissions.includes(perm));
+                          if (visibleGroupPerms.length === 0) return null;
+                          const selectedCount = groupPerms.filter((perm) => form.permissions.includes(perm)).length;
+                          const allSelected = selectedCount === groupPerms.length;
+                          return (
+                            <div key={module.key} className="rounded-md border border-border/50 p-2" title={module.description}>
+                              <div className="mb-1 flex flex-wrap items-center gap-2">
+                                <span className="text-meta font-semibold uppercase tracking-wide text-foreground">
+                                  {module.label}
+                                </span>
+                                <span className="font-mono text-meta text-muted-foreground">
+                                  {selectedCount}/{groupPerms.length}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => setGroupPermissions(module.key, true)}
+                                  className="text-meta text-primary hover:underline"
+                                >
+                                  All
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setGroupPermissions(module.key, false)}
+                                  className="text-meta text-muted-foreground hover:text-foreground hover:underline"
+                                >
+                                  None
+                                </button>
+                                {allSelected ? <Badge variant="success" size="sm">All on</Badge> : null}
+                              </div>
+                              <div className="flex flex-wrap gap-1">
+                                {visibleGroupPerms.map((perm) => (
+                                  <button
+                                    key={perm}
+                                    type="button"
+                                    onClick={() => togglePermission(perm)}
+                                    title={module.description}
+                                    aria-pressed={form.permissions.includes(perm)}
+                                    className={`rounded-full px-1.5 py-0.5 text-sm font-medium transition-colors ${
+                                      form.permissions.includes(perm)
+                                        ? "bg-primary text-primary-foreground"
+                                        : "bg-muted text-muted-foreground hover:text-foreground"
+                                    }`}
+                                  >
+                                    {perm}
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                          );
+                        })}
+                        {filteredPermissions.length === 0 ? (
+                          <p className="text-meta text-muted-foreground">No permissions match “{permQuery}”.</p>
+                        ) : null}
                       </div>
                     </div>
-                    <div className="flex justify-end gap-2">
-                      <Button size="sm" variant="outline" onClick={closeForm}>Cancel</Button>
-                      <Button
-                        size="sm"
-                        onClick={() => (editId ? void handleUpdate(editId) : void handleCreate())}
-                        disabled={!form.displayName || (!editId && !form.name)}
-                      >
-                        {editId ? "Update" : "Create"}
-                      </Button>
+                    <div className="sticky bottom-0 z-[1] -mx-1 flex flex-wrap items-center justify-between gap-2 border-t border-border/50 bg-card/95 px-1 py-2 backdrop-blur">
+                      <span className="text-meta text-muted-foreground">
+                        {formDirty ? "Unsaved changes" : "No changes yet"}
+                      </span>
+                      <div className="flex gap-2">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => { setForm(originalForm); setPermQuery(""); }}
+                          disabled={!formDirty || showNew}
+                          title={showNew ? "Reset fields manually while creating a role" : "Revert unsaved changes"}
+                        >
+                          Reset
+                        </Button>
+                        <Button size="sm" variant="outline" onClick={closeForm}>Cancel</Button>
+                        <Button
+                          size="sm"
+                          onClick={() => (editId ? void handleUpdate(editId) : void handleCreate())}
+                          disabled={!form.displayName || (!editId && !form.name) || (Boolean(editId) && !formDirty)}
+                          title={editId && !formDirty ? "No unsaved changes" : "Save role changes"}
+                        >
+                          {editId ? "Update" : "Create"}
+                        </Button>
+                      </div>
                     </div>
                   </SlideUp>
                 ) : selectedRole ? (
@@ -308,16 +433,25 @@ export default function AdminRolesPage() {
                         ))}
                       </div>
                     </div>
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <Button size="sm" variant="outline" onClick={() => startEdit(selectedRole)}>
                         Edit role
                       </Button>
-                      {!selectedRole.isSystem && (
+                      {!selectedRole.isSystem ? (
                         <Button size="sm" variant="destructive" onClick={() => setDeleteTarget(selectedRole.id)}>
                           Delete role
                         </Button>
+                      ) : (
+                        <span className="text-meta text-muted-foreground" title="System roles are protected from deletion">
+                          Protected system role — deletion disabled
+                        </span>
                       )}
                     </div>
+                    <p className="text-meta text-muted-foreground">
+                      {selectedRole.isSystem
+                        ? "System role: saved with the platform. Edit permissions only with a clear diff and admin awareness."
+                        : "Role changes are audited server-side and apply to assigned accounts on their next request."}
+                    </p>
                   </div>
                 ) : (
                   <p className="text-xs text-muted-foreground">

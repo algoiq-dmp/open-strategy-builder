@@ -4,6 +4,7 @@ import React, { useEffect, useState, useCallback, useMemo } from "react";
 import { listKnowledge, deleteKnowledge, createKnowledge } from "@/api/compiler";
 import { AppShell } from "@/components/layout/app-shell";
 import { KnowledgeSidebar } from "@/components/knowledge/knowledge-sidebar";
+import { usePersistentState } from "@/hooks/use-persistent-state";
 import { KnowledgeDocument } from "@/components/knowledge/knowledge-document";
 import { KnowledgeDashboard } from "@/components/knowledge/knowledge-dashboard";
 import { HelpTrigger } from "@/components/help";
@@ -60,7 +61,7 @@ export default function KnowledgePage() {
   const [entries, setEntries] = useState<KnowledgeEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [sidebarSearch, setSidebarSearch] = useState("");
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = usePersistentState<boolean>("osf-knowledge-sidebar-collapsed", false);
 
   const [viewMode, setViewMode] = useState<ViewMode>("dashboard");
   const [selectedEntry, setSelectedEntry] = useState<KnowledgeEntry | null>(null);
@@ -403,6 +404,8 @@ export default function KnowledgePage() {
                     value={newEntry.title}
                     onChange={(e) => setNewEntry((p) => ({ ...p, title: e.target.value }))}
                     placeholder="Entry title..."
+                    aria-label="New knowledge entry title"
+                    aria-invalid={!newEntry.title.trim()}
                     className="w-full rounded-md border border-border/50 bg-background px-3 py-2 text-sm outline-none focus:border-primary/50"
                   />
                   <div className="flex gap-2">
@@ -426,9 +429,15 @@ export default function KnowledgePage() {
                     value={newEntry.content}
                     onChange={(e) => setNewEntry((p) => ({ ...p, content: e.target.value }))}
                     placeholder="Content (Markdown-like formatting supported)..."
+                    aria-label="New knowledge entry content"
+                    aria-invalid={!newEntry.content.trim()}
                     rows={5}
                     className="w-full rounded-md border border-border/50 bg-background px-3 py-2 text-sm outline-none focus:border-primary/50 resize-y min-h-[80px]"
                   />
+                  <div className="space-y-1 text-meta" role="status">
+                    {!newEntry.title.trim() ? <p className="text-accent">Title is required.</p> : null}
+                    {!newEntry.content.trim() ? <p className="text-accent">Content is required before saving.</p> : null}
+                  </div>
                   <div className="flex justify-end gap-2">
                     <button
                       onClick={() => setShowNewForm(false)}
@@ -552,6 +561,24 @@ export default function KnowledgePage() {
                     {selectedEntry.title}
                   </h2>
                   <p className="mt-1 text-xs text-muted-foreground">{selectedEntry.category}</p>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => { void navigator.clipboard?.writeText(`${selectedEntry.title}\n\n${selectedEntry.content}`).catch(() => undefined); }}
+                      className="rounded border border-border px-2 py-0.5 text-meta text-muted-foreground hover:bg-muted hover:text-foreground"
+                      title="Copy this entry to the clipboard"
+                    >
+                      Copy entry
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => window.print()}
+                      className="rounded border border-border px-2 py-0.5 text-meta text-muted-foreground hover:bg-muted hover:text-foreground"
+                      title="Print or save this entry as PDF"
+                    >
+                      Print
+                    </button>
+                  </div>
                 </div>
                 {selectedEntry.tags && selectedEntry.tags.length > 0 && (
                   <div>

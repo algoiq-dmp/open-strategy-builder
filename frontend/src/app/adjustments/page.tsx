@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { AppShell } from "@/components/layout/app-shell";
 import {
   Button,
@@ -156,6 +157,35 @@ export default function AdjustmentsPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<AdjustmentRow | null>(null);
+  const [search, setSearch] = useState("");
+  const [typeFilter, setTypeFilter] = useState("all");
+  const [enabledFilter, setEnabledFilter] = useState("all");
+
+  const filteredTemplates = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return templates.filter((row) => {
+      if (typeFilter !== "all" && row.type !== typeFilter) return false;
+      if (enabledFilter === "enabled" && row.enabled === false) return false;
+      if (enabledFilter === "disabled" && row.enabled !== false) return false;
+      if (!q) return true;
+      return `${row.name || ""} ${row.action || ""} ${row.description || ""} ${row.type || ""} ${row.priority ?? ""}`
+        .toLowerCase()
+        .includes(q);
+    });
+  }, [templates, search, typeFilter, enabledFilter]);
+
+  const dependentTemplates = useMemo(
+    () =>
+      deleteTarget
+        ? templates.filter(
+            (t) =>
+              t.id !== deleteTarget.id &&
+              Array.isArray(t.dependencies) &&
+              t.dependencies.includes(deleteTarget.id),
+          )
+        : [],
+    [templates, deleteTarget],
+  );
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -320,8 +350,14 @@ export default function AdjustmentsPage() {
                   <div>
                     <PageHeader
                       helpTopic="adjustments-concept"
-                      title="Adjustment Studio"
-                      subtitle="Server-persisted reusable adjustment templates"
+                      title="Adjustments"
+                      subtitle="Server-persisted reusable adjustment template studio. Templates here are a shared library; per-strategy adjustment rules are authored in Builder Step 6 (Adjustments) and in the Kavach adjustment plan, and reusable risk envelopes live in Risk Templates."
+                      meta={
+                        <span>
+                          {templates.length} template{templates.length === 1 ? "" : "s"} · {templates.filter((t) => t.enabled !== false).length} enabled
+                          {!canWrite ? " · read-only role" : ""}
+                        </span>
+                      }
                       className="pb-0"
                     />
                   </div>
@@ -338,11 +374,27 @@ export default function AdjustmentsPage() {
               </StaggerItem>
 
               <StaggerItem>
-                <div className="grid grid-cols-5 gap-1.5">
+                <div
+                  data-testid="adjustments-callout"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-sm"
+                >
+                  <p className="text-muted-foreground">
+                    <span className="font-medium text-foreground">Looking for strategy-specific adjustments?</span>{" "}
+                    Author per-strategy rules in Builder Step 6 or use the Kavach plan; reusable risk envelopes live in Risk Templates.
+                  </p>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Link href="/builder?new=1" className="font-medium text-primary hover:underline">Open Builder</Link>
+                    <Link href="/rule-templates" className="text-primary hover:underline">Open Risk Templates</Link>
+                  </div>
+                </div>
+              </StaggerItem>
+
+              <StaggerItem>
+                <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 xl:grid-cols-5">
                   {adjustmentTypes.map((at) => (
                     <div key={at.value} className={`rounded border border-border/50 p-2 text-center ${at.color}`}>
                       <div className="text-sm font-semibold">{at.label}</div>
-                      <div className="text-meta opacity-70 mt-0.5">{at.description}</div>
+                      <div className="mt-0.5 text-meta opacity-70">{at.description}</div>
                     </div>
                   ))}
                 </div>
@@ -350,11 +402,60 @@ export default function AdjustmentsPage() {
 
               <StaggerItem>
                 {!canWrite && (
-                  <p className="mb-2 text-xs text-muted-foreground">
-                    Read-only view — creating, editing or enabling adjustment templates requires the
-                    trader role. Deleting requires the admin role.
+                  <p className="mb-2 flex items-center gap-2 text-xs text-muted-foreground">
+                    <Badge variant="neutral" size="sm">Read-only</Badge>
+                    Creating, editing or enabling adjustment templates requires trader or admin; deleting requires admin. You can still search and inspect templates.
                   </p>
                 )}
+
+                <div className="mb-2 flex flex-wrap items-center gap-2">
+                  <Input
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Search templates by name, action, description…"
+                    aria-label="Search adjustment templates"
+                    className="h-8 w-full sm:w-72"
+                  />
+                  <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Filter by type">
+                    {["all", ...adjustmentTypes.map((t) => t.value)].map((value) => (
+                      <button
+                        key={value}
+                        type="button"
+                        onClick={() => setTypeFilter(value)}
+                        aria-pressed={typeFilter === value}
+                        className={
+                          typeFilter === value
+                            ? "rounded-md bg-primary/15 px-2 py-1 text-meta font-medium text-primary"
+                            : "rounded-md px-2 py-1 text-meta text-muted-foreground hover:bg-muted hover:text-foreground"
+                        }
+                      >
+                        {value === "all" ? "All types" : adjustmentTypes.find((t) => t.value === value)?.label || value}
+                      </button>
+                    ))}
+                  </div>
+                  <select
+                    value={enabledFilter}
+                    onChange={(e) => setEnabledFilter(e.target.value)}
+                    aria-label="Filter by enabled state"
+                    className="h-8 rounded-md border border-border/50 bg-background px-2 text-sm outline-none"
+                  >
+                    <option value="all">All states</option>
+                    <option value="enabled">Enabled</option>
+                    <option value="disabled">Disabled</option>
+                  </select>
+                  <span className="text-meta text-muted-foreground">
+                    {filteredTemplates.length} of {templates.length} shown
+                  </span>
+                  {(search.trim() || typeFilter !== "all" || enabledFilter !== "all") && (
+                    <button
+                      type="button"
+                      onClick={() => { setSearch(""); setTypeFilter("all"); setEnabledFilter("all"); }}
+                      className="text-meta text-primary hover:underline"
+                    >
+                      Clear filters
+                    </button>
+                  )}
+                </div>
 
                 {showForm && canWrite && (
                   <Card className="mb-3 p-4">
@@ -491,12 +592,19 @@ export default function AdjustmentsPage() {
                 ) : templates.length === 0 ? (
                   <EmptyState
                     title="No adjustment templates"
-                    description="Create a reusable adjustment template to use in strategies."
+                    description="Create a reusable adjustment template to use in strategies, or author per-strategy adjustments in Builder Step 6."
+                    hint={canWrite ? "Example: SHIFT_ATM triggered by spot crossing a threshold with a cooling period." : undefined}
                     action={canWrite ? { label: "New Template", onClick: openCreate } : undefined}
                   />
+                ) : filteredTemplates.length === 0 ? (
+                  <EmptyState
+                    title="No adjustment templates match these filters"
+                    description="Try a different search or clear the filters. Strategy-specific adjustments remain available in Builder Step 6."
+                    action={{ label: "Clear filters", onClick: () => { setSearch(""); setTypeFilter("all"); setEnabledFilter("all"); } }}
+                  />
                 ) : (
-                  <div className="space-y-2">
-                    {templates.map((template) => {
+                  <div className="space-y-2" data-testid="adjustments-list">
+                    {filteredTemplates.map((template) => {
                       const triggerRules = collectTriggerRules(template.trigger);
                       const params = actionParamsOf(template);
                       const dependencies = Array.isArray(template.dependencies)
@@ -641,7 +749,11 @@ export default function AdjustmentsPage() {
         title="Delete adjustment template"
         message={
           deleteTarget
-            ? `Delete "${deleteTarget.name}"? Strategies referencing it may lose this adjustment.`
+            ? `Delete "${deleteTarget.name}"? Strategies referencing it may lose this adjustment.${
+                dependentTemplates.length > 0
+                  ? ` ${dependentTemplates.length} other template${dependentTemplates.length === 1 ? "" : "s"} depend${dependentTemplates.length === 1 ? "s" : ""} on it: ${dependentTemplates.map((t) => t.name).join(", ")}.`
+                  : ""
+              } This cannot be undone.`
             : ""
         }
         confirmLabel="Delete"

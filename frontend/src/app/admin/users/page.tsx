@@ -17,7 +17,27 @@ export default function AdminUsersPage() {
   const [form, setForm] = useState({ email: "", name: "", password: "", role: "viewer", desk: "Default" });
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [roleFilter, setRoleFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("all");
   const { addToast } = useToast();
+
+  const emailTrimmed = form.email.trim().toLowerCase();
+  const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailTrimmed);
+  const duplicateEmail = Boolean(emailValid && users.some((u) => String(u.email || "").toLowerCase() === emailTrimmed));
+  const passwordValid = form.password.length >= 8;
+  const nameValid = form.name.trim().length > 0;
+  const canCreate = emailValid && !duplicateEmail && passwordValid && nameValid;
+
+  const visibleUsers = useMemo(
+    () =>
+      users.filter((u) => {
+        if (roleFilter !== "all" && u.role !== roleFilter) return false;
+        if (statusFilter === "active" && !u.isActive) return false;
+        if (statusFilter === "inactive" && u.isActive) return false;
+        return true;
+      }),
+    [users, roleFilter, statusFilter],
+  );
 
   const load = async () => {
     setLoading(true);
@@ -39,9 +59,9 @@ export default function AdminUsersPage() {
   );
 
   const handleCreate = async () => {
-    if (!form.email || !form.name || !form.password) return;
+    if (!canCreate) return;
     try {
-      const user = await createUser(form);
+      const user = await createUser({ ...form, email: form.email.trim(), name: form.name.trim(), desk: form.desk.trim() || "Default" });
       if (user) {
         setUsers((prev) => [user, ...prev]);
         setSelectedId(user.id);
@@ -49,7 +69,9 @@ export default function AdminUsersPage() {
         setShowNew(false);
         addToast({ title: "Success", message: "User created", type: "success" });
       }
-    } catch { addToast({ title: "Error", message: "Failed to create user", type: "error" }); }
+    } catch (err) {
+      addToast({ title: "Error", message: err instanceof Error && err.message ? err.message : "Failed to create user", type: "error" });
+    }
   };
 
   const handleToggleActive = async (u: AdminUser) => {
@@ -76,10 +98,19 @@ export default function AdminUsersPage() {
           <div className="w-full space-y-4" data-testid="admin-users-layout">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <PageHeader helpTopic="user-management" title="User Management" className="pb-0" />
-                <p className="mt-0.5 text-meta text-muted-foreground">
-                  {loading ? "Loading users…" : `${users.length} user${users.length === 1 ? "" : "s"}`}
-                </p>
+                <PageHeader
+                  helpTopic="user-management"
+                  title="User Management"
+                  subtitle="Create accounts, assign roles and desks, and deactivate or delete users. Role changes take effect from the server-side account record; passwords are never displayed. Deactivate a user when you may need to restore access later; deletion is permanent."
+                  meta={
+                    <span>
+                      {loading
+                        ? "Loading users…"
+                        : `${visibleUsers.length} of ${users.length} user${users.length === 1 ? "" : "s"} shown · ${users.filter((u) => u.isActive).length} active · ${users.filter((u) => !u.isActive).length} inactive`}
+                    </span>
+                  }
+                  className="pb-0"
+                />
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <input
@@ -89,27 +120,70 @@ export default function AdminUsersPage() {
                   aria-label="Search users"
                   className="h-8 w-48 rounded-md border border-border/50 bg-background px-2.5 text-sm outline-none focus:border-primary/50"
                 />
+                <select
+                  value={roleFilter}
+                  onChange={(e) => setRoleFilter(e.target.value)}
+                  aria-label="Filter users by role"
+                  className="h-8 rounded-md border border-border/50 bg-background px-2 text-sm outline-none focus:border-primary/50"
+                >
+                  <option value="all">All roles</option>
+                  {["admin", "risk_approver", "trader", "analyst", "viewer"].map((role) => (
+                    <option key={role} value={role}>{role.replace("_", " ")}</option>
+                  ))}
+                </select>
+                <select
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                  aria-label="Filter users by status"
+                  className="h-8 rounded-md border border-border/50 bg-background px-2 text-sm outline-none focus:border-primary/50"
+                >
+                  <option value="all">All status</option>
+                  <option value="active">Active</option>
+                  <option value="inactive">Inactive</option>
+                </select>
+                {(roleFilter !== "all" || statusFilter !== "all" || search.trim()) && (
+                  <button
+                    type="button"
+                    onClick={() => { setRoleFilter("all"); setStatusFilter("all"); setSearch(""); }}
+                    className="text-meta text-primary hover:underline"
+                  >
+                    Clear filters
+                  </button>
+                )}
                 <Button size="sm" onClick={() => setShowNew(!showNew)}>+ Add User</Button>
               </div>
             </div>
 
             {showNew && (
-              <SlideUp className="rounded-lg border border-border/50 bg-[hsl(var(--surface))] p-3 space-y-2">
+              <SlideUp className="space-y-2 rounded-lg border border-border/50 bg-[hsl(var(--surface))] p-3">
                 <p className="text-sm font-semibold text-foreground">Create user</p>
                 <div className="grid grid-cols-1 gap-2 md:grid-cols-2 2xl:grid-cols-4">
-                  <input value={form.name} onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))} placeholder="Name" className="h-8 rounded-md border border-border/50 bg-background px-2.5 text-sm outline-none focus:border-primary/50" />
-                  <input value={form.email} onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))} placeholder="Email" className="h-8 rounded-md border border-border/50 bg-background px-2.5 text-sm outline-none focus:border-primary/50" />
-                  <input value={form.password} onChange={(e) => setForm((p) => ({ ...p, password: e.target.value }))} type="password" placeholder="Password" className="h-8 rounded-md border border-border/50 bg-background px-2.5 text-sm outline-none focus:border-primary/50" />
+                  <input value={form.name} onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))} placeholder="Name" aria-label="New user name" aria-invalid={!nameValid} autoComplete="off" className="h-8 rounded-md border border-border/50 bg-background px-2.5 text-sm outline-none focus:border-primary/50" />
+                  <input value={form.email} onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))} placeholder="Email" type="email" aria-label="New user email" aria-invalid={!emailValid || duplicateEmail} autoComplete="off" className="h-8 rounded-md border border-border/50 bg-background px-2.5 text-sm outline-none focus:border-primary/50" />
+                  <input value={form.password} onChange={(e) => setForm((p) => ({ ...p, password: e.target.value }))} type="password" placeholder="Password (min 8 characters)" aria-label="New user password" aria-invalid={!passwordValid} autoComplete="new-password" className="h-8 rounded-md border border-border/50 bg-background px-2.5 text-sm outline-none focus:border-primary/50" />
                   <div className="flex gap-2">
                     <select value={form.role} onChange={(e) => setForm((p) => ({ ...p, role: e.target.value }))} aria-label="Role" className="h-8 flex-1 rounded-md border border-border/50 bg-background px-2.5 text-sm outline-none">
                       <option value="viewer">Viewer</option><option value="analyst">Analyst</option><option value="trader">Trader</option><option value="risk_approver">Risk Approver</option><option value="admin">Admin</option>
                     </select>
-                    <input value={form.desk} onChange={(e) => setForm((p) => ({ ...p, desk: e.target.value }))} placeholder="Desk" className="h-8 flex-1 rounded-md border border-border/50 bg-background px-2.5 text-sm outline-none focus:border-primary/50" />
+                    <input value={form.desk} onChange={(e) => setForm((p) => ({ ...p, desk: e.target.value }))} placeholder="Desk" aria-label="Desk" className="h-8 flex-1 rounded-md border border-border/50 bg-background px-2.5 text-sm outline-none focus:border-primary/50" />
                   </div>
+                </div>
+                <div className="space-y-1 text-meta">
+                  {!nameValid ? <p className="text-destructive">Name is required.</p> : null}
+                  {!emailValid ? <p className="text-destructive">Enter a valid email address.</p> : null}
+                  {duplicateEmail ? <p className="text-destructive">A user with this email already exists.</p> : null}
+                  {!passwordValid ? <p className="text-destructive">Password must be at least 8 characters.</p> : null}
                 </div>
                 <div className="flex justify-end gap-2">
                   <Button size="sm" variant="ghost" onClick={() => setShowNew(false)}>Cancel</Button>
-                  <Button size="sm" onClick={handleCreate} disabled={!form.email || !form.name || !form.password}>Create</Button>
+                  <Button
+                    size="sm"
+                    onClick={handleCreate}
+                    disabled={!canCreate}
+                    title={!canCreate ? "Fix the highlighted fields before creating the user" : "Create the user account"}
+                  >
+                    Create
+                  </Button>
                 </div>
               </SlideUp>
             )}
@@ -118,7 +192,7 @@ export default function AdminUsersPage() {
               <Card className="overflow-hidden p-0" data-zone="table">
                 <DataTable
                   tableId="admin-users"
-                  rows={users}
+                  rows={visibleUsers}
                   loading={loading}
                   rowKey={(u) => u.id}
                   caption="Platform users"
@@ -251,13 +325,26 @@ export default function AdminUsersPage() {
                     </dl>
 
                     <div className="flex flex-wrap gap-2">
-                      <Button size="sm" variant="outline" onClick={() => void handleToggleActive(selectedUser)}>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => void handleToggleActive(selectedUser)}
+                        title={selectedUser.isActive ? "Block sign-in without deleting history" : "Restore sign-in access"}
+                      >
                         {selectedUser.isActive ? "Deactivate user" : "Activate user"}
                       </Button>
-                      <Button size="sm" variant="destructive" onClick={() => setDeleteTarget(selectedUser.id)}>
+                      <Button
+                        size="sm"
+                        variant="destructive"
+                        onClick={() => setDeleteTarget(selectedUser.id)}
+                        title="Permanent — prefer Deactivate user if you may need to restore access"
+                      >
                         Delete user
                       </Button>
                     </div>
+                    <p className="text-meta text-muted-foreground">
+                      Prefer deactivation when the account may be needed again. Deletion is permanent; role changes take effect on the user&apos;s next authenticated request.
+                    </p>
                   </div>
                 ) : (
                   <p className="text-xs text-muted-foreground">
@@ -274,7 +361,7 @@ export default function AdminUsersPage() {
         onClose={() => setDeleteTarget(null)}
         onConfirm={() => { if (deleteTarget) handleDelete(deleteTarget); }}
         title="Delete User"
-        message="Are you sure you want to delete this user? This action cannot be undone."
+        message="Delete this user account permanently? This cannot be undone and removes the account from future sign-ins. Consider deactivating instead if you may need the account later."
       />
     </>
   );
