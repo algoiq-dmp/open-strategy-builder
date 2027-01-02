@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { useAuth } from "@/lib/auth-context";
 import {
@@ -110,6 +110,10 @@ function WorkflowBox({
 
 export function HeroSection() {
   const prefersReducedMotion = useReducedMotion();
+  // Render ambient particles only after mount so server HTML always matches
+  // the first client render (and reduced-motion users never see them).
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   const { isAuthenticated, user, hasAccess } = useAuth();
   const canAuthor = hasAccess("trader");
   const primaryCtas = [
@@ -148,7 +152,7 @@ export function HeroSection() {
         }}
       />
 
-      {!prefersReducedMotion
+      {mounted && !prefersReducedMotion
         ? particlePositions.map((p, i) => (
             <motion.div
               key={i}
