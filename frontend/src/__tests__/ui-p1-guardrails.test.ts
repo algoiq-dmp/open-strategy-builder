@@ -110,11 +110,17 @@ describe("P1 UI workspace guardrails", () => {
     expect(panel).toContain("2xl:block");
     expect(panel).toContain("buildBuilderSummary");
     expect(panel).toContain("Test &amp; Validate");
+    // Sprint 5 Builder redesign: full-width stack and 2-column grid step
+    // layouts replace the old single-column max-width constraint.
     const stepsDir = path.resolve(root, "src/components/builder/steps");
     const stepFiles = fs.readdirSync(stepsDir).filter((f) => f.endsWith(".tsx"));
-    const widened = stepFiles.filter((f) =>
-      /max-w-(3xl|4xl|5xl) 2xl:max-w-none/.test(fs.readFileSync(path.join(stepsDir, f), "utf8")),
+    const redesigned = stepFiles.filter((f) =>
+      /<StepContainer layout="(grid|stack)"/.test(fs.readFileSync(path.join(stepsDir, f), "utf8")),
     );
-    expect(widened.length).toBeGreaterThanOrEqual(10);
+    expect(redesigned.length).toBeGreaterThanOrEqual(10);
+    const stepContainer = read("src/components/builder/step-container.tsx");
+    expect(stepContainer).toContain('layout?: "grid" | "stack"');
+    expect(stepContainer).toContain("xl:grid-cols-2");
+    expect(stepContainer).toContain("builder-step-card");
   });
 });

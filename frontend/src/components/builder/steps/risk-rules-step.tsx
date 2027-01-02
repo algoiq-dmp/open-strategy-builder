@@ -49,7 +49,7 @@ export function RiskRulesStep() {
   const builderReadiness = useMemo(() => buildBuilderSummary(strategy).readiness, [strategy]);
 
   return (
-    <StepContainer className="space-y-6 max-w-4xl 2xl:max-w-none">
+    <StepContainer layout="grid">
       <div>
         <div className="flex items-center gap-2">
           <h2 className="text-xl font-bold text-foreground">Risk Rules</h2>
@@ -60,9 +60,12 @@ export function RiskRulesStep() {
         </p>
       </div>
 
-      <MasterRiskGovernanceSection strategyId={savedStrategyId || undefined} />
+      <div className="xl:col-span-2">
+        <MasterRiskGovernanceSection strategyId={savedStrategyId || undefined} />
+      </div>
 
       <AiSuggestPanel
+        className="xl:col-span-2"
         title="Suggest risk parameters"
         description="Advisory JSON from the LLM. Apply the values you agree with in the controls below."
         run={() => LLMService.suggestRiskRules(strategy as unknown as Record<string, unknown>)}
@@ -111,7 +114,7 @@ export function RiskRulesStep() {
         <KavachAdjustmentRulesSection strategyId={strategy.id} />
       )}
 
-      <StepCard delay={0.05}>
+      <StepCard delay={0.05} defaultOpen>
       <Card>
         <CardHeader>
           <CardTitle className="text-sm font-medium">Stop Loss</CardTitle>

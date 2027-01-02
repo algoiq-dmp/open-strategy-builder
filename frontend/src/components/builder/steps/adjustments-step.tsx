@@ -397,7 +397,7 @@ export function AdjustmentsStep() {
   };
 
   return (
-    <StepContainer className="space-y-6 max-w-5xl 2xl:max-w-none">
+    <StepContainer layout="stack">
       <div>
         <div className="flex items-center gap-2">
           <h2 className="text-xl font-bold text-foreground">Adjustment Studio</h2>
@@ -408,7 +408,7 @@ export function AdjustmentsStep() {
         </p>
       </div>
 
-      <StepCard delay={0.05}>
+      <StepCard delay={0.05} defaultOpen>
       <Card>
         <CardHeader>
           <CardTitle className="text-sm font-medium">Adjustment Templates</CardTitle>

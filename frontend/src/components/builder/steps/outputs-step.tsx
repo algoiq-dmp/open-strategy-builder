@@ -398,7 +398,7 @@ export function OutputsStep() {
   };
 
   return (
-    <StepContainer className="space-y-6 max-w-3xl 2xl:max-w-none">
+    <StepContainer layout="grid">
       <div>
         <div className="flex items-center gap-2">
           <h2 className="text-xl font-bold text-foreground">Generate Outputs</h2>
@@ -409,7 +409,7 @@ export function OutputsStep() {
         </p>
       </div>
 
-      <StepCard delay={0.05}>
+      <StepCard delay={0.05} defaultOpen>
       <Card>
         <CardHeader>
           <CardTitle className="text-sm font-medium">Strategy Definition Package</CardTitle>
@@ -516,7 +516,7 @@ export function OutputsStep() {
       </StepCard>
 
       {outputs && outputsAreStale && (
-        <StepCard delay={0.08}>
+        <StepCard delay={0.08} className="xl:col-span-2">
           <Card className="border-accent/40 bg-accent/5">
             <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
               <div role="alert" className="text-xs text-foreground">
@@ -650,7 +650,7 @@ export function OutputsStep() {
           </Card>
           </StepCard>
 
-          <StepCard delay={0.2}>
+          <StepCard delay={0.2} className="xl:col-span-2">
           <Card>
             <CardHeader>
               <CardTitle className="text-sm font-medium flex items-center gap-2">

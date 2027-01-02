@@ -1,7 +1,7 @@
 "use client";
 
-import React from "react";
-import { AlertTriangle, ArrowRight, Gauge } from "lucide-react";
+import React, { useState } from "react";
+import { AlertTriangle, ArrowRight, ChevronDown, Gauge } from "lucide-react";
 import { StatusBadge, type StatusTone } from "@/components/ui/status-badge";
 import {
   builderBlockerAction,
@@ -105,125 +105,155 @@ export function BuilderReadinessSection({
   const capLabel = builderCapReasonLabel(readiness.capReasonCode);
   const runtimeLabel = runtimePending ? "Checking…" : builderRuntimeEvidenceLabel(readiness.runtimeEvidenceStatus);
   const runtimeDetail = runtimeDetailText(readiness, runtimeEvidence, runtimePending, savedStrategyId);
+  const [expanded, setExpanded] = useState(true);
 
   return (
     <section
       data-testid="builder-readiness-section"
-      className="rounded-lg border border-border/60 bg-background/40 p-3"
+      className="rounded-lg border border-border/60 bg-background/40"
     >
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5">
-          <Gauge className="h-4 w-4 text-primary" aria-hidden="true" />
-          <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+      <div className="flex items-center justify-between gap-2 px-2.5 py-2">
+        <button
+          type="button"
+          onClick={() => setExpanded((value) => !value)}
+          aria-expanded={expanded}
+          aria-label="Toggle builder readiness details"
+          className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
+        >
+          <ChevronDown
+            className={`h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform ${expanded ? "" : "-rotate-90"}`}
+            aria-hidden="true"
+          />
+          <Gauge className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+          <p className="truncate text-xs font-semibold uppercase tracking-normal text-muted-foreground">
             Builder readiness
           </p>
-        </div>
+          {!expanded ? (
+            <span className="ml-auto shrink-0 font-mono text-sm font-semibold tabular-nums text-foreground">
+              {readiness.score}
+            </span>
+          ) : null}
+        </button>
         <StatusBadge
           tone={BAND_TONE[readiness.scoreBand]}
           label={readiness.scoreLabel}
           tooltip="Advisory Strategy Builder configuration score with Kavach and adjustment trades"
+          className="shrink-0"
         />
       </div>
 
       <div
-        data-testid="builder-readiness-score"
-        aria-label={`Builder readiness ${readiness.score} out of 100, ${readiness.scoreLabel}`}
-        className="mt-2 flex items-baseline gap-1.5"
+        style={{
+          display: "grid",
+          gridTemplateRows: expanded ? "1fr" : "0fr",
+          transition: "grid-template-rows 180ms ease",
+        }}
       >
-        <span className="font-mono text-2xl font-semibold tabular-nums text-foreground">
-          {readiness.score}
-        </span>
-        <span className="text-meta text-muted-foreground">/ 100</span>
-        {readiness.capped ? (
-          <span className="ml-auto text-meta text-muted-foreground">raw {readiness.rawScore}</span>
-        ) : null}
-      </div>
+        <div style={{ minHeight: 0, overflow: "hidden" }} inert={expanded ? undefined : true}>
+          <div className="px-2.5 pb-2.5">
+            <div
+              data-testid="builder-readiness-score"
+              aria-label={`Builder readiness ${readiness.score} out of 100, ${readiness.scoreLabel}`}
+              className="flex items-baseline gap-1.5"
+            >
+              <span className="font-mono text-xl font-semibold tabular-nums text-foreground">
+                {readiness.score}
+              </span>
+              <span className="text-meta text-muted-foreground">/ 100</span>
+              {readiness.capped ? (
+                <span className="ml-auto text-meta text-muted-foreground">raw {readiness.rawScore}</span>
+              ) : null}
+            </div>
 
-      <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-muted" aria-hidden="true">
-        <div
-          className="h-full rounded-full bg-primary transition-[width] duration-300"
-          style={{ width: `${Math.max(3, Math.min(100, readiness.score))}%` }}
-        />
-      </div>
+            <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-muted" aria-hidden="true">
+              <div
+                className="h-full rounded-full bg-primary transition-[width] duration-300"
+                style={{ width: `${Math.max(3, Math.min(100, readiness.score))}%` }}
+              />
+            </div>
 
-      <dl className="mt-3 space-y-1.5">
-        {BREAKDOWN_ROWS.map((row) => (
-          <div key={row.key} className="flex items-center justify-between gap-2">
-            <dt className="text-meta text-muted-foreground">{row.label}</dt>
-            <dd className="font-mono text-sm tabular-nums text-foreground">
-              {readiness.scoreBreakdown[row.key]}
-              <span className="text-meta text-muted-foreground">/{row.max}</span>
-            </dd>
-          </div>
-        ))}
-      </dl>
+            <dl className="mt-2 grid grid-cols-1 gap-1">
+              {BREAKDOWN_ROWS.map((row) => (
+                <div key={row.key} className="flex items-center justify-between gap-2">
+                  <dt className="text-meta text-muted-foreground">{row.label}</dt>
+                  <dd className="font-mono text-sm tabular-nums text-foreground">
+                    {readiness.scoreBreakdown[row.key]}
+                    <span className="text-meta text-muted-foreground">/{row.max}</span>
+                  </dd>
+                </div>
+              ))}
+            </dl>
 
-      {readiness.capped && capLabel ? (
-        <p
-          data-testid="builder-readiness-cap"
-          className="mt-3 flex items-start gap-1.5 rounded-md border border-accent/30 bg-accent/10 p-2 text-meta text-foreground"
-        >
-          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
-          <span>
-            Capped at {readiness.score}: {capLabel}.
-          </span>
-        </p>
-      ) : null}
+            {readiness.capped && capLabel ? (
+              <p
+                data-testid="builder-readiness-cap"
+                className="mt-2 flex items-start gap-1.5 rounded-md border border-accent/30 bg-accent/10 p-1.5 text-meta text-foreground"
+              >
+                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
+                <span>
+                  Capped at {readiness.score}: {capLabel}.
+                </span>
+              </p>
+            ) : null}
 
-      <div className="mt-3 border-t border-border/50 pt-3">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-meta text-muted-foreground">Kuber Alpha adjustment trades</span>
-          <StatusBadge
-            tone={RUNTIME_TONE[readiness.runtimeEvidenceStatus]}
-            label={runtimeLabel}
-            size="sm"
-          />
-        </div>
-        <p data-testid="builder-readiness-runtime-detail" className="mt-1 break-words text-meta text-muted-foreground">
-          {runtimeDetail}
-        </p>
-      </div>
-
-      {blockers.length > 0 ? (
-        <div data-testid="builder-readiness-blockers" className="mt-3 border-t border-border/50 pt-3">
-          <p className="text-meta font-semibold uppercase tracking-wider text-muted-foreground">
-            Readiness blockers
-          </p>
-          <ul className="mt-1.5 space-y-1">
-            {shownBlockers.map((blocker, index) => (
-              <li key={`${blocker.code}-${index}`} className="flex items-start gap-1.5">
-                <AlertTriangle
-                  className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${
-                    blocker.step ? "text-accent" : "text-destructive"
-                  }`}
-                  aria-hidden="true"
+            <div className="mt-2 border-t border-border/50 pt-2">
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <span className="text-meta text-muted-foreground">Kuber Alpha adjustment trades</span>
+                <StatusBadge
+                  tone={RUNTIME_TONE[readiness.runtimeEvidenceStatus]}
+                  label={runtimeLabel}
+                  size="sm"
+                  className="shrink-0"
                 />
-                {blocker.step && onNavigateStep ? (
-                  <button
-                    type="button"
-                    onClick={() => onNavigateStep(blocker.step as number)}
-                    className="group inline-flex min-w-0 items-start gap-1 text-left text-meta text-foreground underline-offset-2 hover:underline"
-                  >
-                    <span className="break-words">{blocker.message}</span>
-                    <ArrowRight className="mt-0.5 h-3 w-3 shrink-0 text-muted-foreground group-hover:text-primary" aria-hidden="true" />
-                  </button>
-                ) : (
-                  <span className="break-words text-meta text-foreground">{blocker.message}</span>
-                )}
-              </li>
-            ))}
-          </ul>
-          {hiddenCount > 0 ? (
-            <p className="mt-1.5 text-meta text-muted-foreground">
-              +{hiddenCount} more readiness blocker{hiddenCount === 1 ? "" : "s"}.
-            </p>
-          ) : null}
+              </div>
+              <p data-testid="builder-readiness-runtime-detail" className="mt-1 break-words text-meta text-muted-foreground">
+                {runtimeDetail}
+              </p>
+            </div>
+
+            {blockers.length > 0 ? (
+              <div data-testid="builder-readiness-blockers" className="mt-2 border-t border-border/50 pt-2">
+                <p className="text-meta font-semibold uppercase tracking-wider text-muted-foreground">
+                  Readiness blockers
+                </p>
+                <ul className="mt-1 space-y-1">
+                  {shownBlockers.map((blocker, index) => (
+                    <li key={`${blocker.code}-${index}`} className="flex items-start gap-1.5">
+                      <AlertTriangle
+                        className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${
+                          blocker.step ? "text-accent" : "text-destructive"
+                        }`}
+                        aria-hidden="true"
+                      />
+                      {blocker.step && onNavigateStep ? (
+                        <button
+                          type="button"
+                          onClick={() => onNavigateStep(blocker.step as number)}
+                          className="group inline-flex min-w-0 items-start gap-1 text-left text-meta text-foreground underline-offset-2 hover:underline"
+                        >
+                          <span className="break-words">{blocker.message}</span>
+                          <ArrowRight className="mt-0.5 h-3 w-3 shrink-0 text-muted-foreground group-hover:text-primary" aria-hidden="true" />
+                        </button>
+                      ) : (
+                        <span className="break-words text-meta text-foreground">{blocker.message}</span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+                {hiddenCount > 0 ? (
+                  <p className="mt-1 text-meta text-muted-foreground">
+                    +{hiddenCount} more readiness blocker{hiddenCount === 1 ? "" : "s"}.
+                  </p>
+                ) : null}
+              </div>
+            ) : (
+              <p data-testid="builder-readiness-clear" className="mt-2 border-t border-border/50 pt-2 text-meta text-market-bullish">
+                No readiness blockers detected.
+              </p>
+            )}
+          </div>
         </div>
-      ) : (
-        <p data-testid="builder-readiness-clear" className="mt-3 border-t border-border/50 pt-3 text-meta text-market-bullish">
-          No readiness blockers detected.
-        </p>
-      )}
+      </div>
     </section>
   );
 }

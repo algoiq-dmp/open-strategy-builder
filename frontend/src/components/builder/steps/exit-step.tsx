@@ -101,7 +101,7 @@ export function ExitStep() {
   };
 
   return (
-    <StepContainer className="space-y-6 max-w-3xl 2xl:max-w-none">
+    <StepContainer layout="grid">
       <div>
         <div className="flex items-center gap-2">
           <h2 className="text-xl font-bold text-foreground">Exit Builder</h2>
@@ -112,7 +112,7 @@ export function ExitStep() {
         </p>
       </div>
 
-      <Card>
+      <Card className="xl:col-span-2">
         <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
           <div>
             <Label htmlFor="exit-enabled">Enable exit rules</Label>
@@ -128,7 +128,7 @@ export function ExitStep() {
         </CardContent>
       </Card>
 
-      <StepCard delay={0.05}>
+      <StepCard delay={0.05} defaultOpen>
       <Card>
         <CardHeader>
           <CardTitle className="text-sm font-medium">Exit Type</CardTitle>
@@ -328,7 +328,7 @@ export function ExitStep() {
       </Card>
       </StepCard>
 
-      <div className="flex items-center justify-between">
+      <div className="hidden items-center justify-between">
         <Button variant="ghost" onClick={prevStep}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="15 18 9 12 15 6" /></svg>
           Back

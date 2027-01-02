@@ -11,8 +11,11 @@ export function HelpButton() {
   const pathname = usePathname();
 
   // The public /strategy-factory microsite owns its own documentation and light
-  // surface; the app help FAB must not overlap it.
+  // surface; the app help FAB must not overlap it. The Builder provides step
+  // help triggers in its sticky toolbar, so hide the FAB there to keep the
+  // sticky bottom navigation (Next / Finish & Save) unobstructed.
   if ((pathname ?? "").startsWith("/strategy-factory")) return null;
+  if ((pathname ?? "") === "/builder" || (pathname ?? "").startsWith("/builder/")) return null;
 
   const topic = getHelpTopicForPath(pathname);
 

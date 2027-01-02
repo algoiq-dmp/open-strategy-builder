@@ -48,7 +48,7 @@ export function HedgeStep() {
   const { hedge } = strategy;
 
   return (
-    <StepContainer className="space-y-6 max-w-3xl 2xl:max-w-none">
+    <StepContainer layout="grid">
       <div>
         <div className="flex items-center gap-2">
           <h2 className="text-xl font-bold text-foreground">Hedge Builder</h2>
@@ -59,7 +59,7 @@ export function HedgeStep() {
         </p>
       </div>
 
-      <StepCard delay={0.05}>
+      <StepCard delay={0.05} defaultOpen>
       <Card>
         <CardHeader>
           <CardTitle className="text-sm font-medium">Hedge Type</CardTitle>
@@ -149,7 +149,7 @@ export function HedgeStep() {
       </StepCard>
       )}
 
-      <StepCard delay={0.12}>
+      <StepCard delay={0.12} className="xl:col-span-2">
       <Card>
         <CardHeader>
           <CardTitle className="text-sm font-medium">Re-hedge Rules &amp; Parameters</CardTitle>
@@ -270,7 +270,7 @@ export function HedgeStep() {
       </Card>
       </StepCard>
 
-      <div className="flex items-center justify-between">
+      <div className="hidden items-center justify-between">
         <Button variant="ghost" onClick={prevStep}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="15 18 9 12 15 6" /></svg>
           Back

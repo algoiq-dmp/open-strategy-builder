@@ -106,7 +106,7 @@ export function LegBuilderStep() {
   };
 
   return (
-    <StepContainer className="space-y-6 max-w-5xl 2xl:max-w-none">
+    <StepContainer layout="stack">
       <div className="flex items-center justify-between">
         <div>
           <div className="flex items-center gap-2">
@@ -152,7 +152,7 @@ export function LegBuilderStep() {
 
       <div className="space-y-3">
         {legs.length === 0 && (
-          <StepCard delay={0.05}>
+          <StepCard delay={0.05} defaultOpen>
           <Card>
             <CardContent className="py-8 text-center">
               <p className="text-sm text-muted-foreground mb-3">No legs defined yet.</p>

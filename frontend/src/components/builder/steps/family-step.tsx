@@ -128,7 +128,7 @@ export function FamilyStep() {
   };
 
   return (
-    <StepContainer className="space-y-6 max-w-4xl 2xl:max-w-none">
+    <StepContainer layout="grid">
       <div>
         <div className="flex items-center gap-2">
           <h2 className="text-xl font-bold text-foreground">Strategy Family</h2>
@@ -139,45 +139,43 @@ export function FamilyStep() {
         </p>
       </div>
 
-      <StepCard delay={0.05}>
+      <StepCard delay={0.05} defaultOpen>
       <Card>
         <CardHeader>
           <CardTitle className="text-sm font-medium">Select Family</CardTitle>
           <CardDescription>Choose a pre-configured strategy template or start from scratch</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {strategyFamilies.map((fam) => (
               <button
                 key={fam.id}
+                type="button"
                 onClick={() => handleSelectFamily(fam.id)}
                 disabled={!fam.supported}
-                className={`rounded-lg border p-4 text-left transition-all ${
+                title={fam.description + (fam.defaultLegs.length > 0 ? ` · ${fam.defaultLegs.map((l) => `${l.action} ${l.side}`).join(", ")}` : "")}
+                className={`rounded-lg border p-2.5 text-left transition-all ${
                   !fam.supported
-                    ? "opacity-40 cursor-not-allowed border-border"
+                    ? "cursor-not-allowed border-border opacity-40"
                     : info.family === fam.id
-                    ? "border-primary bg-primary/5"
-                    : "border-border hover:border-muted-foreground"
+                      ? "border-primary bg-primary/5"
+                      : "border-border hover:border-muted-foreground"
                 }`}
               >
-                <div className="flex items-center gap-3 mb-2">
-                  <div className={`${info.family === fam.id && fam.supported ? "text-primary" : "text-muted-foreground"}`}>
+                <div className="mb-1 flex items-center gap-1.5">
+                  <div className={`shrink-0 ${info.family === fam.id && fam.supported ? "text-primary" : "text-muted-foreground"}`}>
                     {familyIcons[fam.icon] || familyIcons.custom}
                   </div>
-                  <span className={`text-sm font-semibold ${info.family === fam.id && fam.supported ? "text-primary" : "text-foreground"}`}>
+                  <span className={`truncate text-sm font-semibold leading-tight ${info.family === fam.id && fam.supported ? "text-primary" : "text-foreground"}`}>
                     {fam.label}
                   </span>
                   {!fam.supported && <Badge variant="neutral" size="sm">Soon</Badge>}
                 </div>
-                <p className="text-xs text-muted-foreground">{fam.description}</p>
+                <p className="line-clamp-2 text-meta leading-4 text-muted-foreground">{fam.description}</p>
                 {fam.supported && fam.defaultLegs.length > 0 && (
-                  <div className="mt-2 flex flex-wrap gap-1">
-                    {fam.defaultLegs.map((leg, i) => (
-                      <Badge key={i} variant="outline" size="sm">
-                        {leg.action} {leg.side}
-                      </Badge>
-                    ))}
-                  </div>
+                  <p className="mt-1 text-meta text-muted-foreground">
+                    {fam.defaultLegs.length} leg{fam.defaultLegs.length === 1 ? "" : "s"} · {fam.defaultLegs.map((leg) => `${leg.action} ${leg.side}`).join(" / ")}
+                  </p>
                 )}
               </button>
             ))}
@@ -249,7 +247,7 @@ export function FamilyStep() {
       </Card>
       </StepCard>
 
-      <StepCard delay={0.12}>
+      <StepCard delay={0.12} className="xl:col-span-2" collapsible={false}>
         <MarketEligibilitySection />
       </StepCard>
 
@@ -307,7 +305,7 @@ export function FamilyStep() {
         <KbSuggestions searchTerm={info.family.replace(/_/g, " ")} />
       )}
 
-      <div className="flex items-center justify-between">
+      <div className="hidden items-center justify-between">
         <div />
         <Button onClick={nextStep} size="lg">
           Continue to Leg Builder

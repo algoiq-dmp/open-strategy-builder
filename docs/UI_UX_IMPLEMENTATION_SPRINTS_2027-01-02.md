@@ -12,7 +12,8 @@
 | **Sprint 2** | Detail, data & access workspaces | Compare; Import; Legacy Templates; Strategy dossier; Testing detail; Login | ✅ Delivered in this pass (commit follows) |
 | **Sprint 2 (remaining)** | Other detail/admin/config pages | Rule Templates; External Sources list/detail; Versions; Adjustments; Library; Compiler sessions list/detail; Backtest; Knowledge; Docs hub/article; Connectivity; Admin overview / Users / Roles | ✅ Delivered (this pass; commit follows) |
 | **Sprint 3** | Public marketing surfaces, legacy redirects & content polish | `/strategy-factory/**` pages, `/about`, `/guidelines`, redirect routes, shared boundary/copy/print helpers | ✅ Delivered |
-| **Sprint 4** | Accessibility focus management, residual audit closure & regression gates | AppFrame route focus, Builder step focus, custom header info, Knowledge `/` shortcut, architecture ownership diagram, public-route E2E spec | ✅ Delivered (this pass; commit follows) |
+| **Sprint 4** | Accessibility focus management, residual audit closure & regression gates | AppFrame route focus, Builder step focus, custom header info, Knowledge `/` shortcut, architecture ownership diagram, public-route E2E spec | ✅ Delivered |
+| **Sprint 5** | Manual Strategy Builder scroll-reduction redesign | Two-column step canvas, compact card density, sticky step header, hidden duplicate continue rows, compact family cards, FAB overlap fix, builder E2E gate | ✅ Delivered (this pass) |
 
 ## Sprint 1 implemented items
 
@@ -180,6 +181,17 @@
 ### Regression gates
 - New Playwright spec `frontend/e2e/sprint3-public-routes.spec.ts`: visits all 17 public/marketing routes (including all `/strategy-factory/**` pages, `/about`, `/guidelines`), checks h1, route markers, page errors and horizontal overflow; checks `/` redirect and query preservation through `/library/components` and `/compiler` login redirects.
 - New guardrail test `frontend/src/__tests__/ui-ux-sprint4-2027-01-02.test.ts`.
+
+## Sprint 5 implemented items — Manual Strategy Builder redesign
+
+See `docs/UI_UX_SPRINT5_BUILDER_REDESIGN_2027-01-02.md` for concept and live measurements.
+- `StepContainer` now supports `layout="grid"` (two columns on xl+) and `layout="stack"`; all 10 steps adopt the layout. Wide cards span both columns; Leg Builder and Adjustment Studio remain stack.
+- Sticky step toolbar shows step counter/title/help/info; repeated in-step intro hidden inside the live workspace via scoped CSS module; card padding/spacing compacted.
+- Duplicate in-step Continue/Back footer rows hidden (sticky bottom nav authoritative); family cards compacted; validation alert compacted.
+- Floating Help FAB hidden on `/builder` to stop it covering the sticky Next/Finish & Save navigation.
+- Step-change focus now applies on incoming region animation completion (fixes focus landing on exiting node).
+- Live measurements (step 1): first grid pass 1658px → compaction 1215px; final combined redesign (with collapsible sections) fits the viewport at 1440×900 (667px content / 667px client, no inner scroll) and 1920×1080 (828/828); step 2 Leg Builder 982/826; two cards side-by-side, zero horizontal overflow.
+- New tests: `ui-ux-sprint5-builder-redesign-2027-01-02.test.ts`, Playwright `e2e/builder-redesign.spec.ts` (3/3 passed with local support admin), updated P1 guardrail; full suite **71 files / 635 tests** passed; tsc clean.
 
 ### Still open / not possible
 - Title artwork: no DeepSeek image model available and image-provider credits unavailable; title treatment uses typography/gradient accents instead of generated artwork. Revisit once an image model/credit is configured.

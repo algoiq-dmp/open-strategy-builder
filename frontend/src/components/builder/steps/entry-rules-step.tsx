@@ -49,7 +49,7 @@ export function EntryRulesStep() {
   if (!mainGroup) return null;
 
   return (
-    <StepContainer className="space-y-6 max-w-4xl 2xl:max-w-none">
+    <StepContainer layout="grid">
       <div>
         <div className="flex items-center gap-2">
           <h2 className="text-xl font-bold text-foreground">Entry Rule Builder</h2>
@@ -61,6 +61,7 @@ export function EntryRulesStep() {
       </div>
 
       <AiSuggestPanel
+        className="xl:col-span-2"
         title="Suggest entry conditions"
         description="Returns advisory JSON from the LLM. Add the conditions you agree with using the builder below."
         run={() =>
@@ -78,7 +79,7 @@ export function EntryRulesStep() {
         )}
       </AiSuggestPanel>
 
-      <StepCard delay={0.05}>
+      <StepCard delay={0.05} defaultOpen>
       <Card>
         <CardHeader>
           <CardTitle className="text-sm font-medium">Visual Rule Builder</CardTitle>
@@ -154,7 +155,7 @@ export function EntryRulesStep() {
       </Card>
       </StepCard>
 
-      <div className="flex items-center justify-between">
+      <div className="hidden items-center justify-between">
         <Button variant="ghost" onClick={prevStep}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="15 18 9 12 15 6" /></svg>
           Back

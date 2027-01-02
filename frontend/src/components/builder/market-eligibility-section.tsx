@@ -4,10 +4,8 @@ import React, { useState } from "react";
 import { useStrategyStore } from "@/stores/strategy-store";
 import {
   Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
   CardContent,
+  CardTitle,
   Label,
   Input,
   Button,
@@ -20,7 +18,7 @@ import {
   MARKET_INDICES,
 } from "@/lib/market-eligibility";
 import { uuid } from "@/lib/utils";
-import { Plus, Trash2 } from "lucide-react";
+import { ChevronDown, Filter, Plus, Trash2 } from "lucide-react";
 
 function EligibilityParamsEditor({
   parameters,
@@ -66,6 +64,7 @@ export function MarketEligibilitySection() {
   const { strategy, updateMarket, updateEligibility } = useStrategyStore();
   const { market, eligibility } = strategy;
   const [stockDraft, setStockDraft] = useState("");
+  const [expanded, setExpanded] = useState(false);
 
   const indices = market?.indices ?? [];
   const stocks = market?.stocks ?? [];
@@ -138,14 +137,42 @@ export function MarketEligibilitySection() {
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-sm font-medium">Market &amp; Eligibility</CardTitle>
-        <CardDescription>
-          Choose the instruments/expiry/trading session this strategy targets and optional market
-          condition filters. Saved with the strategy configuration.
-        </CardDescription>
-      </CardHeader>
+    <Card className={expanded ? "builder-collapsible-card" : "builder-collapsible-card builder-card-collapsed"}>
+      <div
+        className={`builder-section-header flex cursor-pointer items-start justify-between gap-2 border-b border-border/50 px-3 py-2 ${expanded ? "" : "border-b-0"}`}
+        title="Market & Eligibility — choose the instruments, expiry, trading session and optional market condition filters this strategy targets."
+        onClick={(e) => {
+          const target = e.target as HTMLElement;
+          if (target.closest("button, a, input, select, textarea, label")) return;
+          setExpanded((value) => !value);
+        }}
+      >
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <Filter className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+          <CardTitle className="text-sm font-medium">Market &amp; Eligibility</CardTitle>
+        </div>
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            setExpanded((value) => !value);
+          }}
+          aria-expanded={expanded}
+          aria-label={`${expanded ? "Collapse" : "Expand"} Market & Eligibility`}
+          title={`${expanded ? "Collapse" : "Expand"} Market & Eligibility`}
+          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-border/50 bg-background/60 text-muted-foreground transition-colors hover:border-primary/60 hover:text-primary"
+        >
+          <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-200 ${expanded ? "" : "-rotate-90"}`} aria-hidden="true" />
+        </button>
+      </div>
+      <div
+        style={{
+          display: "grid",
+          gridTemplateRows: expanded ? "1fr" : "0fr",
+          transition: "grid-template-rows 180ms ease",
+        }}
+      >
+        <div style={{ minHeight: 0, overflow: "hidden" }} inert={expanded ? undefined : true}>
       <CardContent className="space-y-5">
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
@@ -430,6 +457,8 @@ export function MarketEligibilitySection() {
           )}
         </div>
       </CardContent>
+        </div>
+      </div>
     </Card>
   );
 }
