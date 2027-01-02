@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { Sidebar } from "./sidebar";
 import { Topbar } from "./topbar";
@@ -33,6 +33,23 @@ export function AppFrame({ children }: { children: React.ReactNode }) {
     cycleDensity,
   } = useUIStore();
   const [prefReady, setPrefReady] = React.useState(false);
+  const previousPathRef = useRef(pathname);
+
+  // Route-change accessibility: move keyboard/screen-reader focus to the main
+  // landmark and restore scroll position after client-side navigation. The
+  // initial page load and in-page hash links are left untouched.
+  useEffect(() => {
+    const previousPath = previousPathRef.current;
+    previousPathRef.current = pathname;
+    if (previousPath === pathname) return;
+    if (isChromeless(pathname)) return;
+    if (typeof window !== "undefined" && window.location.hash) return;
+    const main = document.getElementById("main");
+    if (main) {
+      main.focus({ preventScroll: true });
+      window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+    }
+  }, [pathname]);
 
   // Restore the persisted rail state; default to collapsed on small screens.
   useEffect(() => {

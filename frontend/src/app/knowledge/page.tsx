@@ -8,6 +8,7 @@ import { usePersistentState } from "@/hooks/use-persistent-state";
 import { KnowledgeDocument } from "@/components/knowledge/knowledge-document";
 import { KnowledgeDashboard } from "@/components/knowledge/knowledge-dashboard";
 import { HelpTrigger } from "@/components/help";
+import { PageInfo } from "@/components/layout";
 import { useToast } from "@/components/ui/toast";
 import type { KnowledgeEntry } from "@/lib/strategy-compiler-engine/types";
 import { loadKnowledgeSeed } from "@/lib/static-data";
@@ -62,6 +63,22 @@ export default function KnowledgePage() {
   const [loading, setLoading] = useState(true);
   const [sidebarSearch, setSidebarSearch] = useState("");
   const [sidebarCollapsed, setSidebarCollapsed] = usePersistentState<boolean>("osf-knowledge-sidebar-collapsed", false);
+
+  // Press "/" outside a field to focus knowledge search (Escape clears it in
+  // the sidebar input itself).
+  useEffect(() => {
+    const handler = (event: KeyboardEvent) => {
+      if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable) return;
+      event.preventDefault();
+      setSidebarCollapsed(false);
+      requestAnimationFrame(() => document.getElementById("knowledge-search-input")?.focus());
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [setSidebarCollapsed]);
 
   const [viewMode, setViewMode] = useState<ViewMode>("dashboard");
   const [selectedEntry, setSelectedEntry] = useState<KnowledgeEntry | null>(null);
@@ -345,6 +362,10 @@ export default function KnowledgePage() {
                   Knowledge Base
                 </span>
                 <HelpTrigger topicId="knowledge-base" />
+                <PageInfo
+                  label="About the knowledge base"
+                  description="Search and browse strategy and platform knowledge entries. Use the sidebar to filter by category, press '/' to focus search, and open an entry to copy or print it. Entries are stored server-side when available with a local browser cache fallback."
+                />
                 {viewMode === "document" && selectedEntry && (
                   <>
                     <span>/</span>

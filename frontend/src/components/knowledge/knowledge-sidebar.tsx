@@ -146,9 +146,12 @@ export function KnowledgeSidebar({
                 <Search className="h-3.5 w-3.5 text-muted-foreground/80" />
               </motion.div>
               <input
+                id="knowledge-search-input"
                 value={searchQuery}
                 onChange={(e) => onSearchChange(e.target.value)}
-                placeholder="Search documents..."
+                onKeyDown={(e) => { if (e.key === "Escape") onSearchChange(""); }}
+                placeholder="Search documents... (/)"
+                aria-label="Search knowledge entries"
                 className="w-full rounded-md border border-border/50 bg-background px-2.5 py-1.5 pl-8 text-sm outline-none focus:border-primary/40 transition-all duration-200 focus:ring-1 focus:ring-primary/20"
               />
             </div>

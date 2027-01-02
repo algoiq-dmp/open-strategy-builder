@@ -16,6 +16,7 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Check, Copy, Download, FileText, Pencil, Printer, RefreshCw, Send, ShieldCheck } from "lucide-react";
 import { HelpTrigger } from "@/components/help";
+import { PageInfo } from "@/components/layout";
 import { RiskGovernanceSummaryCard } from "@/components/strategies/risk-governance-summary";
 import { BuilderReadinessSection } from "@/components/builder/builder-readiness-section";
 import { evaluateBuilderReadiness } from "@/lib/strategy-builder-readiness";
@@ -594,6 +595,10 @@ export default function StrategyDocsPage() {
             <div className="flex flex-wrap items-center gap-1.5">
               <h1 className="break-words text-xl font-semibold">{info.name}</h1>
               <HelpTrigger topicId="strategy-details" />
+              <PageInfo
+                label="About this strategy dossier"
+                description="Read-only dossier of the saved strategy: legs, entry rules, risk and governance, Kavach adjustment plan, exits, adjustments and raw JSON. Use Test & Validate or Kuber Alpha Readiness for actions; editing requires trader/admin and opens the Builder."
+              />
               {!canAuthor ? (
                 <Badge variant="neutral" size="sm" title={`Read-only view for ${user?.role ?? "viewer"} role`}>
                   Read-only

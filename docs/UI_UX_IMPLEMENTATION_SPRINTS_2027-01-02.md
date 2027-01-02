@@ -11,7 +11,8 @@
 | **Sprint 1** | Shared foundations + core workflow pages | `usePersistentState`; Dashboard; Strategy Bank; Builder; Testing (Master Control); Readiness; Settings | ✅ Committed `eb5f1a3`, deployed, live verified |
 | **Sprint 2** | Detail, data & access workspaces | Compare; Import; Legacy Templates; Strategy dossier; Testing detail; Login | ✅ Delivered in this pass (commit follows) |
 | **Sprint 2 (remaining)** | Other detail/admin/config pages | Rule Templates; External Sources list/detail; Versions; Adjustments; Library; Compiler sessions list/detail; Backtest; Knowledge; Docs hub/article; Connectivity; Admin overview / Users / Roles | ✅ Delivered (this pass; commit follows) |
-| **Sprint 3** | Public marketing surfaces, legacy redirects & content polish | `/strategy-factory/**` pages, `/about`, `/guidelines`, redirect routes, shared boundary/copy/print helpers | ✅ Delivered (this pass; commit follows) |
+| **Sprint 3** | Public marketing surfaces, legacy redirects & content polish | `/strategy-factory/**` pages, `/about`, `/guidelines`, redirect routes, shared boundary/copy/print helpers | ✅ Delivered |
+| **Sprint 4** | Accessibility focus management, residual audit closure & regression gates | AppFrame route focus, Builder step focus, custom header info, Knowledge `/` shortcut, architecture ownership diagram, public-route E2E spec | ✅ Delivered (this pass; commit follows) |
 
 ## Sprint 1 implemented items
 
@@ -165,13 +166,30 @@
 ### Legacy redirects
 - New `lib/redirect-query.ts` (`buildRedirectTarget`) preserves query params and maps `/library/strategies|components|rules` to `/library?tab=...`; root `/`, `/compiler`, `/journal-templates`, `/library/*` pages now async and query-preserving.
 
-### Still open / not possible in this pass
+## Sprint 4 implemented items (this pass)
+
+### Accessibility & navigation
+- **AppFrame route focus manager:** on client-side route changes (excluding chromeless routes and hash links) moves focus to `main#main` and resets scroll to top; initial load untouched.
+- **Builder step focus:** moving between wizard steps focuses the active step region (`data-testid="builder-step-region"`, `tabIndex=-1`, descriptive `aria-label`) with reduced-motion-safe focus without scroll jump.
+- **Knowledge search shortcut:** press `/` outside fields to expand the sidebar and focus search; `Escape` clears search; input has `id` and `aria-label`.
+- **Custom header info coverage:** added `PageInfo` descriptions to the strategy dossier and Knowledge Base headers (alongside existing Help triggers).
+
+### Residual audit closure
+- **Architecture ownership diagram:** added an accessible horizontal ownership/data-flow diagram to Architecture Explorer (market data → Strategy Factory → canonical handover → Kuber Alpha → venue → DDM/Kavach risk monitoring) with owner legend and explicit Kavach monitoring-only note.
+
+### Regression gates
+- New Playwright spec `frontend/e2e/sprint3-public-routes.spec.ts`: visits all 17 public/marketing routes (including all `/strategy-factory/**` pages, `/about`, `/guidelines`), checks h1, route markers, page errors and horizontal overflow; checks `/` redirect and query preservation through `/library/components` and `/compiler` login redirects.
+- New guardrail test `frontend/src/__tests__/ui-ux-sprint4-2027-01-02.test.ts`.
+
+### Still open / not possible
 - Title artwork: no DeepSeek image model available and image-provider credits unavailable; title treatment uses typography/gradient accents instead of generated artwork. Revisit once an image model/credit is configured.
-- Per-node WCAG contrast sweep across all 19 public routes and full Playwright marketing regression were not rerun in this pass.
+- AI Builder screens were intentionally not modified in these sprints because they already carry pre-existing uncommitted changes in the working tree; their audit suggestions remain tracked.
+- Per-node WCAG automated contrast sweep across all public routes was not rerun in this pass (earlier P3 contrast audit remains the last recorded result).
 
 ## Verification
 - Sprint 1: new guardrail test; P1 guardrail + 1920 E2E dashboard KPI count updated 6 → 4; full frontend suite **64 files / 574 tests** passed; tsc clean; deployed via staged build and live-verified with Playwright (no page errors).
 - Sprint 2: new `ui-ux-sprint2-2027-01-02.test.ts`; full frontend suite **65 files / 581 tests** passed; tsc clean; deployed via staged build and live-verified.
 - Sprint 2 remaining: new `ui-ux-sprint2-remaining-2027-01-02.test.ts`; full frontend suite **66 files / 593 tests** passed; tsc clean.
 - Sprint 3: new `ui-ux-sprint3-2027-01-02.test.ts` (shared helpers + redirect query unit checks); full frontend suite **67 files / 602 tests** passed; tsc clean.
+- Sprint 4: new `ui-ux-sprint4-2027-01-02.test.ts` + `e2e/sprint3-public-routes.spec.ts`; full frontend suite **68 files / 607 tests** passed; tsc clean; public-route E2E run against the deployed runtime.
 - No live activation, no orders; Gate 4 remains NOT SIGNED.

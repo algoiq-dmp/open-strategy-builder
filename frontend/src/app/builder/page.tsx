@@ -103,7 +103,20 @@ function BuilderWorkspace() {
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [compactTools, setCompactTools] = useState(false);
   const StepComponent = stepComponents[currentStep];
+  const stepRegionRef = useRef<HTMLDivElement | null>(null);
+  const lastFocusedStepRef = useRef(currentStep);
   const allValidation = useMemo(() => validateAllSteps(strategy), [strategy]);
+
+  // Move keyboard focus into the active step region when the wizard step
+  // changes so assistive-tech users land on the new content immediately.
+  useEffect(() => {
+    if (lastFocusedStepRef.current === currentStep) return;
+    lastFocusedStepRef.current = currentStep;
+    const raf = requestAnimationFrame(() => {
+      stepRegionRef.current?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [currentStep]);
 
   // On narrow screens the rare toolbar tools collapse into a "More" menu so
   // Save draft remains the single primary action. Rendered once (not duplicated)
@@ -642,11 +655,16 @@ function BuilderWorkspace() {
                 <AnimatePresence mode="wait">
                   <motion.div
                     key={currentStep}
+                    ref={stepRegionRef}
+                    tabIndex={-1}
+                    aria-label={`Step ${currentStep} of 10: ${wizardSteps[currentStep - 1]?.title ?? "Strategy Builder"}`}
+                    data-testid="builder-step-region"
                     variants={pageVariants}
                     initial="initial"
                     animate="animate"
                     exit="exit"
                     transition={pageTransition}
+                    className="focus:outline-none"
                   >
                     {StepComponent && (
                       <StepErrorBoundary resetKey={currentStep} stepName={wizardSteps[currentStep - 1]?.title ?? "Step"}>
