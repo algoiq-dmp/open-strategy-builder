@@ -5,11 +5,12 @@ import Link from "next/link";
 import { AppShell } from "@/components/layout/app-shell";
 import {
   Card, CardHeader, CardTitle, CardDescription, CardContent,
-  Label, Switch, Button,
+  Label, Switch, Button, Badge, Input,
   AnimatedPage, useToast,
 } from "@/components/ui";
 import { useAuth, RequireRole } from "@/lib/auth-context";
-import { PageHeader } from "@/components/layout";
+import { PageHeader, PageInfo } from "@/components/layout";
+import { Search, RotateCcw } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useUIStore } from "@/stores/ui-store";
 import { KuberAlphaIntegrationCard } from "@/components/settings/kuber-alpha-integration-card";
@@ -59,23 +60,56 @@ export default function SettingsPage() {
   const focusMode = useUIStore((s) => s.focusMode);
   const toggleFocusMode = useUIStore((s) => s.toggleFocusMode);
   const [settings, setSettings] = useState<Settings>(loadSettings);
+  const [savedSettings, setSavedSettings] = useState<Settings>(loadSettings);
+  const [sectionQuery, setSectionQuery] = useState("");
   const [mounted, setMounted] = useState(false);
   const [activeSection, setActiveSection] = useState("settings-appearance");
   const isAdmin = user?.role === "admin";
 
-  const navItems = [
-    { id: "settings-appearance", label: "Appearance" },
-    { id: "settings-validation", label: "Validation defaults" },
-    { id: "settings-connectivity", label: "Engine connectivity" },
-    { id: "settings-api", label: "API & connectivity" },
-    { id: "settings-ai", label: "AI / LLM provider" },
+  type SettingsNavItem = {
+    id: string;
+    label: string;
+    group: "Personal" | "Integrations" | "Administration";
+  };
+
+  const navItems: SettingsNavItem[] = [
+    { id: "settings-appearance", label: "Appearance", group: "Personal" },
+    { id: "settings-validation", label: "Validation defaults", group: "Personal" },
+    { id: "settings-connectivity", label: "Engine connectivity", group: "Integrations" },
+    { id: "settings-api", label: "API & connectivity", group: "Integrations" },
+    { id: "settings-ai", label: "AI / LLM provider", group: "Integrations" },
     ...(isAdmin
-      ? [
-          { id: "settings-kuber-alpha", label: "Kuber Alpha integration" },
-          { id: "settings-admin", label: "Admin settings" },
-        ]
+      ? ([
+          { id: "settings-kuber-alpha", label: "Kuber Alpha integration", group: "Administration" },
+          { id: "settings-admin", label: "Admin settings", group: "Administration" },
+        ] as SettingsNavItem[])
       : []),
   ];
+
+  const sectionMatches = (id: string) => {
+    const q = sectionQuery.trim().toLowerCase();
+    if (!q) return true;
+    const item = navItems.find((entry) => entry.id === id);
+    return Boolean(item && `${item.label} ${item.group}`.toLowerCase().includes(q));
+  };
+  const hiddenClass = (id: string) => (sectionMatches(id) ? "" : "hidden");
+  const filteredNav = navItems.filter((item) => sectionMatches(item.id));
+  const navGroups = ["Personal", "Integrations", "Administration"] as const;
+  const validationDirty =
+    settings.autoValidate !== savedSettings.autoValidate ||
+    settings.requireExit !== savedSettings.requireExit;
+
+  const resetValidationDefaults = () => {
+    const next: Settings = {
+      ...settings,
+      autoValidate: defaultSettings.autoValidate,
+      requireExit: defaultSettings.requireExit,
+    };
+    setSettings(next);
+    setSavedSettings(next);
+    saveSettings(next);
+    addToast({ type: "success", title: "Validation defaults reset" });
+  };
 
   useEffect(() => setMounted(true), []);
 
@@ -123,7 +157,12 @@ export default function SettingsPage() {
       <AppShell>
         <AnimatedPage>
           <div className="w-full space-y-4" data-testid="settings-management">
-            <PageHeader helpTopic="settings-guide" title="Settings" className="pb-0" />
+            <PageHeader
+              helpTopic="settings-guide"
+              title="Settings"
+              subtitle="Appearance and validation preferences are stored in this browser. Provider credentials, Kuber Alpha integration and API keys are sealed server-side. Admin-only sections appear only for administrators."
+              className="pb-0"
+            />
 
             <div className="management-shell">
               <aside
@@ -138,26 +177,62 @@ export default function SettingsPage() {
                   <p className="mt-1 text-xs text-muted-foreground">
                     Signed in as <span className="font-medium text-foreground">{user?.name}</span> ({user?.role})
                   </p>
+                  <div className="relative mt-2">
+                    <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                    <Input
+                      value={sectionQuery}
+                      onChange={(e) => setSectionQuery(e.target.value)}
+                      placeholder="Search settings…"
+                      aria-label="Search settings sections"
+                      className="h-8 w-full pl-7 text-sm"
+                    />
+                  </div>
                 </div>
-                <nav className="space-y-0.5">
-                  {navItems.map((item) => (
-                    <a
-                      key={item.id}
-                      href={`#${item.id}`}
-                      onClick={() => setActiveSection(item.id)}
-                      aria-current={activeSection === item.id ? "location" : undefined}
-                      data-testid="settings-nav-link"
-                      data-active={activeSection === item.id ? "true" : "false"}
-                      className={`management-rail__link ${
-                        activeSection === item.id ? "bg-primary/10 font-semibold text-primary" : ""
-                      }`}
-                    >
-                      {item.label}
-                    </a>
-                  ))}
+                <nav className="space-y-2" aria-label="Settings sections list">
+                  {navGroups.map((group) => {
+                    const items = filteredNav.filter((item) => item.group === group);
+                    if (items.length === 0) return null;
+                    return (
+                      <div key={group}>
+                        <p className="px-2 pb-1 text-meta font-semibold uppercase tracking-wider text-muted-foreground">
+                          {group}
+                        </p>
+                        <div className="space-y-0.5">
+                          {items.map((item) => (
+                            <a
+                              key={item.id}
+                              href={`#${item.id}`}
+                              onClick={() => setActiveSection(item.id)}
+                              aria-current={activeSection === item.id ? "location" : undefined}
+                              data-testid="settings-nav-link"
+                              data-active={activeSection === item.id ? "true" : "false"}
+                              className={`management-rail__link ${
+                                activeSection === item.id ? "bg-primary/10 font-semibold text-primary" : ""
+                              }`}
+                            >
+                              {item.label}
+                            </a>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })}
+                  {filteredNav.length === 0 ? (
+                    <div className="px-2 py-3 text-sm text-muted-foreground">
+                      <p>No settings sections match “{sectionQuery}”.</p>
+                      <button
+                        type="button"
+                        onClick={() => setSectionQuery("")}
+                        className="mt-1 text-primary hover:underline"
+                      >
+                        Clear search
+                      </button>
+                    </div>
+                  ) : null}
                 </nav>
                 <p className="mt-3 border-t border-border/40 pt-2 text-xs leading-5 text-muted-foreground">
                   Preferences are local to this browser; provider credentials are sealed server-side.
+                  {isAdmin ? " Admin sections are visible because you are signed in as an administrator." : " Admin sections are hidden for non-admin roles."}
                 </p>
               </aside>
 
@@ -167,7 +242,7 @@ export default function SettingsPage() {
               >
                 <Card
                   id="settings-appearance"
-                  className="scroll-mt-[calc(var(--header-h)+var(--content-py))] border border-border/50 bg-[hsl(var(--surface))]"
+                  className={`scroll-mt-[calc(var(--header-h)+var(--content-py))] border border-border/50 bg-[hsl(var(--surface))] ${hiddenClass("settings-appearance")}`}
                 >
                   <CardHeader className="pb-2">
                     <CardTitle className="text-base font-semibold">Appearance</CardTitle>
@@ -224,11 +299,28 @@ export default function SettingsPage() {
 
                 <Card
                   id="settings-validation"
-                  className="scroll-mt-[calc(var(--header-h)+var(--content-py))] border border-border/50 bg-[hsl(var(--surface))]"
+                  className={`scroll-mt-[calc(var(--header-h)+var(--content-py))] border border-border/50 bg-[hsl(var(--surface))] ${hiddenClass("settings-validation")}`}
                 >
                   <CardHeader className="pb-3">
-                    <CardTitle className="text-base font-semibold">Validation Defaults</CardTitle>
-                    <CardDescription className="text-sm">Default validation behavior</CardDescription>
+                    <CardTitle className="flex flex-wrap items-center gap-2 text-base font-semibold">
+                      Validation Defaults
+                      {validationDirty ? (
+                        <Badge variant="warning" size="sm" data-testid="settings-validation-dirty">
+                          Unsaved changes
+                        </Badge>
+                      ) : (
+                        <Badge variant="neutral" size="sm" data-testid="settings-validation-clean">
+                          Saved
+                        </Badge>
+                      )}
+                    </CardTitle>
+                    <CardDescription className="flex items-center gap-1 text-sm">
+                      Default validation behavior
+                      <PageInfo
+                        label="About validation defaults"
+                        description="Auto-validate suggests validation on save; Require exit rules blocks completion when exit rules are missing. These defaults are local to this browser."
+                      />
+                    </CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-3">
                     <div className="flex items-center justify-between gap-3">
@@ -245,9 +337,29 @@ export default function SettingsPage() {
                       </div>
                       <Switch aria-label="Require exit rules" checked={settings.requireExit} onCheckedChange={(v) => setSettings((s) => { const n = { ...s, requireExit: v }; saveSettings(n); return n; })} />
                     </div>
-                    <div className="pt-1">
-                      <Button size="sm" className="text-sm h-7" onClick={() => { saveSettings(settings); addToast({ type: "success", title: "Settings saved" }); }}>
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <Button
+                        size="sm"
+                        className="h-7 text-sm"
+                        disabled={!validationDirty}
+                        title={validationDirty ? "Save these validation defaults in this browser" : "No unsaved changes"}
+                        onClick={() => {
+                          saveSettings(settings);
+                          setSavedSettings(settings);
+                          addToast({ type: "success", title: "Settings saved" });
+                        }}
+                      >
                         Save Preferences
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-7 text-sm"
+                        onClick={resetValidationDefaults}
+                        title="Reset validation defaults to auto-validate on and require exit rules on"
+                      >
+                        <RotateCcw className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                        Reset to defaults
                       </Button>
                     </div>
                   </CardContent>
@@ -255,19 +367,23 @@ export default function SettingsPage() {
 
                 <Card
                   id="settings-connectivity"
-                  className="scroll-mt-[calc(var(--header-h)+var(--content-py))] border border-border/50 bg-[hsl(var(--surface))] xl:col-span-2"
+                  className={`scroll-mt-[calc(var(--header-h)+var(--content-py))] border border-border/50 bg-[hsl(var(--surface))] xl:col-span-2 ${hiddenClass("settings-connectivity")}`}
                 >
                   <CardHeader className="pb-2">
-                    <CardTitle className="text-base font-semibold">Engine Connectivity &amp; Documentation</CardTitle>
+                    <CardTitle className="flex items-center gap-1.5 text-base font-semibold">
+                      Engine Connectivity &amp; Documentation
+                      <PageInfo
+                        label="About engine connectivity"
+                        description="Read-only Lakshmi feed status, the engine registry, and preserved Vega / Lakshmi / integration contracts live in Engine Connectivity. Trading operations, orders and execution are handled exclusively in Kuber Alpha."
+                      />
+                    </CardTitle>
                     <CardDescription className="text-sm">
-                      Read-only Lakshmi feed status, engine registry, preserved Vega documentation and integration contracts
+                      Read-only feed status, engine registry and preserved integration documentation
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="flex flex-wrap items-center justify-between gap-3">
-                    <p className="max-w-3xl text-xs text-muted-foreground">
-                      Lakshmi market-data connectivity, the engine registry and preserved Vega / Lakshmi / integration
-                      documentation live in Engine Connectivity. Trading operations, orders and execution are handled
-                      exclusively in Kuber Alpha.
+                    <p className="max-w-3xl text-sm text-muted-foreground">
+                      Market data connectivity and engine contracts are read-only here; order execution and positions never appear in Strategy Factory.
                     </p>
                     <Link
                       href="/connectivity"
@@ -280,12 +396,18 @@ export default function SettingsPage() {
 
                 <Card
                   id="settings-api"
-                  className="scroll-mt-[calc(var(--header-h)+var(--content-py))] border border-border/50 bg-[hsl(var(--surface))] xl:col-span-2"
+                  className={`scroll-mt-[calc(var(--header-h)+var(--content-py))] border border-border/50 bg-[hsl(var(--surface))] xl:col-span-2 ${hiddenClass("settings-api")}`}
                 >
                   <CardHeader className="pb-2">
-                    <CardTitle className="text-base font-semibold">API &amp; Connectivity</CardTitle>
+                    <CardTitle className="flex items-center gap-1.5 text-base font-semibold">
+                      API &amp; Connectivity
+                      <PageInfo
+                        label="About API and connectivity"
+                        description="API key lifecycle, Screener Master API keys, DXCC engine information/live status, Kuber Alpha & DXCC connections, heartbeat/recovery and docs — no live trading, no positions, no trade imports."
+                      />
+                    </CardTitle>
                     <CardDescription className="text-sm">
-                      API key lifecycle, Screener Master API keys, DXCC engine information/live status, Kuber Alpha &amp; DXCC connections, heartbeat/recovery and docs — no live trading, no positions, no trade imports
+                      API keys, screener keys, DXCC read-only status, connections, heartbeat/recovery and docs
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
@@ -295,7 +417,7 @@ export default function SettingsPage() {
 
                 <Card
                   id="settings-ai"
-                  className="scroll-mt-[calc(var(--header-h)+var(--content-py))] h-full border border-border/50 bg-[hsl(var(--surface))]"
+                  className={`scroll-mt-[calc(var(--header-h)+var(--content-py))] h-full border border-border/50 bg-[hsl(var(--surface))] ${hiddenClass("settings-ai")}`}
                 >
                   <CardHeader className="pb-3">
                     <CardTitle className="text-base font-semibold flex items-center gap-1.5">
@@ -313,21 +435,29 @@ export default function SettingsPage() {
                       They are intentionally not editable or stored in this browser, and no API key is kept
                       in local storage.
                     </p>
-                    <p className="text-sm text-muted-foreground">
-                      If AI requests fail with a configuration error, ask an administrator to set the
-                      server environment variables and restart the API. AI builder / knowledge features
-                      continue to use the deterministic local fallback when the server has no key.
-                    </p>
+                    <details className="text-sm text-muted-foreground">
+                      <summary className="cursor-pointer text-foreground hover:text-primary">
+                        Troubleshooting AI configuration errors
+                      </summary>
+                      <p className="mt-1.5">
+                        If AI requests fail with a configuration error, ask an administrator to set the
+                        server environment variables and restart the API. AI builder / knowledge features
+                        continue to use the deterministic local fallback when the server has no key.
+                      </p>
+                    </details>
                   </CardContent>
                 </Card>
 
                 <RequireRole role="admin">
-                  <div id="settings-kuber-alpha" className="scroll-mt-[calc(var(--header-h)+var(--content-py))]">
+                  <div
+                    id="settings-kuber-alpha"
+                    className={`scroll-mt-[calc(var(--header-h)+var(--content-py))] ${hiddenClass("settings-kuber-alpha")}`}
+                  >
                     <KuberAlphaIntegrationCard />
                   </div>
                   <Card
                     id="settings-admin"
-                    className="h-full scroll-mt-[calc(var(--header-h)+var(--content-py))] border-yellow-500/20 bg-[hsl(var(--surface))]"
+                    className={`h-full scroll-mt-[calc(var(--header-h)+var(--content-py))] border-yellow-500/20 bg-[hsl(var(--surface))] ${hiddenClass("settings-admin")}`}
                   >
                     <CardHeader className="pb-2">
                       <CardTitle className="text-base font-semibold flex items-center gap-1.5">

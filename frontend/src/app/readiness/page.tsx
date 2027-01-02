@@ -4,9 +4,11 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AppShell } from "@/components/layout/app-shell";
-import { PageHeader } from "@/components/layout";
-import { Badge, Button, ErrorState, Input, Select, StatusBadge, useToast, type StatusTone } from "@/components/ui";
+import { PageHeader, PageInfo } from "@/components/layout";
+import { Badge, Button, ErrorState, Input, StatusBadge, useToast, type StatusTone } from "@/components/ui";
 import { StrategySyncService } from "@/api/strategy-sync";
+import { usePersistentState } from "@/hooks/use-persistent-state";
+import { formatCompactDateTime } from "@/lib/utils";
 import { getKavachAdjustmentStatus } from "@/api/strategies";
 import {
   strategiesQueryOptions,
@@ -40,20 +42,75 @@ import { RouteAStatusPanel } from "@/components/route-a/route-a-status-panel";
 import { RouteAOperatorPanel } from "@/components/route-a/route-a-operator-panel";
 import {
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Loader2,
   RefreshCw,
   Send,
   ShieldCheck,
 } from "lucide-react";
 
-type ReadinessFilter = "all" | "needs_action" | "test_approved" | "synced";
+type ReadinessFilter =
+  | "all"
+  | "needs_action"
+  | "builder_below_80"
+  | "blocked"
+  | "test_approved"
+  | "synced";
 
 const FILTER_OPTIONS: Array<{ value: ReadinessFilter; label: string }> = [
-  { value: "all", label: "All strategies" },
-  { value: "needs_action", label: "Needs sync or attention" },
+  { value: "all", label: "All" },
+  { value: "needs_action", label: "Needs action" },
+  { value: "builder_below_80", label: "Builder < 80" },
+  { value: "blocked", label: "Blocked" },
   { value: "test_approved", label: "Test approved" },
-  { value: "synced", label: "Synced to Kuber Alpha" },
+  { value: "synced", label: "Synced" },
 ];
+
+function matchesReadinessFilter(row: StrategyReadinessRow, filter: ReadinessFilter): boolean {
+  if (filter === "all") return true;
+  if (filter === "needs_action") return row.needsAttention || row.syncState === "NOT_QUEUED";
+  if (filter === "builder_below_80") {
+    const builder = row.builderReadiness;
+    return Boolean(builder && (builder.score < 80 || builder.capped));
+  }
+  if (filter === "blocked") {
+    return (
+      Boolean(row.test?.emergencyStopped) ||
+      row.testState === "BLOCKED" ||
+      row.syncState === "REJECTED" ||
+      row.scoreCapped
+    );
+  }
+  if (filter === "test_approved") return row.testsApproved;
+  if (filter === "synced") return row.syncState === "SYNCED";
+  return true;
+}
+
+type NextAction = { label: string; href?: string; kind: "link" | "muted" | "sync" };
+
+function nextActionForRow(row: StrategyReadinessRow): NextAction {
+  const testHref = `/testing/${row.strategy.id}`;
+  const builderHref = `/builder?id=${encodeURIComponent(row.strategy.id)}`;
+  if (row.test?.emergencyStopped) return { label: "Review emergency stop", href: testHref, kind: "link" };
+  if (row.testState === "UNAVAILABLE" || row.testState === "UNKNOWN") {
+    return { label: "Check test status", href: testHref, kind: "link" };
+  }
+  if (row.testState === "NOT_TESTED") return { label: "Run tests", href: testHref, kind: "link" };
+  if (row.testState === "BLOCKED") return { label: "Fix blocking failures", href: testHref, kind: "link" };
+  if (!row.testsApproved) return { label: "Complete test approvals", href: testHref, kind: "link" };
+  const builder = row.builderReadiness;
+  if (builder && (builder.capped || builder.score < 80 || builder.blockerCodes.length > 0)) {
+    return { label: "Fix builder readiness", href: builderHref, kind: "link" };
+  }
+  if (row.syncState === "REJECTED" || row.syncState === "RETRYING") {
+    return { label: syncActionLabel(row), kind: "sync" };
+  }
+  if (row.syncState === "NOT_QUEUED") return { label: "Queue for Kuber Alpha", kind: "sync" };
+  if (row.syncState === "QUEUED") return { label: "Waiting for sync worker", kind: "muted" };
+  if (row.syncState === "SYNCED") return { label: "Imported — no action", kind: "muted" };
+  return { label: "Check sync status", kind: "muted" };
+}
 
 const SYNC_TONE: Record<ReadinessSyncState, StatusTone> = {
   SYNCED: "success",
@@ -156,14 +213,16 @@ function syncActionLabel(row: StrategyReadinessRow): string {
 }
 
 export default function KuberAlphaReadinessPage() {
-  const { hasAccess } = useAuth();
+  const { hasAccess, user } = useAuth();
   const canWrite = hasAccess("trader");
   const { addToast } = useToast();
   const queryClient = useQueryClient();
 
   const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState<ReadinessFilter>("all");
+  const [filter, setFilter] = usePersistentState<ReadinessFilter>("osf-readiness-view", "all");
   const [evidenceStrategyId, setEvidenceStrategyId] = useState<string | null>(null);
+  const [selectedSyncIds, setSelectedSyncIds] = useState<Set<string>>(new Set());
+  const [showRouteA, setShowRouteA] = usePersistentState<boolean>("osf-readiness-route-a", false);
 
   const strategiesQuery = useQuery(strategiesQueryOptions);
   const testingQuery = useQuery(testingOverviewQueryOptions);
@@ -248,6 +307,25 @@ export default function KuberAlphaReadinessPage() {
   const summary = useMemo(() => summarizeReadiness(rows), [rows]);
   const builderOverviewSummary = testingQuery.data?.builderReadinessSummary ?? null;
 
+  const viewCounts = useMemo(() => {
+    const counts: Record<ReadinessFilter, number> = {
+      all: rows.length,
+      needs_action: 0,
+      builder_below_80: 0,
+      blocked: 0,
+      test_approved: 0,
+      synced: 0,
+    };
+    for (const row of rows) {
+      for (const option of FILTER_OPTIONS) {
+        if (option.value !== "all" && matchesReadinessFilter(row, option.value)) {
+          counts[option.value] += 1;
+        }
+      }
+    }
+    return counts;
+  }, [rows]);
+
   const filteredRows = useMemo(() => {
     const q = search.trim().toLowerCase();
     return rows
@@ -263,17 +341,87 @@ export default function KuberAlphaReadinessPage() {
             .toLowerCase();
           if (!haystack.includes(q)) return false;
         }
-        if (filter === "needs_action") {
-          return row.needsAttention || row.syncState === "NOT_QUEUED";
-        }
-        if (filter === "test_approved") return row.testsApproved;
-        if (filter === "synced") return row.syncState === "SYNCED";
-        return true;
+        return matchesReadinessFilter(row, filter);
       })
       .sort(
         (a, b) => Number(b.needsAttention) - Number(a.needsAttention),
       );
   }, [rows, search, filter]);
+
+  const eligibleSyncRows = useMemo(
+    () =>
+      canWrite
+        ? filteredRows.filter((row) => canQueueSync(row))
+        : [],
+    [filteredRows, canWrite],
+  );
+  const selectedSyncRows = useMemo(
+    () => rows.filter((row) => selectedSyncIds.has(row.strategy.id) && canQueueSync(row)),
+    [rows, selectedSyncIds],
+  );
+  const allEligibleSelected =
+    eligibleSyncRows.length > 0 &&
+    eligibleSyncRows.every((row) => selectedSyncIds.has(row.strategy.id));
+
+  const bulkSyncMutation = useMutation({
+    mutationFn: async (targets: StrategyReadinessRow[]) => {
+      const failures: string[] = [];
+      let succeeded = 0;
+      for (const row of targets) {
+        try {
+          if (
+            (row.syncState === "RETRYING" || row.syncState === "REJECTED") &&
+            row.latestOutbox?.id
+          ) {
+            await StrategySyncService.retry(row.latestOutbox.id);
+          } else {
+            await StrategySyncService.enqueue(row.strategy.id);
+          }
+          succeeded += 1;
+        } catch (error) {
+          failures.push(`${row.strategy.name}: ${describeError(error)}`);
+        }
+      }
+      return { succeeded, failures, total: targets.length };
+    },
+    onSuccess: (result) => {
+      addToast({
+        type: result.failures.length > 0 ? "warning" : "success",
+        title: "Bulk sync action complete",
+        message: `${result.succeeded}/${result.total} queued or retried${
+          result.failures.length > 0
+            ? ` · ${result.failures.length} failed: ${result.failures.slice(0, 2).join("; ")}`
+            : ""
+        }. Importing never activates a strategy.`,
+      });
+      setSelectedSyncIds(new Set());
+      refreshSync();
+    },
+  });
+
+  const toggleSyncSelection = (id: string) => {
+    setSelectedSyncIds((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleAllEligible = () => {
+    setSelectedSyncIds((current) => {
+      const next = new Set(current);
+      if (allEligibleSelected) eligibleSyncRows.forEach((row) => next.delete(row.strategy.id));
+      else eligibleSyncRows.forEach((row) => next.add(row.strategy.id));
+      return next;
+    });
+  };
+
+  const latestUpdatedAt = Math.max(
+    strategiesQuery.dataUpdatedAt || 0,
+    testingQuery.dataUpdatedAt || 0,
+    syncQuery.dataUpdatedAt || 0,
+  );
 
   const isRefreshing =
     strategiesQuery.isFetching ||
@@ -544,6 +692,25 @@ export default function KuberAlphaReadinessPage() {
 
             <div className="overflow-hidden rounded-lg border border-border/60 bg-card">
               <div className="flex flex-wrap items-center gap-2 border-b border-border/40 p-3">
+                <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Saved readiness views">
+                  {FILTER_OPTIONS.map((option) => (
+                    <button
+                      key={option.value}
+                      type="button"
+                      onClick={() => setFilter(option.value)}
+                      aria-pressed={filter === option.value}
+                      data-testid={`readiness-view-${option.value}`}
+                      className={
+                        filter === option.value
+                          ? "inline-flex items-center gap-1.5 rounded-md bg-primary/15 px-2.5 py-1 text-sm font-medium text-primary"
+                          : "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+                      }
+                    >
+                      {option.label}
+                      <span className="font-mono text-xs tabular-nums opacity-80">{viewCounts[option.value]}</span>
+                    </button>
+                  ))}
+                </div>
                 <Input
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
@@ -551,19 +718,54 @@ export default function KuberAlphaReadinessPage() {
                   aria-label="Search strategies"
                   className="h-8 w-56 text-xs"
                 />
-                <Select
-                  aria-label="Filter strategies"
-                  className="h-8 w-56 text-xs"
-                  value={filter}
-                  onChange={(event) =>
-                    setFilter(event.target.value as ReadinessFilter)
-                  }
-                  options={FILTER_OPTIONS}
-                />
-                <span className="ml-auto text-xs text-muted-foreground">
-                  {filteredRows.length} of {rows.length} shown
-                </span>
+                <div className="ml-auto flex flex-col items-end gap-0.5 text-xs text-muted-foreground">
+                  <span>
+                    {filteredRows.length} of {rows.length} shown
+                  </span>
+                  {latestUpdatedAt > 0 ? (
+                    <span data-testid="readiness-last-updated" className="text-meta">
+                      Data refreshed {formatCompactDateTime(new Date(latestUpdatedAt).toISOString())}
+                    </span>
+                  ) : null}
+                </div>
               </div>
+              {!canWrite ? (
+                <p className="border-b border-border/40 bg-muted/20 px-3 py-1.5 text-meta text-muted-foreground">
+                  Read-only view ({user?.role ?? "viewer"}) — trader or admin can queue/retry sync. Test and builder links open the relevant pages in read-only mode.
+                </p>
+              ) : null}
+              {canWrite && selectedSyncRows.length > 0 ? (
+                <div
+                  data-testid="readiness-bulk-bar"
+                  className="flex flex-wrap items-center gap-2 border-b border-primary/20 bg-primary/10 px-3 py-2 text-sm"
+                >
+                  <span className="font-medium text-foreground">
+                    {selectedSyncRows.length} selected for sync
+                  </span>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => bulkSyncMutation.mutate(selectedSyncRows)}
+                    disabled={bulkSyncMutation.isPending}
+                  >
+                    {bulkSyncMutation.isPending ? (
+                      <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Send className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                    {bulkSyncMutation.isPending
+                      ? "Queueing…"
+                      : `Queue / retry ${selectedSyncRows.length} selected`}
+                  </Button>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedSyncIds(new Set())}
+                    className="ml-auto text-meta text-muted-foreground hover:text-foreground"
+                  >
+                    Clear selection
+                  </button>
+                </div>
+              ) : null}
 
               {strategiesQuery.isLoading ? (
                 <div className="space-y-2 p-4">
@@ -601,15 +803,27 @@ export default function KuberAlphaReadinessPage() {
                   data-table-scroll="viewport"
                   style={{ maxHeight: "max(480px, calc(100dvh - 380px))" }}
                 >
-                  <table className="w-full min-w-[1080px] text-left text-sm">
+                  <table className="w-full min-w-[1200px] text-left text-sm">
                     <thead className="sticky top-0 z-[var(--z-sticky)] bg-card">
                       <tr className="border-b border-border/40 text-xs uppercase tracking-wider text-muted-foreground">
                         <th className="sticky left-0 z-[calc(var(--z-sticky)+1)] bg-card px-3 py-2 font-medium shadow-[inset_-1px_0_0_hsl(var(--border))]">Strategy</th>
+                        <th className="w-8 px-2 py-2 font-medium">
+                          {canWrite && eligibleSyncRows.length > 0 ? (
+                            <input
+                              type="checkbox"
+                              checked={allEligibleSelected}
+                              onChange={toggleAllEligible}
+                              aria-label="Select all visible strategies eligible for sync"
+                              className="h-4 w-4 rounded border-border accent-primary"
+                            />
+                          ) : null}
+                        </th>
                         <th className="px-3 py-2 font-medium">Readiness</th>
                         <th className="px-3 py-2 font-medium">Tests</th>
                         <th className="px-3 py-2 font-medium">
                           Sync to Kuber Alpha
                         </th>
+                        <th className="px-3 py-2 font-medium">Next action</th>
                         <th className="px-3 py-2 text-right font-medium">
                           Action
                         </th>
@@ -622,6 +836,7 @@ export default function KuberAlphaReadinessPage() {
                         const actionLabel = syncActionLabel(row);
                         const outboxAttempts = row.latestOutbox?.attempts ?? 0;
                         const builder = row.builderReadiness;
+                        const nextAction = nextActionForRow(row);
                         const builderTopBlocker =
                           builder && builder.blockerCodes.length > 0
                             ? builderBlockerAction(builder.blockerCodes[0])
@@ -660,17 +875,35 @@ export default function KuberAlphaReadinessPage() {
                               </Link>
                             </td>
 
+                            <td className="px-2 py-2.5 align-top">
+                              {showAction ? (
+                                <input
+                                  type="checkbox"
+                                  checked={selectedSyncIds.has(row.strategy.id)}
+                                  onChange={() => toggleSyncSelection(row.strategy.id)}
+                                  aria-label={`Select ${row.strategy.name} for sync`}
+                                  className="mt-0.5 h-4 w-4 rounded border-border accent-primary"
+                                />
+                              ) : null}
+                            </td>
+
                             <td className="px-3 py-2.5">
-                              <div title={scoreBreakdownTitle(row)}>
-                                <p
-                                  className={`font-mono text-sm font-semibold tabular-nums ${SCORE_TONE[row.scoreBand]}`}
-                                  aria-label={`Readiness score ${row.score} out of 100, ${row.scoreLabel}`}
-                                >
-                                  {row.score}
-                                  <span className="text-xs font-normal text-muted-foreground">
-                                    /100
-                                  </span>
-                                </p>
+                              <div>
+                                <div className="flex items-center gap-1">
+                                  <p
+                                    className={`font-mono text-sm font-semibold tabular-nums ${SCORE_TONE[row.scoreBand]}`}
+                                    aria-label={`Readiness score ${row.score} out of 100, ${row.scoreLabel}`}
+                                  >
+                                    {row.score}
+                                    <span className="text-xs font-normal text-muted-foreground">
+                                      /100
+                                    </span>
+                                  </p>
+                                  <PageInfo
+                                    label={`Readiness score details for ${row.strategy.name}`}
+                                    description={scoreBreakdownTitle(row)}
+                                  />
+                                </div>
                                 <p className="text-xs text-muted-foreground">
                                   {row.scoreLabel}
                                 </p>
@@ -837,6 +1070,27 @@ export default function KuberAlphaReadinessPage() {
                               ) : null}
                             </td>
 
+                            <td className="px-3 py-2.5">
+                              {nextAction.href ? (
+                                <Link
+                                  href={nextAction.href}
+                                  className="text-sm font-medium text-primary hover:underline"
+                                >
+                                  {nextAction.label}
+                                </Link>
+                              ) : (
+                                <span
+                                  className={
+                                    nextAction.kind === "sync"
+                                      ? "text-meta font-medium text-foreground"
+                                      : "text-meta text-muted-foreground"
+                                  }
+                                >
+                                  {nextAction.label}
+                                </span>
+                              )}
+                            </td>
+
                             <td className="px-3 py-2.5 text-right">
                               {showAction ? (
                                 <Button
@@ -895,7 +1149,7 @@ export default function KuberAlphaReadinessPage() {
                               data-testid={`readiness-trade-evidence-row-${row.strategy.id}`}
                               className="border-b border-border/20 bg-muted/10 last:border-0"
                             >
-                              <td colSpan={5} className="px-3 py-3">
+                              <td colSpan={7} className="px-3 py-3">
                                 <AdjustmentTradeEvidenceDetail
                                   classification={evidenceClassification}
                                   loading={
@@ -937,8 +1191,38 @@ export default function KuberAlphaReadinessPage() {
           </>
         )}
 
-        <RouteAOperatorPanel strategies={strategies} />
-        <RouteAStatusPanel />
+        <div className="rounded-lg border border-border/60 bg-card p-3">
+          <button
+            type="button"
+            data-testid="readiness-route-a-toggle"
+            aria-expanded={showRouteA}
+            onClick={() => setShowRouteA((value) => !value)}
+            className="flex w-full flex-wrap items-center justify-between gap-2 text-left"
+          >
+            <span>
+              <span className="text-sm font-semibold text-foreground">
+                Route A operator &amp; status panels
+              </span>
+              <span className="ml-2 text-meta text-muted-foreground">
+                Kuber Alpha handoff operator actions, connector status and Route A checks
+              </span>
+            </span>
+            <span className="inline-flex items-center gap-1 text-sm text-primary">
+              {showRouteA ? "Hide" : "Show"}
+              {showRouteA ? (
+                <ChevronUp className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <ChevronDown className="h-4 w-4" aria-hidden="true" />
+              )}
+            </span>
+          </button>
+          {showRouteA ? (
+            <div className="mt-3 space-y-4" data-testid="readiness-route-a-panels">
+              <RouteAOperatorPanel strategies={strategies} />
+              <RouteAStatusPanel />
+            </div>
+          ) : null}
+        </div>
       </div>
     </AppShell>
   );

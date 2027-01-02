@@ -23,12 +23,12 @@ describe("P1 UI workspace guardrails", () => {
     expect(css).toContain(".workbench-grid--fill");
   });
 
-  it("Dashboard is a full-width command deck with 6 KPI tiles and a 12-col body", () => {
+  it("Dashboard is a full-width command deck with 4 primary KPI tiles and a 12-col body", () => {
     const src = read("src/app/dashboard/page.tsx");
     expect(src).toContain('data-testid="dashboard-deck"');
     expect(src).toContain('data-testid="dashboard-kpi-strip"');
     const tiles = src.match(/data-testid="dashboard-kpi-tile"/g) ?? [];
-    expect(tiles.length).toBe(6);
+    expect(tiles.length).toBe(4);
     expect(src).toContain('data-testid="dashboard-bank-panel"');
     expect(src).toContain('data-testid="dashboard-readiness-panel"');
     expect(src).toContain("xl:grid-cols-12");

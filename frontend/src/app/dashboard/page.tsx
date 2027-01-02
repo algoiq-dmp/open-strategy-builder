@@ -19,6 +19,7 @@ import {
 } from "@/lib/strategy-readiness";
 import { formatCompactDateTime } from "@/lib/utils";
 import { useBackendHealth } from "@/hooks/use-backend-health";
+import { useAuth } from "@/lib/auth-context";
 import { RouteAOperationalDashboard } from "@/components/route-a/route-a-operational-dashboard";
 import { BuilderReadinessBankSummary } from "@/components/readiness/builder-readiness-ui";
 import {
@@ -26,6 +27,7 @@ import {
   ArrowRight,
   CheckCircle2,
   Clock,
+  ClipboardCheck,
   Gauge,
   LibraryBig,
   Plus,
@@ -145,6 +147,8 @@ export default function DashboardPage() {
   const testingQuery = useQuery(testingOverviewQueryOptions);
   const syncQuery = useQuery(syncStatusQueryOptions);
   const backend = useBackendHealth();
+  const { hasAccess, user } = useAuth();
+  const canAuthor = hasAccess("trader");
 
   const strategies = strategiesQuery.data ?? [];
 
@@ -209,6 +213,41 @@ export default function DashboardPage() {
   const overallScoreLoading =
     strategiesQuery.isLoading || testingQuery.isLoading || syncQuery.isLoading;
 
+  const latestRefreshAt = Math.max(
+    strategiesQuery.dataUpdatedAt || 0,
+    testingQuery.dataUpdatedAt || 0,
+    syncQuery.dataUpdatedAt || 0,
+  );
+
+  // Role-aware primary action: authoring stays with trader/admin; reviewers
+  // get their own next step; viewers keep a clean read-only header.
+  const primaryAction =
+    canAuthor ? (
+      <Link
+        href="/builder?new=1"
+        className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+      >
+        <Plus className="h-4 w-4" aria-hidden="true" />
+        New Strategy
+      </Link>
+    ) : user?.role === "risk_approver" ? (
+      <Link
+        href="/testing#approval-centre"
+        className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+      >
+        <ClipboardCheck className="h-4 w-4" aria-hidden="true" />
+        Open Approvals
+      </Link>
+    ) : user?.role === "analyst" ? (
+      <Link
+        href="/testing"
+        className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+      >
+        <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+        Review Testing
+      </Link>
+    ) : null;
+
   return (
     <AppShell>
       <div
@@ -220,24 +259,26 @@ export default function DashboardPage() {
           title="Strategy Factory"
           subtitle="Build a strategy, test it, prepare it for Kuber Alpha, and keep every strategy in your Strategy Bank."
           meta={
-            <span>
-              {strategiesQuery.isLoading
-                ? "Loading your Strategy Bank…"
-                : `${totalCount} strateg${totalCount === 1 ? "y" : "ies"} in your Strategy Bank`}
+            <span className="flex flex-wrap items-center gap-2">
+              <span>
+                {strategiesQuery.isLoading
+                  ? "Loading your Strategy Bank…"
+                  : `${totalCount} strateg${totalCount === 1 ? "y" : "ies"} in your Strategy Bank`}
+              </span>
+              {latestRefreshAt > 0 ? (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span data-testid="dashboard-last-refreshed">
+                    refreshed {formatCompactDateTime(new Date(latestRefreshAt).toISOString())}
+                  </span>
+                </>
+              ) : null}
             </span>
           }
-          actions={
-            <Link
-              href="/builder?new=1"
-              className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-            >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              New Strategy
-            </Link>
-          }
+          actions={primaryAction}
         />
 
-        {/* Command-deck KPI strip — fluid 6-up across 1920×1080 */}
+        {/* Command-deck KPI strip — 4 primary tiles; drafts/sync live in the workflow cards. */}
         <section
           aria-label="Key metrics"
           data-testid="dashboard-kpi-strip"
@@ -245,7 +286,9 @@ export default function DashboardPage() {
         >
           <div className="kpi-tile" data-testid="dashboard-kpi-tile">
             <p className="kpi-tile__label">
-              <span>Strategies in bank</span>
+              <Link href="/strategies" className="hover:text-primary hover:underline">
+                Strategies in bank
+              </Link>
               <LibraryBig className="h-4 w-4" aria-hidden="true" />
             </p>
             <p className="kpi-tile__value">
@@ -258,29 +301,22 @@ export default function DashboardPage() {
 
           <div className="kpi-tile" data-testid="dashboard-kpi-tile">
             <p className="kpi-tile__label">
-              <span>Drafts</span>
-              <Wand2 className="h-4 w-4" aria-hidden="true" />
-            </p>
-            <p className="kpi-tile__value">
-              {strategiesQuery.isLoading ? "…" : draftCount}
-            </p>
-            <p className="kpi-tile__sub">In Strategy Bank</p>
-          </div>
-
-          <div className="kpi-tile" data-testid="dashboard-kpi-tile">
-            <p className="kpi-tile__label">
-              <span>Ready</span>
+              <Link href="/strategies" className="hover:text-primary hover:underline">
+                Ready
+              </Link>
               <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
             </p>
             <p className="kpi-tile__value">
               {strategiesQuery.isLoading ? "…" : readyCount}
             </p>
-            <p className="kpi-tile__sub">Marked READY</p>
+            <p className="kpi-tile__sub">Marked READY and ready for handoff review</p>
           </div>
 
           <div className="kpi-tile" data-testid="dashboard-kpi-tile">
             <p className="kpi-tile__label">
-              <span>Tests approved</span>
+              <Link href="/testing" className="hover:text-primary hover:underline">
+                Tests approved
+              </Link>
               <ShieldCheck className="h-4 w-4" aria-hidden="true" />
             </p>
             <p className="kpi-tile__value">
@@ -301,26 +337,9 @@ export default function DashboardPage() {
 
           <div className="kpi-tile" data-testid="dashboard-kpi-tile">
             <p className="kpi-tile__label">
-              <span>Synced to Kuber Alpha</span>
-              <Send className="h-4 w-4" aria-hidden="true" />
-            </p>
-            <p className="kpi-tile__value">
-              {syncQuery.isLoading
-                ? "…"
-                : syncQuery.isError
-                  ? "Unavailable"
-                  : readinessSummary.synced}
-            </p>
-            <p className="kpi-tile__sub">
-              {syncQuery.isError
-                ? "Sync status unavailable"
-                : `${readinessSummary.queued} queued · ${readinessSummary.actionNeeded} need action`}
-            </p>
-          </div>
-
-          <div className="kpi-tile" data-testid="dashboard-kpi-tile">
-            <p className="kpi-tile__label">
-              <span>Overall readiness</span>
+              <Link href="/readiness" className="hover:text-primary hover:underline">
+                Overall readiness
+              </Link>
               <Gauge className="h-4 w-4" aria-hidden="true" />
             </p>
             <p className="kpi-tile__value">
@@ -343,13 +362,48 @@ export default function DashboardPage() {
               }
             >
               {overallScoreReady
-                ? readinessSummary.averageScoreLabel
+                ? `${readinessSummary.averageScoreLabel} · ${readinessSummary.actionNeeded} need action`
                 : overallScoreLoading
                   ? "Calculating score…"
                   : "Score unavailable"}
             </p>
           </div>
         </section>
+
+        {strategiesQuery.isSuccess && totalCount === 0 ? (
+          <section
+            data-testid="dashboard-first-run-checklist"
+            aria-label="First-run checklist"
+            className="rounded-lg border border-primary/25 bg-primary/5 p-4"
+          >
+            <h2 className="text-base font-semibold text-foreground">
+              First time here? Follow these four steps
+            </h2>
+            <ol className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+              {[
+                { step: "1", label: "Pick a mode", detail: "Manual Builder, AI Builder or External Source", href: canAuthor ? "/builder?new=1" : "/strategies", cta: canAuthor ? "Open Builder" : "Open Strategy Bank" },
+                { step: "2", label: "Configure & save a draft", detail: "Saved strategies stay in your Strategy Bank", href: canAuthor ? "/builder?new=1" : "/strategies", cta: canAuthor ? "Start draft" : "View bank" },
+                { step: "3", label: "Test & validate", detail: "Run health, safety and morning checks", href: "/testing", cta: "Open Testing" },
+                { step: "4", label: "Review readiness", detail: "Check the advisory 0–100 handoff score", href: "/readiness", cta: "Open Readiness" },
+              ].map((item) => (
+                <li key={item.step} className="rounded-md border border-border/50 bg-card p-3">
+                  <p className="text-meta font-semibold uppercase tracking-wider text-primary">
+                    Step {item.step}
+                  </p>
+                  <p className="mt-1 text-sm font-medium text-foreground">{item.label}</p>
+                  <p className="mt-0.5 text-meta leading-5 text-muted-foreground">{item.detail}</p>
+                  <Link
+                    href={item.href}
+                    className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
+                  >
+                    {item.cta}
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          </section>
+        ) : null}
 
         {/* Main deck: Strategy Bank preview (wide) + readiness context */}
         <div className="grid flex-1 gap-4 xl:grid-cols-12 2xl:gap-[var(--content-gap)]">
@@ -400,30 +454,57 @@ export default function DashboardPage() {
                 <p className="text-sm font-medium text-foreground">
                   Your Strategy Bank is empty
                 </p>
-                <p className="mt-1 max-w-sm text-sm leading-6 text-muted-foreground">
-                  Build your first strategy and it will stay here so you can
-                  test it, prepare it for Kuber Alpha and reuse it later.
+                <p className="mt-1 max-w-md text-sm leading-6 text-muted-foreground">
+                  {canAuthor
+                    ? "Build your first strategy and it will stay here so you can test it, prepare it for Kuber Alpha and reuse it later."
+                    : "No strategies have been saved yet. You can review the test suite, read the docs, or ask a trader or admin to author the first strategy."}
                 </p>
                 <div className="mt-3 flex flex-wrap items-center justify-center gap-3">
-                  <Link
-                    href="/builder?new=1"
-                    className="inline-flex h-8 items-center gap-1 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-                  >
-                    <Plus className="h-4 w-4" aria-hidden="true" />
-                    Build a Strategy
-                  </Link>
-                  <Link
-                    href="/ai-builder"
-                    className="text-sm text-muted-foreground hover:text-foreground"
-                  >
-                    Try AI Builder
-                  </Link>
-                  <Link
-                    href="/external-sources"
-                    className="text-sm text-muted-foreground hover:text-foreground"
-                  >
-                    External Sources
-                  </Link>
+                  {canAuthor ? (
+                    <>
+                      <Link
+                        href="/builder?new=1"
+                        className="inline-flex h-8 items-center gap-1 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+                      >
+                        <Plus className="h-4 w-4" aria-hidden="true" />
+                        Build a Strategy
+                      </Link>
+                      <Link
+                        href="/ai-builder"
+                        className="text-sm text-muted-foreground hover:text-foreground"
+                      >
+                        Try AI Builder
+                      </Link>
+                      <Link
+                        href="/import"
+                        className="text-sm text-muted-foreground hover:text-foreground"
+                      >
+                        Import Package
+                      </Link>
+                      <Link
+                        href="/external-sources"
+                        className="text-sm text-muted-foreground hover:text-foreground"
+                      >
+                        External Sources
+                      </Link>
+                    </>
+                  ) : (
+                    <>
+                      <Link
+                        href="/testing"
+                        className="inline-flex h-8 items-center gap-1 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+                      >
+                        <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                        Review Testing
+                      </Link>
+                      <Link
+                        href="/docs"
+                        className="text-sm text-muted-foreground hover:text-foreground"
+                      >
+                        Open Docs
+                      </Link>
+                    </>
+                  )}
                 </div>
               </div>
             ) : (
@@ -515,15 +596,39 @@ export default function DashboardPage() {
             data-testid="dashboard-readiness-panel"
             className="flex h-full flex-col rounded-lg border border-border/60 bg-card p-4 2xl:p-5 xl:col-span-5 2xl:col-span-4"
           >
-            <div className="flex items-center gap-2">
-              <Send className="h-5 w-5 text-primary" aria-hidden="true" />
-              <h2 className="text-base font-semibold text-foreground">
-                Kuber Alpha readiness
-              </h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Send className="h-5 w-5 text-primary" aria-hidden="true" />
+                <h2 className="text-base font-semibold text-foreground">
+                  Kuber Alpha readiness
+                </h2>
+              </div>
+              <StatusBadge
+                tone={
+                  backend.state === "online"
+                    ? "success"
+                    : backend.state === "checking"
+                      ? "pending"
+                      : "danger"
+                }
+                label={
+                  backend.state === "online"
+                    ? "API online"
+                    : backend.state === "checking"
+                      ? "Checking API"
+                      : "API offline"
+                }
+                tooltip="Measured from GET /api/health (not a trading-readiness indicator)"
+              />
             </div>
-            <p className="mt-1 text-sm leading-6 text-muted-foreground">
+            <p className="mt-1 text-meta leading-5 text-muted-foreground">
               Canonical definitions are imported into Kuber Alpha. Importing
               never activates a strategy or sends orders.
+              {latestRefreshAt > 0 ? (
+                <span className="ml-1" data-testid="dashboard-panel-refreshed">
+                  Last refreshed {formatCompactDateTime(new Date(latestRefreshAt).toISOString())}.
+                </span>
+              ) : null}
             </p>
 
             {syncQuery.isLoading ? (
@@ -586,30 +691,46 @@ export default function DashboardPage() {
                 ) : null}
 
                 <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-                  <div className="rounded-md border border-border/50 bg-muted/20 px-1 py-2">
+                  <Link
+                    href="/readiness"
+                    aria-label={`Synced: ${readinessSummary.synced} strategies — open readiness`}
+                    className="rounded-md border border-border/50 bg-muted/20 px-1 py-2 transition-colors hover:border-primary/50 hover:bg-muted/40"
+                  >
                     <p className="font-mono text-base font-semibold tabular-nums text-foreground">
                       {readinessSummary.synced}
                     </p>
                     <p className="text-xs uppercase tracking-wide text-muted-foreground">
                       Synced
                     </p>
-                  </div>
-                  <div className="rounded-md border border-border/50 bg-muted/20 px-1 py-2">
+                  </Link>
+                  <Link
+                    href="/readiness"
+                    aria-label={`Queued: ${readinessSummary.queued} strategies — open readiness`}
+                    className="rounded-md border border-border/50 bg-muted/20 px-1 py-2 transition-colors hover:border-primary/50 hover:bg-muted/40"
+                  >
                     <p className="font-mono text-base font-semibold tabular-nums text-foreground">
                       {readinessSummary.queued}
                     </p>
                     <p className="text-xs uppercase tracking-wide text-muted-foreground">
                       Queued
                     </p>
-                  </div>
-                  <div className="rounded-md border border-border/50 bg-muted/20 px-1 py-2">
+                  </Link>
+                  <Link
+                    href="/readiness"
+                    aria-label={`Action needed: ${readinessSummary.actionNeeded} strategies — open readiness`}
+                    className={
+                      readinessSummary.actionNeeded > 0
+                        ? "rounded-md border border-market-bearish/40 bg-market-bearish/10 px-1 py-2 transition-colors hover:border-market-bearish/70"
+                        : "rounded-md border border-border/50 bg-muted/20 px-1 py-2 transition-colors hover:border-primary/50 hover:bg-muted/40"
+                    }
+                  >
                     <p className="font-mono text-base font-semibold tabular-nums text-foreground">
                       {readinessSummary.actionNeeded}
                     </p>
                     <p className="text-xs uppercase tracking-wide text-muted-foreground">
                       Action
                     </p>
-                  </div>
+                  </Link>
                 </div>
 
                 <div className="mt-4 min-h-0 flex-1">

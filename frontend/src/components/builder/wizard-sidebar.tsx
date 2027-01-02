@@ -1,9 +1,10 @@
 "use client";
 
-import React from "react";
+import React, { useMemo } from "react";
 import { cn } from "@/lib/utils";
 import { useStrategyStore } from "@/stores/strategy-store";
 import { wizardSteps } from "@/lib/menu-data";
+import { validateStep } from "@/lib/validation";
 import { Badge } from "@/components/ui";
 
 const iconSvgs: Record<string, React.ReactNode> = {
@@ -25,23 +26,39 @@ const iconSvgs: Record<string, React.ReactNode> = {
 };
 
 export function WizardSidebar() {
-  const { currentStep, goToStep } = useStrategyStore();
+  const { currentStep, goToStep, strategy } = useStrategyStore();
+
+  const stepIssues = useMemo(() => {
+    const map: Record<number, number> = {};
+    for (const step of wizardSteps) {
+      const result = validateStep(step.id, strategy);
+      map[step.id] = result.valid ? 0 : result.errors.length;
+    }
+    return map;
+  }, [strategy]);
 
   return (
     <div className="w-72 shrink-0 border-r border-border bg-card overflow-y-auto">
       <div className="p-4 border-b border-border">
         <h2 className="text-sm font-semibold text-foreground">Strategy Builder</h2>
-        <p className="mt-1 text-meta text-muted-foreground">Step {currentStep} of 10</p>
+        <p className="mt-1 text-meta text-muted-foreground">
+          Step {currentStep} of 10 ·{" "}
+          {Object.values(stepIssues).reduce((sum, count) => sum + count, 0)} validation issue(s)
+        </p>
       </div>
-      <nav className="p-2 space-y-0.5">
+      <nav className="p-2 space-y-0.5" aria-label="Builder steps">
         {wizardSteps.map((step) => {
           const isActive = currentStep === step.id;
           const isCompleted = currentStep > step.id;
           const isFuture = currentStep < step.id;
+          const issues = stepIssues[step.id] ?? 0;
 
           return (
             <button
               key={step.id}
+              data-testid={`wizard-step-${step.id}`}
+              data-errors={issues}
+              title={isActive ? undefined : step.subtitle}
               onClick={() => goToStep(step.id)}
               disabled={isFuture}
               className={cn(
@@ -55,11 +72,12 @@ export function WizardSidebar() {
                 className={cn(
                   "flex h-7 w-7 shrink-0 items-center justify-center rounded-md",
                   isActive && "bg-primary text-primary-foreground",
-                  isCompleted && "bg-market-bullish/20 text-market-bullish",
+                  isCompleted && issues === 0 && "bg-market-bullish/20 text-market-bullish",
+                  isCompleted && issues > 0 && "bg-accent/20 text-accent",
                   isFuture && "bg-muted text-muted-foreground"
                 )}
               >
-                {isCompleted ? (
+                {isCompleted && issues === 0 ? (
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12" /></svg>
                 ) : (
                   <span className="text-sm font-medium">{step.id}</span>
@@ -73,19 +91,29 @@ export function WizardSidebar() {
                 )}>
                   {step.title}
                 </div>
-                <div className={cn(
-                  "text-meta mt-0.5",
-                  isActive ? "text-primary" : "text-muted-foreground",
-                  isFuture && "text-muted-foreground"
-                )}>
-                  {step.subtitle}
-                </div>
+                {isActive ? (
+                  <div className="text-meta mt-0.5 text-primary">
+                    {step.subtitle}
+                  </div>
+                ) : null}
               </div>
-              {isActive && (
-                <Badge variant="info" size="sm" className="ml-auto">
-                  Current
-                </Badge>
-              )}
+              <div className="ml-auto flex shrink-0 items-center gap-1">
+                {issues > 0 ? (
+                  <Badge
+                    variant={isFuture ? "neutral" : "destructive"}
+                    size="sm"
+                    title={`${issues} validation issue(s) in ${step.title}`}
+                    aria-label={`${issues} validation issue(s) in ${step.title}`}
+                  >
+                    {issues}
+                  </Badge>
+                ) : null}
+                {isActive ? (
+                  <Badge variant="info" size="sm">
+                    Current
+                  </Badge>
+                ) : null}
+              </div>
             </button>
           );
         })}

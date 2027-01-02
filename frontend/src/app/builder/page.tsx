@@ -1,14 +1,15 @@
 "use client";
 
-import React, { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { AppShell } from "@/components/layout/app-shell";
+import { PageInfo } from "@/components/layout";
 import { WizardSidebar } from "@/components/builder/wizard-sidebar";
 import { useStrategyStore } from "@/stores/strategy-store";
-import { Card, Button, useToast } from "@/components/ui";
-import { Save, Loader2, AlertTriangle, ChevronLeft, ChevronRight, Upload, Package, ChevronDown, Lightbulb } from "lucide-react";
+import { Card, Button, StatusBadge, useToast } from "@/components/ui";
+import { Save, Loader2, AlertTriangle, ChevronLeft, ChevronRight, Upload, Package, ChevronDown, Lightbulb, MoreHorizontal } from "lucide-react";
 import { createStrategy, getStrategy, updateStrategy } from "@/api/strategies";
 import { toDomainStrategy, toStrategyPayload } from "@/lib/strategy-mapper";
 import {
@@ -100,7 +101,21 @@ function BuilderWorkspace() {
   const loadedRef = useRef<string | null>(null);
   const savedSnapshotRef = useRef<string>(JSON.stringify(useStrategyStore.getState().strategy));
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [compactTools, setCompactTools] = useState(false);
   const StepComponent = stepComponents[currentStep];
+  const allValidation = useMemo(() => validateAllSteps(strategy), [strategy]);
+
+  // On narrow screens the rare toolbar tools collapse into a "More" menu so
+  // Save draft remains the single primary action. Rendered once (not duplicated)
+  // to keep keyboard/assistive navigation unambiguous.
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const query = window.matchMedia("(max-width: 767px)");
+    const update = () => setCompactTools(query.matches);
+    update();
+    query.addEventListener?.("change", update);
+    return () => query.removeEventListener?.("change", update);
+  }, []);
 
   // "New Strategy" entry point: wipe the persisted draft on every request.
   // After router.replace("/builder") clears the query flag, reset the sentinel
@@ -409,6 +424,66 @@ function BuilderWorkspace() {
           ? "Local draft — unsaved changes"
           : "Local draft (auto-saved)";
 
+  const statusShortLabel = saving
+    ? "Saving…"
+    : saveError
+      ? "Save failed"
+      : savedStrategyId
+        ? hasUnsavedChanges
+          ? "Unsaved changes"
+          : "Saved to server"
+        : hasUnsavedChanges
+          ? "Local draft — unsaved changes"
+          : "Local draft saved";
+
+  const statusTone = saving
+    ? "pending"
+    : saveError
+      ? "danger"
+      : savedStrategyId && !hasUnsavedChanges
+        ? "success"
+        : "warning";
+
+  const exportPackage = async () => {
+    try {
+      const [{ strategyPackageGenerator }, { downloadStrategyPackage }] = await Promise.all([
+        import("@/lib/strategy-package/package-generator"),
+        import("@/lib/strategy-package/zip-export"),
+      ]);
+      const pkg = strategyPackageGenerator.generate(strategy);
+      await downloadStrategyPackage(pkg, { includeMarkdown: true, includeJSON: true });
+    } catch (err) {
+      addToast({
+        type: "error",
+        title: "Package export failed",
+        message: err instanceof Error ? err.message : "Could not generate the strategy package.",
+      });
+    }
+  };
+
+  const renderToolButtons = () => (
+    <>
+      <Button
+        onClick={() => fileInputRef.current?.click()}
+        disabled={importing}
+        size="sm"
+        variant="ghost"
+        title="Import a strategy package ZIP into the builder"
+      >
+        <Upload className="h-4 w-4 mr-1" />
+        {importing ? "Importing..." : "Import"}
+      </Button>
+      <Button onClick={() => void exportPackage()} size="sm" variant="ghost" title="Export the strategy package ZIP">
+        <Package className="h-4 w-4 mr-1" />
+        Package
+      </Button>
+      <Button onClick={() => setKbPanelOpen(!kbPanelOpen)} size="sm" variant="ghost" title="Open the knowledge base panel">
+        <Lightbulb className="h-4 w-4 mr-1" />
+        KB
+      </Button>
+    </>
+  );
+
   return (
     <>
       <AppShell pageContainerClassName="!p-0">
@@ -421,16 +496,39 @@ function BuilderWorkspace() {
               data-testid="builder-action-bar"
               className="sticky top-0 z-[var(--z-sticky)] -mx-4 -mt-4 mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-background/95 px-4 py-2.5 backdrop-blur supports-[backdrop-filter]:bg-background/85"
             >
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <motion.span
-                  key={statusLabel}
+                  key={statusShortLabel}
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
-                  className={`text-meta ${saveError ? "text-destructive" : "text-muted-foreground"}`}
                   role="status"
+                  data-testid="builder-save-status"
+                  title={statusLabel}
+                  className="inline-flex items-center"
                 >
-                  {statusLabel}
+                  <StatusBadge tone={statusTone} label={statusShortLabel} />
                 </motion.span>
+                <PageInfo
+                  label="About saving"
+                  description="Save draft stores the current configuration as DRAFT even when some steps are incomplete. Finish & Save (on step 10) validates all 10 steps first and is required before handoff. Leaving with unsaved changes prompts before closing the tab."
+                />
+                <span
+                  data-testid="builder-validation-summary"
+                  title={
+                    allValidation.valid
+                      ? "All 10 steps pass validation."
+                      : allValidation.errors.slice(0, 8).join("\n")
+                  }
+                  className={
+                    allValidation.valid
+                      ? "rounded border border-market-bullish/30 bg-market-bullish/10 px-1.5 py-0.5 text-meta text-market-bullish"
+                      : "rounded border border-accent/30 bg-accent/10 px-1.5 py-0.5 text-meta text-accent"
+                  }
+                >
+                  {allValidation.valid
+                    ? "All 10 steps valid"
+                    : `${allValidation.errors.length} validation issue${allValidation.errors.length === 1 ? "" : "s"}`}
+                </span>
                 <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
                   Builder guide
                   <HelpTrigger topicId="builder-overview" />
@@ -444,53 +542,25 @@ function BuilderWorkspace() {
                   className="hidden"
                   onChange={handleImport}
                 />
-                <Button
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={importing}
-                  size="sm"
-                  variant="ghost"
-                >
-                  <Upload className="h-4 w-4 mr-1" />
-                  {importing ? "Importing..." : "Import"}
-                </Button>
-                <Button
-                  onClick={() => {
-                    void (async () => {
-                      try {
-                        const [{ strategyPackageGenerator }, { downloadStrategyPackage }] = await Promise.all([
-                          import("@/lib/strategy-package/package-generator"),
-                          import("@/lib/strategy-package/zip-export"),
-                        ]);
-                        const pkg = strategyPackageGenerator.generate(strategy);
-                        await downloadStrategyPackage(pkg, { includeMarkdown: true, includeJSON: true });
-                      } catch (err) {
-                        addToast({
-                          type: "error",
-                          title: "Package export failed",
-                          message: err instanceof Error ? err.message : "Could not generate the strategy package.",
-                        });
-                      }
-                    })();
-                  }}
-                  size="sm"
-                  variant="ghost"
-                >
-                  <Package className="h-4 w-4 mr-1" />
-                  Package
-                </Button>
-                <Button
-                  onClick={() => setKbPanelOpen(!kbPanelOpen)}
-                  size="sm"
-                  variant="ghost"
-                >
-                  <Lightbulb className="h-4 w-4 mr-1" />
-                  KB
-                </Button>
+                {compactTools ? (
+                  <details className="relative">
+                    <summary className="inline-flex h-8 cursor-pointer list-none items-center gap-1 rounded-md border border-border px-2.5 text-sm text-foreground hover:bg-muted">
+                      <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                      More
+                    </summary>
+                    <div className="absolute right-0 top-full z-[var(--z-popover)] mt-1 flex min-w-40 flex-col gap-1 rounded-md border border-border bg-popover p-1 shadow-xl">
+                      {renderToolButtons()}
+                    </div>
+                  </details>
+                ) : (
+                  <div className="flex items-center gap-1">{renderToolButtons()}</div>
+                )}
                 <Button
                   onClick={() => void handleSave()}
                   disabled={saving}
                   size="sm"
                   variant="outline"
+                  title="Save the current configuration as a draft (incomplete steps allowed)"
                 >
                   {saving ? (
                     <Loader2 className="h-4 w-4 animate-spin mr-1" />
@@ -600,11 +670,20 @@ function BuilderWorkspace() {
                 <ChevronLeft className="h-4 w-4 mr-1" />
                 Previous
               </Button>
-              <span className="text-xs text-muted-foreground">
-                Step {currentStep} of 10
+              <span className="text-xs text-muted-foreground" aria-live="polite">
+                Step {currentStep} of 10 · {wizardSteps[currentStep - 1]?.title}
               </span>
               {currentStep === 10 ? (
-                <Button onClick={() => void handleFinish()} disabled={saving} size="sm">
+                <Button
+                  onClick={() => void handleFinish()}
+                  disabled={saving}
+                  size="sm"
+                  title={
+                    allValidation.valid
+                      ? "All 10 steps pass validation"
+                      : `${allValidation.errors.length} validation issue(s) must be fixed first`
+                  }
+                >
                   {saving ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : null}
                   {saving ? "Saving..." : "Finish & Save"}
                   <ChevronRight className="h-4 w-4 ml-1" />

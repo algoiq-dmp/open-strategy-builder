@@ -38,7 +38,14 @@ import {
 function HealthScore({ score, override = false, small = false }: { score: number; override?: boolean; small?: boolean }) {
   const tone = healthTone(score, override);
   return (
-    <div className="flex items-center gap-2">
+    <div
+      className="flex items-center gap-2"
+      title={
+        override
+          ? "Critical safety override: health is capped because a critical safety check failed."
+          : "Weighted 7-component health score from the latest test run."
+      }
+    >
       <span className={`font-mono tabular-nums font-semibold ${small ? "text-xs" : "text-sm"} ${tone.className}`}>
         {Number.isFinite(score) ? Math.round(score * 10) / 10 : 0}
         <span className="text-muted-foreground font-normal">/100</span>
@@ -48,12 +55,47 @@ function HealthScore({ score, override = false, small = false }: { score: number
   );
 }
 
+type TestingQuickFilter =
+  | "all"
+  | "failed"
+  | "blocked"
+  | "testing"
+  | "untested"
+  | "paper_approved"
+  | "live_approved"
+  | "bugs";
+
+function matchesQuickFilter(row: StrategyOverviewRow, filter: TestingQuickFilter): boolean {
+  if (filter === "all") return true;
+  if (filter === "failed") return row.counts.failed > 0 || row.criticalSafetyOverride;
+  if (filter === "blocked") return row.releaseStatus === "BLOCKED" || row.emergencyStopped;
+  if (filter === "testing") return row.releaseStatus === "TESTING" || !row.latestRunId;
+  if (filter === "untested") return !row.latestRunId;
+  if (filter === "paper_approved") {
+    return row.releaseStatus === "PAPER_APPROVED" || row.releaseStatus === "LIVE_APPROVED";
+  }
+  if (filter === "live_approved") return row.releaseStatus === "LIVE_APPROVED";
+  if (filter === "bugs") return row.openBugs > 0;
+  return true;
+}
+
+const QUICK_FILTER_CHIPS: Array<{ value: TestingQuickFilter; label: string }> = [
+  { value: "all", label: "All" },
+  { value: "failed", label: "Failed tests" },
+  { value: "blocked", label: "Blocked" },
+  { value: "untested", label: "Untested" },
+  { value: "testing", label: "Testing" },
+  { value: "bugs", label: "Open bugs" },
+  { value: "paper_approved", label: "Approved" },
+];
+
 export default function StrategyTestingMasterPage() {
   const { addToast } = useToast();
   const { hasAccess, user } = useAuth();
   const canWrite = hasAccess("trader");
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
+  const [quickFilter, setQuickFilter] = useState<TestingQuickFilter>("all");
   const [busy, setBusy] = useState<string | null>(null);
   const [concurrency, setConcurrency] = useState(3);
 
@@ -133,23 +175,46 @@ export default function StrategyTestingMasterPage() {
     onError: (err) => addToast({ type: "error", title: "Emergency action failed", message: errText(err) }),
   });
 
+  const strategiesList = data?.strategies ?? [];
+
+  const filterCounts = useMemo(() => {
+    const counts: Record<TestingQuickFilter, number> = {
+      all: strategiesList.length,
+      failed: 0,
+      blocked: 0,
+      testing: 0,
+      untested: 0,
+      paper_approved: 0,
+      live_approved: 0,
+      bugs: 0,
+    };
+    for (const row of strategiesList) {
+      for (const key of Object.keys(counts) as TestingQuickFilter[]) {
+        if (key !== "all" && matchesQuickFilter(row, key)) counts[key] += 1;
+      }
+    }
+    return counts;
+  }, [strategiesList]);
+
   const filtered = useMemo(() => {
-    const list = data?.strategies ?? [];
     const q = search.trim().toLowerCase();
-    if (!q) return list;
-    return list.filter((s) => `${s.name} ${s.family ?? ""} ${s.releaseStatus} ${s.strategyId}`.toLowerCase().includes(q));
-  }, [data, search]);
+    return strategiesList.filter((s) => {
+      if (!matchesQuickFilter(s, quickFilter)) return false;
+      if (!q) return true;
+      return `${s.name} ${s.family ?? ""} ${s.releaseStatus} ${s.strategyId}`.toLowerCase().includes(q);
+    });
+  }, [strategiesList, search, quickFilter]);
 
   const totals = data?.totals;
   const kpis = [
-    { label: "Strategies", value: totals?.strategies ?? 0, sub: `${totals?.tested ?? 0} tested`, icon: <ListChecks className="h-4 w-4" />, tone: "text-foreground" },
-    { label: "Average Health", value: `${totals?.averageHealth ?? 0}/100`, sub: "Weighted 7-component score", icon: <Gauge className="h-4 w-4" />, tone: "text-primary" },
-    { label: "Failed Strategies", value: totals?.failedStrategies ?? 0, sub: `${totals?.openCriticalBugs ?? 0} critical bugs`, icon: <AlertTriangle className="h-4 w-4" />, tone: (totals?.failedStrategies ?? 0) > 0 ? "text-market-bearish" : "text-market-bullish" },
-    { label: "Blocked", value: totals?.blocked ?? 0, sub: `${totals?.emergencyStopped ?? 0} emergency stopped`, icon: <ShieldAlert className="h-4 w-4" />, tone: (totals?.blocked ?? 0) > 0 ? "text-market-bearish" : "text-foreground" },
-    { label: "Testing", value: totals?.testing ?? 0, sub: `${totals?.notTested ?? 0} not tested`, icon: <Timer className="h-4 w-4" />, tone: "text-accent" },
-    { label: "Validation approved", value: totals?.paperApproved ?? 0, sub: "PAPER stage recorded (not run in SF)", icon: <ShieldCheck className="h-4 w-4" />, tone: "text-primary" },
-    { label: "Live Approved", value: totals?.liveApproved ?? 0, sub: "All release gates signed", icon: <CheckCircle2 className="h-4 w-4" />, tone: "text-market-bullish" },
-    { label: "Open Bugs", value: totals?.openBugs ?? 0, sub: `${totals?.openCriticalBugs ?? 0} critical`, icon: <Bug className="h-4 w-4" />, tone: (totals?.openBugs ?? 0) > 0 ? "text-market-bearish" : "text-foreground" },
+    { label: "Strategies", value: totals?.strategies ?? 0, sub: `${totals?.tested ?? 0} tested`, icon: <ListChecks className="h-4 w-4" />, tone: "text-foreground", filter: "all" as TestingQuickFilter },
+    { label: "Average Health", value: `${totals?.averageHealth ?? 0}/100`, sub: "Weighted 7-component score", icon: <Gauge className="h-4 w-4" />, tone: "text-primary", filter: "all" as TestingQuickFilter },
+    { label: "Failed Strategies", value: totals?.failedStrategies ?? 0, sub: `${totals?.openCriticalBugs ?? 0} critical bugs`, icon: <AlertTriangle className="h-4 w-4" />, tone: (totals?.failedStrategies ?? 0) > 0 ? "text-market-bearish" : "text-market-bullish", filter: "failed" as TestingQuickFilter },
+    { label: "Blocked", value: totals?.blocked ?? 0, sub: `${totals?.emergencyStopped ?? 0} emergency stopped`, icon: <ShieldAlert className="h-4 w-4" />, tone: (totals?.blocked ?? 0) > 0 ? "text-market-bearish" : "text-foreground", filter: "blocked" as TestingQuickFilter },
+    { label: "Testing", value: totals?.testing ?? 0, sub: `${totals?.notTested ?? 0} not tested`, icon: <Timer className="h-4 w-4" />, tone: "text-accent", filter: "testing" as TestingQuickFilter },
+    { label: "Validation approved", value: totals?.paperApproved ?? 0, sub: "PAPER stage recorded (not run in SF)", icon: <ShieldCheck className="h-4 w-4" />, tone: "text-primary", filter: "paper_approved" as TestingQuickFilter },
+    { label: "Live Approved", value: totals?.liveApproved ?? 0, sub: "All release gates signed", icon: <CheckCircle2 className="h-4 w-4" />, tone: "text-market-bullish", filter: "live_approved" as TestingQuickFilter },
+    { label: "Open Bugs", value: totals?.openBugs ?? 0, sub: `${totals?.openCriticalBugs ?? 0} critical`, icon: <Bug className="h-4 w-4" />, tone: (totals?.openBugs ?? 0) > 0 ? "text-market-bearish" : "text-foreground", filter: "bugs" as TestingQuickFilter },
   ];
 
   const reportCentre = data?.masterControl.reports ?? data?.recentReports ?? [];
@@ -179,8 +244,14 @@ export default function StrategyTestingMasterPage() {
 
           {overviewQuery.isError && (
             <StaggerItem>
-              <Card className="border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
-                Failed to load overview: {errText(overviewQuery.error)}
+              <Card
+                className="flex flex-wrap items-center justify-between gap-2 border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"
+                role="alert"
+              >
+                <span>Failed to load overview: {errText(overviewQuery.error)}</span>
+                <Button size="sm" variant="outline" onClick={() => void overviewQuery.refetch()}>
+                  Retry
+                </Button>
               </Card>
             </StaggerItem>
           )}
@@ -188,7 +259,24 @@ export default function StrategyTestingMasterPage() {
           <StaggerItem>
             <div className="kpi-strip kpi-strip--dense" data-testid="testing-kpi-strip">
               {kpis.map((k) => (
-                <Card key={k.label} className="kpi-tile" data-testid="testing-kpi-tile">
+                <Card
+                  key={k.label}
+                  className={`kpi-tile cursor-pointer text-left transition-colors hover:border-primary/50 ${
+                    quickFilter === k.filter ? "ring-1 ring-primary/50" : ""
+                  }`}
+                  data-testid="testing-kpi-tile"
+                  role="button"
+                  tabIndex={0}
+                  aria-pressed={quickFilter === k.filter}
+                  aria-label={`Filter strategy table by ${k.label}`}
+                  onClick={() => setQuickFilter(k.filter)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setQuickFilter(k.filter);
+                    }
+                  }}
+                >
                   <div className="kpi-tile__label">
                     <span>{k.label}</span>
                     {k.icon}
@@ -223,16 +311,28 @@ export default function StrategyTestingMasterPage() {
                       className="h-8 w-16 text-xs"
                     />
                   </label>
-                  <Button size="sm" onClick={() => testAll.mutate()} disabled={!canWrite || busy !== null}>
+                  <Button
+                    size="sm"
+                    onClick={() => testAll.mutate()}
+                    disabled={!canWrite || busy !== null}
+                    title={!canWrite ? "Requires trader or admin" : "Run the full test suite for every strategy"}
+                  >
                     {busy === "test-all" ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Play className="mr-1.5 h-3.5 w-3.5" />} Test All
                   </Button>
-                  <Button size="sm" variant="outline" onClick={() => morningAll.mutate()} disabled={!canWrite || busy !== null}>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => morningAll.mutate()}
+                    disabled={!canWrite || busy !== null}
+                    title={!canWrite ? "Requires trader or admin" : "Run morning health checks for every strategy"}
+                  >
                     {busy === "morning-all" ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <ListChecks className="mr-1.5 h-3.5 w-3.5" />} Morning Check All
                   </Button>
                   <Button
                     size="sm"
                     variant="destructive"
                     disabled={!canWrite || busy !== null}
+                    title={!canWrite ? "Requires trader or admin" : "Freeze ALL strategies and set release status BLOCKED"}
                     onClick={() => {
                       if (typeof window !== "undefined" && window.confirm("EMERGENCY STOP: freeze ALL strategies and set release status BLOCKED?")) {
                         emergencyAll.mutate("Master Control emergency stop");
@@ -242,6 +342,23 @@ export default function StrategyTestingMasterPage() {
                     {busy === "emergency-all" ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Square className="mr-1.5 h-3.5 w-3.5" />} Emergency Stop
                   </Button>
                 </div>
+              </div>
+              <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border/40 pt-2 text-meta">
+                <span className="text-muted-foreground">Jump to:</span>
+                {[
+                  { href: "#approval-centre", label: "Approval Centre" },
+                  { href: "#testing-health-table", label: "Strategy table" },
+                  { href: "#bug-monitor", label: "Bug monitor" },
+                  { href: "#report-centre", label: "Report centre" },
+                ].map((link) => (
+                  <a
+                    key={link.href}
+                    href={link.href}
+                    className="rounded-md border border-border/60 px-2 py-0.5 text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
+                  >
+                    {link.label}
+                  </a>
+                ))}
               </div>
               {!canWrite && <p className="mt-2 text-xs text-muted-foreground">Read-only role ({user?.role ?? "viewer"}): test, morning check and emergency actions require trader or admin.</p>}
             </Card>
@@ -298,10 +415,47 @@ export default function StrategyTestingMasterPage() {
           </StaggerItem>
 
           <StaggerItem>
-            <Card className="p-4">
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <Card id="testing-health-table" className="scroll-mt-[calc(var(--header-h)+var(--content-py))] p-4">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-base font-semibold">Strategy Health, Testing &amp; Release Status</h2>
-                <Input placeholder="Search strategy…" value={search} onChange={(e) => setSearch(e.target.value)} className="h-8 w-64 text-xs" />
+                <div className="flex flex-wrap items-center gap-2">
+                  <Input placeholder="Search strategy…" value={search} onChange={(e) => setSearch(e.target.value)} className="h-8 w-64 text-xs" />
+                  <Button size="sm" variant="outline" onClick={() => void overviewQuery.refetch()} disabled={overviewQuery.isFetching} title="Re-run the overview query">
+                    <RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${overviewQuery.isFetching ? "animate-spin" : ""}`} />
+                    Refresh
+                  </Button>
+                </div>
+              </div>
+              <div className="mb-3 flex flex-wrap items-center gap-2" role="group" aria-label="Quick filters">
+                {QUICK_FILTER_CHIPS.map((chip) => (
+                  <button
+                    key={chip.value}
+                    type="button"
+                    onClick={() => setQuickFilter(chip.value)}
+                    aria-pressed={quickFilter === chip.value}
+                    data-testid={`testing-filter-${chip.value}`}
+                    className={
+                      quickFilter === chip.value
+                        ? "inline-flex items-center gap-1 rounded-full border border-primary/40 bg-primary/15 px-2.5 py-0.5 text-meta font-medium text-primary"
+                        : "inline-flex items-center gap-1 rounded-full border border-border/60 px-2.5 py-0.5 text-meta text-muted-foreground hover:bg-muted hover:text-foreground"
+                    }
+                  >
+                    {chip.label}
+                    <span className="font-mono tabular-nums opacity-80">{filterCounts[chip.value]}</span>
+                  </button>
+                ))}
+                {(quickFilter !== "all" || search.trim()) && (
+                  <button
+                    type="button"
+                    onClick={() => { setQuickFilter("all"); setSearch(""); }}
+                    className="text-meta text-primary hover:underline"
+                  >
+                    Clear filter
+                  </button>
+                )}
+                <span className="ml-auto text-meta text-muted-foreground">
+                  {filtered.length} of {strategiesList.length} shown
+                </span>
               </div>
               <div
                 className="overflow-auto"
@@ -314,7 +468,7 @@ export default function StrategyTestingMasterPage() {
                 <table className="w-full min-w-[1020px] text-left text-sm">
                   <thead className="sticky top-0 z-[var(--z-sticky)] bg-card">
                     <tr className="border-b border-border/50 text-xs uppercase tracking-wider text-muted-foreground">
-                      <th className="py-2 pr-2">Strategy</th>
+                      <th className="sticky left-0 z-[calc(var(--z-sticky)+1)] bg-card py-2 pr-2 shadow-[inset_-1px_0_0_hsl(var(--border))]">Strategy</th>
                       <th className="py-2 pr-2">Health</th>
                       <th className="py-2 pr-2">Release</th>
                       <th className="py-2 pr-2">Tests</th>
@@ -326,16 +480,28 @@ export default function StrategyTestingMasterPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {filtered.map((s: StrategyOverviewRow) => (
+                    {overviewQuery.isLoading && (
+                      <tr>
+                        <td colSpan={9} className="py-10 text-center text-muted-foreground">
+                          <Loader2 className="mr-2 inline h-4 w-4 animate-spin" aria-hidden="true" />
+                          Loading strategy testing status…
+                        </td>
+                      </tr>
+                    )}
+                    {!overviewQuery.isLoading && filtered.map((s: StrategyOverviewRow) => (
                       <tr key={s.strategyId} className="border-b border-border/20 align-top hover:bg-[hsl(var(--surface-hover))]">
-                        <td className="py-2 pr-2">
+                        <td className="sticky left-0 z-[1] bg-card py-2 pr-2 shadow-[inset_-1px_0_0_hsl(var(--border))]">
                           <Link href={`/testing/${s.strategyId}`} className="font-medium text-primary hover:underline">{s.name}</Link>
                           <p className="text-xs text-muted-foreground">{s.family ?? "—"} · v{s.version} · {s.folder}</p>
                           {s.emergencyStopped && <Badge variant="destructive" size="sm" className="mt-1">EMERGENCY STOPPED</Badge>}
                         </td>
                         <td className="py-2 pr-2">
                           <HealthScore score={s.healthScore} override={s.criticalSafetyOverride} />
-                          {s.criticalSafetyOverride && <p className="text-xs text-market-bearish">critical override</p>}
+                          {s.criticalSafetyOverride && (
+                            <p className="text-xs text-market-bearish" title="Critical safety override caps health regardless of other scores">
+                              critical override
+                            </p>
+                          )}
                         </td>
                         <td className="py-2 pr-2">
                           <Badge variant={releaseBadgeVariant(s.releaseStatus)} size="sm">{releaseLabel(s.releaseStatus)}</Badge>
@@ -370,14 +536,14 @@ export default function StrategyTestingMasterPage() {
                         </td>
                         <td className="py-2 pr-2">
                           <div className="flex flex-wrap justify-end gap-1">
-                            <Button size="sm" variant="outline" aria-label={`Run all tests for ${s.name}`} onClick={() => rowTest.mutate(s.strategyId)} disabled={!canWrite} title="One-Click Test All">
+                            <Button size="sm" variant="outline" aria-label={`Run all tests for ${s.name}`} onClick={() => rowTest.mutate(s.strategyId)} disabled={!canWrite} title={!canWrite ? "Requires trader or admin" : "One-Click Test All"}>
                               <Play className="h-3 w-3" />
                             </Button>
-                            <Button size="sm" variant="outline" aria-label={`Morning health check for ${s.name}`} onClick={() => rowMorning.mutate(s.strategyId)} disabled={!canWrite} title="Morning health check">
+                            <Button size="sm" variant="outline" aria-label={`Morning health check for ${s.name}`} onClick={() => rowMorning.mutate(s.strategyId)} disabled={!canWrite} title={!canWrite ? "Requires trader or admin" : "Morning health check"}>
                               <ListChecks className="h-3 w-3" />
                             </Button>
                             {s.emergencyStopped ? (
-                              <Button size="sm" variant="outline" aria-label={`Reset emergency stop for ${s.name}`} onClick={() => rowEmergency.mutate({ strategyId: s.strategyId, reset: true })} disabled={!canWrite} title="Reset emergency stop">
+                              <Button size="sm" variant="outline" aria-label={`Reset emergency stop for ${s.name}`} onClick={() => rowEmergency.mutate({ strategyId: s.strategyId, reset: true })} disabled={!canWrite} title={!canWrite ? "Requires trader or admin" : "Reset emergency stop"}>
                                 <RefreshCw className="h-3 w-3" />
                               </Button>
                             ) : (
@@ -386,7 +552,7 @@ export default function StrategyTestingMasterPage() {
                                 variant="destructive"
                                 disabled={!canWrite}
                                 aria-label={`Emergency stop for ${s.name}`}
-                                title="Emergency stop"
+                                title={!canWrite ? "Requires trader or admin" : "Emergency stop"}
                                 onClick={() => {
                                   if (typeof window !== "undefined" && window.confirm(`EMERGENCY STOP ${s.name}?`)) rowEmergency.mutate({ strategyId: s.strategyId });
                                 }}
@@ -403,7 +569,18 @@ export default function StrategyTestingMasterPage() {
                     ))}
                     {filtered.length === 0 && !overviewQuery.isLoading && (
                       <tr>
-                        <td colSpan={9} className="py-8 text-center text-muted-foreground">No strategies match this filter.</td>
+                        <td colSpan={9} className="py-8 text-center text-muted-foreground">
+                          <p>No strategies match this filter.</p>
+                          {(quickFilter !== "all" || search.trim()) ? (
+                            <button
+                              type="button"
+                              onClick={() => { setQuickFilter("all"); setSearch(""); }}
+                              className="mt-1 text-primary hover:underline"
+                            >
+                              Clear filter
+                            </button>
+                          ) : null}
+                        </td>
                       </tr>
                     )}
                   </tbody>
@@ -414,7 +591,7 @@ export default function StrategyTestingMasterPage() {
 
           <StaggerItem>
             <div className="grid gap-3 lg:grid-cols-2">
-              <Card className="p-4">
+              <Card id="bug-monitor" className="scroll-mt-[calc(var(--header-h)+var(--content-py))] p-4">
                 <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                   <Bug className="h-3.5 w-3.5" /> Bug Monitor ({openBugs.length} open)
                 </h3>
@@ -432,7 +609,7 @@ export default function StrategyTestingMasterPage() {
                 )}
               </Card>
 
-              <Card className="p-4">
+              <Card id="report-centre" className="scroll-mt-[calc(var(--header-h)+var(--content-py))] p-4">
                 <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                   <FileText className="h-3.5 w-3.5" /> Report Centre ({reportCentre.length})
                 </h3>

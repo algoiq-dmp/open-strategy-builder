@@ -115,7 +115,7 @@ test("P1 workspace layout at 1920×1080", async ({ page }) => {
     if (common.smallText.length) problems.push(`/dashboard: sub-12px text ${common.smallText.slice(0, 3).join("; ")}`);
 
     const tileCount = await page.locator('[data-testid="dashboard-kpi-tile"]').count();
-    if (tileCount !== 6) problems.push(`/dashboard: expected 6 KPI tiles, got ${tileCount}`);
+    if (tileCount !== 4) problems.push(`/dashboard: expected 4 KPI tiles, got ${tileCount}`);
     await assertSameRow(page, '[data-testid="dashboard-kpi-tile"]', "dashboard KPI tiles").catch((e) =>
       problems.push(`/dashboard: ${e.message}`),
     );
