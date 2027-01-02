@@ -45,7 +45,8 @@ export default function TemplatesPage() {
                 <PageHeader
                   helpTopic="templates"
                   title="Templates"
-                  subtitle={`${templates.length} legacy adjustment template${templates.length === 1 ? "" : "s"} (read-only catalogue)`}
+                  subtitle="Read-only legacy adjustment template catalogue. Use Risk Templates for active reusable configuration or Adjustments for strategy-level adjustment authoring."
+                  meta={<span>{templates.length} legacy adjustment template{templates.length === 1 ? "" : "s"} (read-only)</span>}
                   className="pb-0"
                 />
                 <div className="flex flex-wrap items-center gap-2">

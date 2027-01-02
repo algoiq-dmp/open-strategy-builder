@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { AppShell } from "@/components/layout/app-shell";
+import { PageInfo } from "@/components/layout/page-header";
 import { AnimatedPage } from "@/components/ui/animated-page";
 import { Button } from "@/components/ui";
 import {
@@ -111,8 +112,8 @@ export default function DocArticlePage() {
               <div className="mt-1 flex flex-wrap items-center gap-2">
                 <h1 className="text-2xl font-bold 2xl:text-3xl">{article.title}</h1>
                 <HelpTrigger topicId="docs-article" />
+                <PageInfo description={article.description} />
               </div>
-              <p className="text-muted-foreground mt-2">{article.description}</p>
             </div>
 
             <div className="space-y-8">

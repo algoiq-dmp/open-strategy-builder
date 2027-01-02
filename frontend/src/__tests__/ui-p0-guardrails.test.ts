@@ -114,6 +114,7 @@ describe("P0 UI layout guardrails (1920×1080)", () => {
     const header = read(path.resolve(root, "src/components/layout/page-header.tsx"));
     // 2027-01-01 UI/UX pass: page title 22–24px / 600 with a 14px subtitle.
     expect(header).toMatch(/<h1[^>]*text-\[22px\][^>]*2xl:text-2xl/);
-    expect(header).toContain("text-sm leading-6 text-muted-foreground");
+    expect(header).toContain('data-testid="page-header-info"');
+    expect(header).not.toContain("mt-1 max-w-4xl text-sm leading-6 text-muted-foreground");
   });
 });

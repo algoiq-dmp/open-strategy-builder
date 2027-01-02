@@ -242,9 +242,10 @@ export default function ExternalSourceDetailPage() {
 
           <PageHeader helpTopic="external-sources-detail"
             title={source.name}
-            subtitle={`${source.provider} · ${source.apiBaseUrl}`}
+            subtitle="Provider connection, strategy catalog, mappings and incoming signals (configuration only; runtime signals are handled by Kuber Alpha)."
             meta={
               <>
+                <span className="font-mono text-xs">{source.provider} · {source.apiBaseUrl}</span>
                 <Badge variant={source.isEnabled ? statusMeta.variant : "neutral"} size="sm">
                   {source.isEnabled ? statusMeta.label : "Disabled"}
                 </Badge>

@@ -242,10 +242,11 @@ export default function StrategyTestingDashboardPage() {
             <PageHeader
               helpTopic="strategy-testing-detail"
               title={data ? `${data.strategy.name} — Strategy Testing Dashboard` : "Strategy Testing Dashboard"}
-              subtitle={data ? `${data.strategy.family ?? "—"} · Strategy ID ${data.strategy.id} · version ${data.strategy.version} · ${data.strategy.enabledLegs}/${data.strategy.legsCount} legs · folder ${data.strategy.folder}` : "Loading strategy testing data…"}
+              subtitle="Test results, health score, release approvals, open bugs, morning checks and reports for this strategy."
               meta={
                 data ? (
                   <>
+                    <span className="font-mono text-xs">{data.strategy.family ?? "—"} · {data.strategy.id} · v{data.strategy.version} · {data.strategy.enabledLegs}/{data.strategy.legsCount} legs · {data.strategy.folder}</span>
                     <Badge variant={releaseBadgeVariant(data.releaseStatus)} size="sm">{releaseLabel(data.releaseStatus)}</Badge>
                     {data.safetyConfig.emergencyStopped && <Badge variant="destructive" size="sm">EMERGENCY STOPPED</Badge>}
                     {!data.latestConfigHashMatches && data.latestRun && <Badge variant="warning" size="sm">CONFIG CHANGED — RETEST REQUIRED</Badge>}
