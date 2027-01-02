@@ -44,20 +44,20 @@ export const pageHelpArticles: HelpArticle[] = [
     title: "Navigation and Layout",
     category: "getting-started",
     order: 2,
-    keywords: ["sidebar", "menu", "groups", "topbar", "help", "command palette", "filter"],
+    keywords: ["sidebar", "menu", "groups", "topbar", "help", "command palette", "filter", "role", "admin", "workspace"],
     relatedTopics: ["getting-started", "keyboard-shortcuts", "dashboard"],
     sections: [
       {
-        heading: "Sidebar: five focused groups",
-        body: "- **Factory** (always open) — Dashboard, Strategy Bank, Strategy Builder, Test & Validate, Kuber Alpha Readiness.\n- **Build** (open) — AI Strategy Builder, External Sources, Rule Templates, Templates, Strategy Library, Knowledge Base, Compare Strategies.\n- **Validate** (open) — Strategy Compiler, Backtesting, Import Package.\n- **Connectivity** (collapsed by default) — Engine Connectivity (Lakshmi status, DXCC engine live status, API & Connectivity, preserved Vega documentation) and Documentation.\n- **Manage** (collapsed by default) — Version History, Adjustment Studio, Settings, Administration (admins only).\nTrading operations (positions, portfolio, orders, execution, live monitoring, trade journal, alerts, reports) are owned by Kuber Alpha and are not part of Strategy Factory navigation.",
+        heading: "Sidebar: role-aware workspace tabs",
+        body: "- **Workspace** (always open) — Dashboard, Strategy Bank, Test & Validate, Kuber Alpha Readiness; Strategy Builder appears here for admin/trader only.\n- **Author** — AI Strategy Builder (admin/trader/analyst), External Sources and Risk Templates (admin/trader).\n- **Validate** — Strategy Compiler and Import Package (admin/trader), Backtesting (admin/trader/analyst).\n- **Reference** — Strategy Library, Knowledge Base, Documentation (all roles), Compare Strategies (review roles).\n- **Connectivity** — Engine Connectivity (admin only).\n- **Manage** — Version History and Adjustments (admin/trader).\n- **Administration** — Administration Overview, Users and Roles (admin only).\nSettings is available from the account menu only. Hidden legacy tools such as Templates remain reachable by URL/help. The sidebar shows your current workspace label (Admin workspace, Trader workspace, Analyst workspace, Risk approver workspace, Viewer read-only), so admin and normal user logins have clearly different tabs. Trading operations (positions, portfolio, orders, execution, live monitoring, trade journal, alerts, reports) are owned by Kuber Alpha and are not part of Strategy Factory navigation.",
       },
       {
         heading: "Collapsing, filtering and the sidebar footer",
-        body: "Click a group heading to expand or collapse it; the choice is saved in this browser. Press `/` to focus the sidebar filter, type part of a destination name and press `Enter` to open the first match; `Escape` clears the filter. The footer shows your initials, the environment label (for example PAPER) and live API status so you can see when the backend is down.",
+        body: "Click a group heading to expand or collapse it; the choice is saved in this browser. Press `/` to focus the sidebar filter, type part of a destination name and press `Enter` to open the first match; `Escape` clears the filter. The footer shows your initials, the environment label (for example LOCAL) and live API status so you can see when the backend is down.",
       },
       {
         heading: "Topbar",
-        body: "The topbar shows the breadcrumb for the most specific matching route (for example Factory / Strategy Bank), a **Search or jump to** box that opens the command palette (`Ctrl+K`), the environment badge, the theme toggle and the account menu. The account menu contains Platform overview, Settings, **Help for this page**, Keyboard shortcuts and Sign out. Market quotes and Engine Connectivity live on `/connectivity` (read-only Lakshmi status), not in the topbar.",
+        body: "The topbar is a utility bar only: it shows the current role workspace label (not a duplicate breadcrumb/page title), a **Search or jump to** box that opens the command palette (`Ctrl+K`), the environment badge, focus mode, the theme toggle and the account menu. Admin/trader accounts also get the single primary **+ New Strategy** action; other roles do not see duplicate quick links. The account menu contains Platform overview, Settings, **Help for this page**, Keyboard shortcuts and Sign out. Market quotes and Engine Connectivity live on `/connectivity` (admin), not in the topbar.",
       },
       {
         heading: "Help on every page",

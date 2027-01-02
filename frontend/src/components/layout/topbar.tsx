@@ -1,13 +1,13 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { useUIStore } from "@/stores/ui-store";
 import { useAuth } from "@/lib/auth-context";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { menuItems } from "@/lib/menu-data";
+import { getRoleWorkspaceLabel } from "@/lib/menu-data";
 import { useHelpStore } from "@/stores/help-store";
 import { getHelpTopicForPath } from "@/lib/help-topics";
 import { Menu, Plus, Search, LogOut, Settings as SettingsIcon, ExternalLink, Keyboard, HelpCircle, Maximize2, Minimize2 } from "lucide-react";
@@ -21,28 +21,6 @@ const ENVIRONMENT_LABEL = (
 ).toUpperCase();
 const IS_LIVE = ENVIRONMENT_LABEL === "LIVE" || ENVIRONMENT_LABEL === "PRODUCTION";
 
-function resolveRoute(pathname: string): { section?: string; page?: string } {
-  if (pathname === "/compiler") {
-    return { section: "Validate", page: "Strategy Compiler" };
-  }
-  // Longest prefix wins so nested routes (e.g. /admin/users, /docs/slug)
-  // resolve to the most specific destination instead of their parent.
-  let best: (typeof menuItems)[number] | null = null;
-  for (const item of menuItems) {
-    const matches =
-      pathname === item.path || pathname.startsWith(`${item.path}/`);
-    if (!matches) continue;
-    if (!best || item.path.length > best.path.length) best = item;
-  }
-  if (best) {
-    return { section: best.section ?? "Account", page: best.label };
-  }
-  if (pathname === "/readiness") {
-    return { section: "Factory", page: "Kuber Alpha Readiness" };
-  }
-  return { section: "Factory" };
-}
-
 export function openCommandPalette() {
   if (typeof window === "undefined") return;
   window.dispatchEvent(new CustomEvent("osf-open-palette"));
@@ -52,9 +30,10 @@ export function Topbar() {
   const { sidebarOpen, toggleSidebar, focusMode, toggleFocusMode } = useUIStore();
   const pathname = usePathname() || "/dashboard";
   const router = useRouter();
-  const { user, logout, hasAccess } = useAuth();
+  const { user, logout } = useAuth();
   const { addToast } = useToast();
-  const route = useMemo(() => resolveRoute(pathname), [pathname]);
+  const roleWorkspaceLabel = getRoleWorkspaceLabel(user?.role);
+  const canCreateStrategy = user?.role === "admin" || user?.role === "trader";
 
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -120,63 +99,31 @@ export function Topbar() {
           <span className="sr-only">ALGO Strategy Factory home</span>
         </Link>
 
-        <div className="flex min-w-0 items-baseline gap-2">
-          {route.page ? (
-            <>
-              <span className="hidden truncate text-xs text-muted-foreground sm:inline">
-                {route.section}
-              </span>
-              <span
-                className="hidden text-xs text-muted-foreground sm:inline"
-                aria-hidden="true"
-              >
-                /
-              </span>
-              <span className="truncate text-sm font-medium text-foreground">
-                {route.page}
-              </span>
-            </>
-          ) : (
-            <span className="truncate text-sm font-medium text-foreground">
-              {route.section}
-            </span>
-          )}
+        <div className="flex min-w-0 items-center gap-2">
+          <span
+            className="truncate text-sm font-medium text-foreground"
+            data-testid="topbar-workspace-role"
+          >
+            {roleWorkspaceLabel}
+          </span>
         </div>
 
         <div className="flex-1" />
 
-        <div
-          className="hidden items-center gap-1 xl:flex"
-          data-testid="topbar-quick-actions"
-          aria-label="Quick actions"
-        >
-          <Link
-            href="/strategies"
-            className="rounded-md px-2 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        {canCreateStrategy ? (
+          <div
+            className="hidden items-center gap-1 xl:flex"
+            data-testid="topbar-quick-actions"
+            aria-label="Quick actions"
           >
-            Strategy Bank
-          </Link>
-          <Link
-            href="/testing"
-            className="rounded-md px-2 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          >
-            Test &amp; Validate
-          </Link>
-          <Link
-            href="/readiness"
-            className="rounded-md px-2 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          >
-            Readiness
-          </Link>
-          {hasAccess("trader") ? (
             <Link
               href="/builder?new=1"
               className="inline-flex h-8 items-center gap-1 rounded-md bg-primary px-2.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
             >
               <Plus className="h-4 w-4" aria-hidden="true" /> New Strategy
             </Link>
-          ) : null}
-        </div>
+          </div>
+        ) : null}
 
         <button
           type="button"

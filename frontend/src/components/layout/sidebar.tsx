@@ -14,7 +14,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { prefetchRouteQueries } from "@/lib/queries";
 import { useUIStore } from "@/stores/ui-store";
-import { menuItems, sectionsInOrder } from "@/lib/menu-data";
+import type { MenuItem } from "@/types";
+import {
+  getMenuItemsForRole,
+  getRoleWorkspaceLabel,
+  getSectionLabel,
+  sectionsInOrder,
+} from "@/lib/menu-data";
 import { BrandLogo } from "@/components/brand";
 import { useAuth } from "@/lib/auth-context";
 import { useBackendHealth } from "@/hooks/use-backend-health";
@@ -144,7 +150,7 @@ function NavLink({
   badge,
   onNavigate,
 }: {
-  item: (typeof menuItems)[number];
+  item: MenuItem;
   active: boolean;
   collapsed: boolean;
   badge?: number;
@@ -242,6 +248,7 @@ export function Sidebar() {
   const [mounted, setMounted] = useState(false);
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
   const [scrollEdges, setScrollEdges] = useState({ up: false, down: false });
+  const roleWorkspaceLabel = getRoleWorkspaceLabel(user?.role);
 
   useEffect(() => {
     setMounted(true);
@@ -252,9 +259,10 @@ export function Sidebar() {
     if (window.innerWidth < 768) setSidebarOpen(false);
   }, [setSidebarOpen]);
 
-  // Role gate: don't advertise destinations the user cannot open.
+  // Role gate: every role gets a different set of tabs/groups. The same
+  // role-aware filter drives the sidebar, command palette and tests.
   const visibleItems = useMemo(
-    () => menuItems.filter((i) => i.id !== "admin" || user?.role === "admin"),
+    () => getMenuItemsForRole(user?.role),
     [user?.role],
   );
 
@@ -455,6 +463,18 @@ export function Sidebar() {
           )}
         </div>
 
+        {sidebarOpen && user?.role ? (
+          <div
+            className="shrink-0 border-b border-sidebar-border px-3 py-1.5"
+            data-testid="sidebar-workspace-role"
+          >
+            <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-sidebar-border bg-background/40 px-2 py-0.5 text-meta font-medium text-sidebar-foreground">
+              <Shield className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <span className="truncate">{roleWorkspaceLabel}</span>
+            </span>
+          </div>
+        ) : null}
+
         {sidebarOpen && (
           <div className="shrink-0 border-b border-sidebar-border px-2 py-1.5">
             <div className="relative">
@@ -531,7 +551,7 @@ export function Sidebar() {
                       aria-expanded={!groupCollapsed}
                       className="flex w-full items-center justify-between rounded px-2.5 pb-1 pt-2 text-meta font-semibold uppercase tracking-[0.08em] text-sidebar-foreground transition-colors hover:text-foreground focus-visible:outline-none"
                     >
-                      <span>{section}</span>
+                      <span>{getSectionLabel(section)}</span>
                       <ChevronDown
                         className={cn(
                           "h-3 w-3 transition-transform",
@@ -594,7 +614,7 @@ export function Sidebar() {
           <div className={cn("flex items-center gap-2", !sidebarOpen && "justify-center")}>
             <div
               className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/15"
-              title={!sidebarOpen ? `${ENVIRONMENT_LABEL} · API ${backendState}` : undefined}
+              title={!sidebarOpen ? `${roleWorkspaceLabel} · ${ENVIRONMENT_LABEL} · API ${backendState}` : undefined}
             >
               <span className="text-sm font-medium text-primary">{initials}</span>
             </div>

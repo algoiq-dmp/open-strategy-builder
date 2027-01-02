@@ -858,8 +858,10 @@ export type MenuSection =
   | "Factory"
   | "Build"
   | "Validate"
+  | "Reference"
   | "Connectivity"
-  | "Manage";
+  | "Manage"
+  | "Administration";
 
 export interface MenuItem {
   id: string;
@@ -869,6 +871,10 @@ export interface MenuItem {
   badge?: number;
   /** Sidebar group. Items without a section are rendered in the pinned footer. */
   section?: MenuSection;
+  /** Roles that can see this destination in the role-aware navigation. */
+  roles?: string[];
+  /** Keep route resolvable (help/command palette/account menu) without showing it in the sidebar. */
+  sidebarHidden?: boolean;
   children?: MenuItem[];
 }
 

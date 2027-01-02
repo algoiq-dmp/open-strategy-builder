@@ -3,43 +3,49 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { menuItems } from "@/lib/menu-data";
+import { getMenuItemsForRole } from "@/lib/menu-data";
+import { useAuth } from "@/lib/auth-context";
 
 interface Command {
   id: string;
   label: string;
   group: string;
   action: string;
+  roles?: string[];
 }
 
-/** Every navigable destination is reachable from the palette — no fake chords. */
-const navCommands: Command[] = menuItems.flatMap((item) => {
-  const own: Command = {
-    id: `nav-${item.id}`,
-    label: item.label,
-    group: "Navigate",
-    action: item.path,
-  };
-  const children = (item.children || []).map((child) => ({
-    id: `nav-${child.id}`,
-    label: `${item.label} → ${child.label}`,
-    group: "Navigate",
-    action: child.path,
-  }));
-  return [own, ...children];
-});
-
-const actionCommands: Command[] = [
-  { id: "act-builder", label: "Create a new strategy", group: "Actions", action: "/builder?new=1" },
-  { id: "act-ai-builder", label: "Create a strategy with AI", group: "Actions", action: "/ai-builder" },
+const allActionCommands: Command[] = [
+  { id: "act-builder", label: "Create a new strategy", group: "Actions", action: "/builder?new=1", roles: ["admin", "trader"] },
+  { id: "act-ai-builder", label: "Create a strategy with AI", group: "Actions", action: "/ai-builder", roles: ["admin", "trader", "analyst"] },
   { id: "act-strategies", label: "Open Strategy Bank", group: "Actions", action: "/strategies" },
   { id: "act-testing", label: "Open Test & Validate", group: "Actions", action: "/testing" },
   { id: "act-readiness", label: "Open Kuber Alpha readiness", group: "Actions", action: "/readiness" },
-  { id: "act-connectivity", label: "Open Engine Connectivity", group: "Actions", action: "/connectivity" },
+  { id: "act-connectivity", label: "Open Engine Connectivity", group: "Actions", action: "/connectivity", roles: ["admin"] },
   { id: "act-settings", label: "Open Settings", group: "Actions", action: "/settings" },
 ];
 
-const commands: Command[] = [...actionCommands, ...navCommands];
+function buildCommandsForRole(role?: string | null): Command[] {
+  const effectiveRole = role || "viewer";
+  const navCommands = getMenuItemsForRole(effectiveRole).flatMap((item) => {
+    const own: Command = {
+      id: `nav-${item.id}`,
+      label: item.label,
+      group: "Navigate",
+      action: item.path,
+    };
+    const children = (item.children || []).map((child) => ({
+      id: `nav-${child.id}`,
+      label: `${item.label} → ${child.label}`,
+      group: "Navigate",
+      action: child.path,
+    }));
+    return [own, ...children];
+  });
+  const actionCommands = allActionCommands.filter(
+    (command) => !command.roles || command.roles.includes(effectiveRole),
+  );
+  return [...actionCommands, ...navCommands];
+}
 
 const shortcuts = [
   { keys: "⌘K", label: "Open command palette" },
@@ -59,6 +65,8 @@ export function CommandPalette() {
   const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
   const router = useRouter();
+  const { user } = useAuth();
+  const commands = useMemo(() => buildCommandsForRole(user?.role), [user?.role]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -67,7 +75,7 @@ export function CommandPalette() {
       (c) =>
         c.label.toLowerCase().includes(q) || c.group.toLowerCase().includes(q),
     );
-  }, [query]);
+  }, [query, commands]);
 
   const execute = useCallback(
     (action: string) => {
