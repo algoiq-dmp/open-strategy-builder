@@ -1,0 +1,223 @@
+{
+  "schema": "route-a-internal-evidence/v1",
+  "generatedAt": "2027-01-01T11:41:28Z",
+  "branch": "feature/route-a-alignment",
+  "baselineHead": "b9a8ffd5a4c9891ed2d5d39f0d20b748a670792c",
+  "scope": "Route A alignment Sprints 0-7 internal verification (WP0-WP6 internal code/tests/scratch DB/UI/docs)",
+  "status": "INTERNAL_CODE_COMPLETE_PAPER_E2E_NOT_STARTED",
+  "gate4": "NOT_SIGNED",
+  "liveTradingAuthorized": false,
+  "productionDeployment": false,
+  "noLiveExternalCalls": true,
+  "tests": {
+    "backend": {
+      "tsc": "exit 0",
+      "build": "exit 0",
+      "fullSuite": {
+        "filesPassed": 69,
+        "filesSkipped": 12,
+        "filesTotal": 81,
+        "testsPassed": 777,
+        "testsSkipped": 65,
+        "testsTotal": 842,
+        "exitCode": 0
+      }
+    },
+    "frontend": {
+      "tsc": "exit 0",
+      "fullSuite": {
+        "filesPassed": 53,
+        "testsPassed": 482,
+        "exitCode": 0
+      },
+      "helpCoverage": { "passed": 16, "total": 16 },
+      "routeAComponentAndHelper": { "passed": 6, "total": 6 }
+    },
+    "helpPdf": {
+      "articles": 52,
+      "categories": 11,
+      "sections": 305,
+      "pages": 56,
+      "bytes": 1526874,
+      "servedHttp": 200,
+      "servedContentType": "application/pdf"
+    }
+  },
+  "routeATargetedSuites": {
+    "totalPassed": 90,
+    "files": {
+      "route-a-canonical-push.spec.ts": 19,
+      "route-a-signal-producer.spec.ts": 18,
+      "route-a-signal-dispatch.spec.ts": 14,
+      "route-a-source-intake.spec.ts": 14,
+      "route-a-return-flow.spec.ts": 11,
+      "route-a-security-guard.spec.ts": 11,
+      "route-a-contract-matrix.spec.ts": 3
+    }
+  },
+  "scratchPostgres": {
+    "database": "route_a_scratch_s7 (temporary, created and dropped locally)",
+    "postgresVersion": "17",
+    "migrationsAppliedFromZero": 25,
+    "migrateDeployExitCode": 0,
+    "routeATables": [
+      "RouteACanonicalPushOutbox",
+      "RouteAReturnEvent",
+      "RouteASignalOutbox",
+      "RouteASourceEvent",
+      "RouteAStrategyMapping"
+    ],
+    "routeASignalOutboxFeedbackColumns": [
+      "lastReturnSequence",
+      "latestReturnAt",
+      "latestReturnStatus",
+      "returnFeedback"
+    ],
+    "persistenceIntegrationSpec": {
+      "file": "backend/src/__tests__/route-a-persistence.integration.spec.ts",
+      "passed": 2,
+      "total": 2,
+      "runWith": "TEST_DATABASE_URL pointing at scratch DB only"
+    }
+  },
+  "rollbackDrill": {
+    "database": "route_a_scratch_s7",
+    "method": "Runbook rollback SQL applied in transaction (drop RouteAReturnEvent, drop feedback columns, drop RouteASourceEvent/RouteASignalOutbox/RouteACanonicalPushOutbox/RouteAStrategyMapping)",
+    "remainingRouteATables": 0,
+    "legacyTablesPreserved": ["Strategy", "IdempotencyRecord", "StrategySyncOutbox"],
+    "migrationsStillRecorded": 25,
+    "exitCode": 0,
+    "scratchDatabaseDropped": true,
+    "localDevDatabaseRolledBack": false
+  },
+  "migrations": [
+    "20270101000000_route_a_canonical_push",
+    "20270102000000_route_a_signal_outbox",
+    "20270103000000_route_a_source_events",
+    "20270104000000_route_a_return_flow"
+  ],
+  "liveFlagsOffProof": {
+    "apiRestartedHealthy": true,
+    "healthEndpoint": {
+      "method": "GET",
+      "path": "/api/route-a/health",
+      "status": 200,
+      "healthStatus": "DISABLED",
+      "flagsEnabledCount": 0,
+      "configurationErrors": [],
+      "blockers": ["ROUTE_A_FLAGS_DISABLED: all Route A feature flags are OFF"],
+      "flags": {
+        "canonicalPush": false,
+        "signalFeed": false,
+        "sourceIntake": false,
+        "returnCallback": false,
+        "reconciliation": false
+      },
+      "hasServiceSecret": true,
+      "hasReturnCallbackSecret": false
+    },
+    "statusEndpoint": {
+      "method": "GET",
+      "path": "/api/route-a/status",
+      "status": 200,
+      "healthStatus": "DISABLED",
+      "flagsAllFalse": true,
+      "mappings": 0,
+      "canonicalSummaryAllZero": true,
+      "signalSummaryTotal": 0,
+      "returnSummaryTotal": 0,
+      "sourceEventSummaryTotal": 0,
+      "reconciliationEnabled": false,
+      "reconciliationCandidates": 0
+    },
+    "secretLeakInHealthOrStatus": false,
+    "callbackFlagsOff": { "status": 503, "error": "ROUTE_A_RETURN_CALLBACK_DISABLED" },
+    "returnReconcileFlagsOff": { "status": 503, "error": "ROUTE_A_RECONCILIATION_DISABLED" },
+    "unauthenticated": {
+      "/api/route-a/health": 401,
+      "/api/route-a/status": 401,
+      "/api/route-a/return-events": 401
+    },
+    "uiReadOnlyPlaywright": {
+      "readinessRouteAPanelVisible": true,
+      "panelButtons": 1,
+      "onlyButton": "Refresh Route A status",
+      "flagsOffRendered": true,
+      "flagsDisabledBlockerRendered": true,
+      "externalSourcesRouteAColumnRendered": true
+    }
+  },
+  "governanceState": {
+    "strategiesTotal": 27,
+    "strategyStatuses": { "READY": 27 },
+    "activeStrategies": 0,
+    "approvalRows": { "LIVE_APPROVED": 27, "BLOCKED": 81 },
+    "routeATableRows": {
+      "RouteAStrategyMapping": 0,
+      "RouteACanonicalPushOutbox": 0,
+      "RouteASignalOutbox": 0,
+      "RouteASourceEvent": 0,
+      "RouteAReturnEvent": 0
+    },
+    "completedMigrationsLocalDev": 25,
+    "verifyReadiness": { "passed": true, "checks": 14, "exitCode": 0 },
+    "orderOrActivationActionsPerformed": false,
+    "liveTradingAuthorized": false
+  },
+  "findingStatus": [
+    {
+      "finding": "SF-01",
+      "status": "OPEN_PARTIAL",
+      "closureRequired": "Real source connectors/credentials/PAPER evidence (Aalap handshake, Stock Options/Spread Watch/Delta Screener owner contracts). Test source does not close it."
+    },
+    {
+      "finding": "SF-02",
+      "status": "PARTIAL",
+      "closureRequired": "PAPER E2E signal request verified against Main Kuber Alpha Route A."
+    },
+    {
+      "finding": "SF-03",
+      "status": "OPEN",
+      "closureRequired": "Full PAPER chain Main Kuber Alpha -> Middleware Rulebook/Risk -> Vega -> return flow."
+    },
+    {
+      "finding": "SF-04",
+      "status": "PARTIAL",
+      "closureRequired": "PAPER S6 push + STR- mapping/status reconciliation verified against Main Kuber Alpha; legacy/27-definition reconciliation."
+    },
+    {
+      "finding": "ADM-03 / MKA-03",
+      "status": "PARTIAL_CONTRIBUTION_ONLY",
+      "closureRequired": "Canonical mapping consistency confirmed with Kuber-led identity registry."
+    },
+    {
+      "finding": "RET-02",
+      "status": "OPEN_PARTIAL",
+      "closureRequired": "Route A return events consumed/verified in PAPER E2E."
+    },
+    {
+      "finding": "Stage 2 boundary",
+      "status": "PRESERVED",
+      "closureRequired": "No execution/order/trading UI/transport added in Strategy Factory."
+    }
+  ],
+  "externalBlockers": [
+    { "id": "E1", "input": "PAPER S6 push enablement StrategyFactory:PushEnabled=true, PO-9 service principal/secret, test ownerSubLogin/sourceId", "status": "OPEN" },
+    { "id": "E2", "input": "Main Kuber Alpha Route A RC1 endpoints POST /api/v2/route-a/signals and GET .../status + PAPER base URL", "status": "OPEN" },
+    { "id": "E3", "input": "Owner/Sub Login & source mapping rules, externalStrategyId convention, mapping of 27 strategies", "status": "OPEN" },
+    { "id": "E4", "input": "Source-owner APIs/credentials/contracts (Aalap Call, Stock Options, Spread Watch, Delta Screener, other screeners)", "status": "OPEN" },
+    { "id": "E5", "input": "PAPER test strategies / expected Rulebook/Risk outcomes / source event examples", "status": "OPEN" },
+    { "id": "E6", "input": "Formal RC1 acceptance/PAPER_APPROVED + contract change sign-off", "status": "OPEN" },
+    { "id": "E7", "input": "Callback secret/key choice, callback network allowlist, reconciliation expectations", "status": "OPEN" },
+    { "id": "E8", "input": "Kuber identity/Vega mapping confirmation (explicit operator allocation; PAPER mapping)", "status": "OPEN" }
+  ],
+  "evidenceFiles": [
+    "docs/route-a/evidence/README.md",
+    "docs/route-a/evidence/COMMANDS_AND_RESULTS.md",
+    "docs/route-a/evidence/MIGRATION_AND_ROLLBACK.md",
+    "docs/route-a/evidence/REDACTED_REQUEST_RESPONSE_SAMPLES.md",
+    "docs/route-a/evidence/route-a-evidence.json",
+    "docs/route-a/ROUTE_A_COMPLETION_REPORT.md"
+  ],
+  "notes": "Internal code/test/scratch-DB evidence only. No live PAPER, Main Kuber Alpha, Middleware, Vega, broker or real source call was made. No finding is closed on unit tests alone."
+}

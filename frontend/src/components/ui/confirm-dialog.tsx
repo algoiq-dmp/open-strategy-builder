@@ -27,18 +27,28 @@ export function ConfirmDialog({
 }: ConfirmDialogProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const confirmBtnRef = useRef<HTMLButtonElement>(null);
+  const onCloseRef = useRef(onClose);
+  const onConfirmRef = useRef(onConfirm);
+
+  // Keep the latest callbacks without re-registering the key handler or
+  // re-focusing the confirm button on every parent render.
+  onCloseRef.current = onClose;
+  onConfirmRef.current = onConfirm;
 
   useEffect(() => {
-    if (open) {
-      confirmBtnRef.current?.focus();
-      const handleKey = (e: KeyboardEvent) => {
-        if (e.key === "Escape") onClose();
-        if (e.key === "Enter") onConfirm();
-      };
-      document.addEventListener("keydown", handleKey);
-      return () => document.removeEventListener("keydown", handleKey);
-    }
-  }, [open, onClose, onConfirm]);
+    if (!open) return;
+    confirmBtnRef.current?.focus();
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onCloseRef.current();
+      }
+      // Enter is intentionally NOT handled globally: the focused confirm
+      // button already activates through its native click handler. Handling
+      // both paths fires the destructive action twice.
+    };
+    document.addEventListener("keydown", handleKey);
+    return () => document.removeEventListener("keydown", handleKey);
+  }, [open]);
 
   useEffect(() => {
     if (open) {
@@ -64,7 +74,7 @@ export function ConfirmDialog({
       />
       <div
         ref={dialogRef}
-        className="relative rounded-lg border border-border bg-card p-6 shadow-xl max-w-md w-full mx-4 animate-scale-in"
+        className={cn("relative rounded-lg border border-border bg-card p-6 shadow-xl max-w-md w-full mx-4 animate-scale-in 2xl:max-w-lg")}
       >
         <h2 id="confirm-title" className="text-base font-semibold text-foreground">
           {title}

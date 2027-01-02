@@ -1,0 +1,320 @@
+{
+  "schemaVersion": "1.0",
+  "specVersion": "strategy-builder-readiness-v1",
+  "date": "2027-01-02",
+  "name": "Strategy Builder readiness (Kavach parameters + adjustment trades) conformance vectors",
+  "model": "additive-builder-score-v1",
+  "weights": {
+    "core": 20,
+    "risk": 20,
+    "kavach": 25,
+    "adjustments": 20,
+    "runtime": 15
+  },
+  "bands": [
+    { "min": 85, "scoreBand": "ready", "scoreLabel": "Ready for handoff" },
+    { "min": 65, "scoreBand": "almost_ready", "scoreLabel": "Almost ready" },
+    { "min": 40, "scoreBand": "in_progress", "scoreLabel": "In progress" },
+    { "min": 1, "scoreBand": "needs_work", "scoreLabel": "Needs work" },
+    { "min": 0, "scoreBand": "not_started", "scoreLabel": "Not started" }
+  ],
+  "caps": [
+    { "priority": 1, "condition": "options.emergencyStopped", "cap": 20, "capReasonCode": "CAP_EMERGENCY_STOP" },
+    { "priority": 2, "condition": "kavach.planPresent && !kavach.planValid", "cap": 40, "capReasonCode": "CAP_KAVACH_PLAN_INVALID" },
+    { "priority": 3, "condition": "options.blockedTests", "cap": 40, "capReasonCode": "CAP_TESTS_BLOCKED" },
+    { "priority": 4, "condition": "kavach.adjustmentRulesEnabled && (!adjustments.hasEnabledStages || !adjustments.allEnabledStagesHaveTrigger)", "cap": 50, "capReasonCode": "CAP_ADJUSTMENT_CONFIG_INCOMPLETE" },
+    { "priority": 5, "condition": "options.openCriticalBugs > 0", "cap": 50, "capReasonCode": "CAP_OPEN_CRITICAL_BUGS" },
+    { "priority": 6, "condition": "runtime.evidenceStatus === 'FAILED'", "cap": 60, "capReasonCode": "CAP_RUNTIME_EVIDENCE_FAILED" },
+    { "priority": 7, "condition": "options.testStatusUnavailable", "cap": 60, "capReasonCode": "CAP_TEST_STATUS_UNAVAILABLE" },
+    { "priority": 8, "condition": "!kavach.planPresent", "cap": 70, "capReasonCode": "CAP_KAVACH_PLAN_MISSING" },
+    { "priority": 9, "condition": "runtime.evidenceStatus === 'READY' && !runtime.bindingValid", "cap": 70, "capReasonCode": "CAP_RUNTIME_BINDING_INVALID" },
+    { "priority": 10, "condition": "runtime.evidenceStatus === 'ATTENTION'", "cap": 75, "capReasonCode": "CAP_RUNTIME_EVIDENCE_ATTENTION" },
+    { "priority": 11, "condition": "runtime.evidenceStatus === 'UNAVAILABLE' || runtime.evidenceStatus === 'NOT_EXERCISED'", "cap": 80, "capReasonCode": "CAP_RUNTIME_EVIDENCE_UNVERIFIED" }
+  ],
+  "runtimeStatusSets": {
+    "success": ["COMPLETED", "SUCCESS", "SUCCEEDED", "EXECUTED"],
+    "failure": ["FAILED", "REJECTED", "PARTIAL", "PARTIAL_FILLED", "CANCELLED", "UNKNOWN"],
+    "pending": ["PENDING", "PROCESSING", "EXECUTING", "REQUESTED", "SENT", "ACCEPTED"],
+    "neutral": ["STOPPED_BY_STOP_LOSS", "SKIPPED", "NOT_REQUIRED"],
+    "failureAlert": ["FAILED", "REJECTED", "DEAD_LETTER", "ERROR"],
+    "pendingAlert": ["PENDING", "PROCESSING", "RECEIVED", "ACCEPTED", "SENT"]
+  },
+  "vectors": [
+    {
+      "id": "ready-complete-trade-evidence",
+      "description": "Complete configuration with valid Kavach plan and successful read-only adjustment trade evidence.",
+      "facts": {
+        "core": { "hasName": true, "hasFamily": true, "hasMarket": true, "enabledLegCount": 2, "allEnabledLegsValid": true },
+        "risk": { "hasEntryRules": true, "hasExitRules": true, "hasStopLoss": true, "hasRiskPolicyStop": true, "hasPositionOrPortfolioLimit": true },
+        "kavach": { "planPresent": true, "planValid": true, "monitoringConfigValid": true, "identityValid": true, "hasEnabledStageTrigger": true, "riskPolicyConsistent": true, "adjustmentRulesEnabled": true, "enabledStageCount": 2 },
+        "adjustments": { "hasEnabledStages": true, "allEnabledStagesHaveTrigger": true, "stageConstraintsValid": true, "legacyAdjustmentsValid": true, "adjustmentLimitsConfigured": true },
+        "runtime": { "evidenceStatus": "READY", "bindingValid": true, "successfulExecutionCount": 2, "failedExecutionCount": 0, "pendingExecutionCount": 0, "openFailedAlertCount": 0, "stoppedByStopLoss": false },
+        "options": { "emergencyStopped": false, "openCriticalBugs": 0, "blockedTests": false, "testStatusUnavailable": false }
+      },
+      "expected": {
+        "score": 100,
+        "rawScore": 100,
+        "scoreBand": "ready",
+        "scoreLabel": "Ready for handoff",
+        "scoreBreakdown": { "core": 20, "risk": 20, "kavach": 25, "adjustments": 20, "runtime": 15 },
+        "capped": false,
+        "capReasonCode": null,
+        "runtimeEvidenceStatus": "READY",
+        "blockerCodes": []
+      }
+    },
+    {
+      "id": "config-ready-runtime-not-exercised",
+      "description": "Configuration complete but no adjustment trades observed yet (read-only evidence available).",
+      "facts": {
+        "core": { "hasName": true, "hasFamily": true, "hasMarket": true, "enabledLegCount": 2, "allEnabledLegsValid": true },
+        "risk": { "hasEntryRules": true, "hasExitRules": true, "hasStopLoss": true, "hasRiskPolicyStop": true, "hasPositionOrPortfolioLimit": true },
+        "kavach": { "planPresent": true, "planValid": true, "monitoringConfigValid": true, "identityValid": true, "hasEnabledStageTrigger": true, "riskPolicyConsistent": true, "adjustmentRulesEnabled": true, "enabledStageCount": 1 },
+        "adjustments": { "hasEnabledStages": true, "allEnabledStagesHaveTrigger": true, "stageConstraintsValid": true, "legacyAdjustmentsValid": true, "adjustmentLimitsConfigured": true },
+        "runtime": { "evidenceStatus": "NOT_EXERCISED", "bindingValid": true, "successfulExecutionCount": 0, "failedExecutionCount": 0, "pendingExecutionCount": 0, "openFailedAlertCount": 0, "stoppedByStopLoss": false },
+        "options": { "emergencyStopped": false, "openCriticalBugs": 0, "blockedTests": false, "testStatusUnavailable": false }
+      },
+      "expected": {
+        "score": 80,
+        "rawScore": 85,
+        "scoreBand": "almost_ready",
+        "scoreLabel": "Almost ready",
+        "scoreBreakdown": { "core": 20, "risk": 20, "kavach": 25, "adjustments": 20, "runtime": 0 },
+        "capped": true,
+        "capReasonCode": "CAP_RUNTIME_EVIDENCE_UNVERIFIED",
+        "runtimeEvidenceStatus": "NOT_EXERCISED",
+        "blockerCodes": ["RUNTIME_NOT_EXERCISED"]
+      }
+    },
+    {
+      "id": "runtime-evidence-unavailable",
+      "description": "Configuration complete but Kuber Alpha Kavach adjustment status is unavailable (no evidence, no fabrication).",
+      "facts": {
+        "core": { "hasName": true, "hasFamily": true, "hasMarket": true, "enabledLegCount": 2, "allEnabledLegsValid": true },
+        "risk": { "hasEntryRules": true, "hasExitRules": true, "hasStopLoss": true, "hasRiskPolicyStop": true, "hasPositionOrPortfolioLimit": true },
+        "kavach": { "planPresent": true, "planValid": true, "monitoringConfigValid": true, "identityValid": true, "hasEnabledStageTrigger": true, "riskPolicyConsistent": true, "adjustmentRulesEnabled": true, "enabledStageCount": 1 },
+        "adjustments": { "hasEnabledStages": true, "allEnabledStagesHaveTrigger": true, "stageConstraintsValid": true, "legacyAdjustmentsValid": true, "adjustmentLimitsConfigured": true },
+        "runtime": { "evidenceStatus": "UNAVAILABLE", "bindingValid": false, "successfulExecutionCount": 0, "failedExecutionCount": 0, "pendingExecutionCount": 0, "openFailedAlertCount": 0, "stoppedByStopLoss": false },
+        "options": { "emergencyStopped": false, "openCriticalBugs": 0, "blockedTests": false, "testStatusUnavailable": false }
+      },
+      "expected": {
+        "score": 80,
+        "rawScore": 85,
+        "scoreBand": "almost_ready",
+        "scoreLabel": "Almost ready",
+        "scoreBreakdown": { "core": 20, "risk": 20, "kavach": 25, "adjustments": 20, "runtime": 0 },
+        "capped": true,
+        "capReasonCode": "CAP_RUNTIME_EVIDENCE_UNVERIFIED",
+        "runtimeEvidenceStatus": "UNAVAILABLE",
+        "blockerCodes": ["RUNTIME_EVIDENCE_UNAVAILABLE"]
+      }
+    },
+    {
+      "id": "runtime-attention-pending-or-binding",
+      "description": "Configuration complete, runtime evidence has pending adjustment execution or stale binding.",
+      "facts": {
+        "core": { "hasName": true, "hasFamily": true, "hasMarket": true, "enabledLegCount": 2, "allEnabledLegsValid": true },
+        "risk": { "hasEntryRules": true, "hasExitRules": true, "hasStopLoss": true, "hasRiskPolicyStop": true, "hasPositionOrPortfolioLimit": true },
+        "kavach": { "planPresent": true, "planValid": true, "monitoringConfigValid": true, "identityValid": true, "hasEnabledStageTrigger": true, "riskPolicyConsistent": true, "adjustmentRulesEnabled": true, "enabledStageCount": 1 },
+        "adjustments": { "hasEnabledStages": true, "allEnabledStagesHaveTrigger": true, "stageConstraintsValid": true, "legacyAdjustmentsValid": true, "adjustmentLimitsConfigured": true },
+        "runtime": { "evidenceStatus": "ATTENTION", "bindingValid": true, "successfulExecutionCount": 1, "failedExecutionCount": 0, "pendingExecutionCount": 1, "openFailedAlertCount": 0, "stoppedByStopLoss": false },
+        "options": { "emergencyStopped": false, "openCriticalBugs": 0, "blockedTests": false, "testStatusUnavailable": false }
+      },
+      "expected": {
+        "score": 75,
+        "rawScore": 85,
+        "scoreBand": "almost_ready",
+        "scoreLabel": "Almost ready",
+        "scoreBreakdown": { "core": 20, "risk": 20, "kavach": 25, "adjustments": 20, "runtime": 0 },
+        "capped": true,
+        "capReasonCode": "CAP_RUNTIME_EVIDENCE_ATTENTION",
+        "runtimeEvidenceStatus": "ATTENTION",
+        "blockerCodes": ["RUNTIME_ATTENTION"]
+      }
+    },
+    {
+      "id": "runtime-failed-trade",
+      "description": "Configuration complete but read-only adjustment trade evidence shows a failed execution or open failed alert.",
+      "facts": {
+        "core": { "hasName": true, "hasFamily": true, "hasMarket": true, "enabledLegCount": 2, "allEnabledLegsValid": true },
+        "risk": { "hasEntryRules": true, "hasExitRules": true, "hasStopLoss": true, "hasRiskPolicyStop": true, "hasPositionOrPortfolioLimit": true },
+        "kavach": { "planPresent": true, "planValid": true, "monitoringConfigValid": true, "identityValid": true, "hasEnabledStageTrigger": true, "riskPolicyConsistent": true, "adjustmentRulesEnabled": true, "enabledStageCount": 1 },
+        "adjustments": { "hasEnabledStages": true, "allEnabledStagesHaveTrigger": true, "stageConstraintsValid": true, "legacyAdjustmentsValid": true, "adjustmentLimitsConfigured": true },
+        "runtime": { "evidenceStatus": "FAILED", "bindingValid": true, "successfulExecutionCount": 0, "failedExecutionCount": 1, "pendingExecutionCount": 0, "openFailedAlertCount": 1, "stoppedByStopLoss": false },
+        "options": { "emergencyStopped": false, "openCriticalBugs": 0, "blockedTests": false, "testStatusUnavailable": false }
+      },
+      "expected": {
+        "score": 60,
+        "rawScore": 85,
+        "scoreBand": "in_progress",
+        "scoreLabel": "In progress",
+        "scoreBreakdown": { "core": 20, "risk": 20, "kavach": 25, "adjustments": 20, "runtime": 0 },
+        "capped": true,
+        "capReasonCode": "CAP_RUNTIME_EVIDENCE_FAILED",
+        "runtimeEvidenceStatus": "FAILED",
+        "blockerCodes": ["RUNTIME_FAILED"]
+      }
+    },
+    {
+      "id": "kavach-plan-missing",
+      "description": "Core/risk complete, runtime evidence ready, but Kavach adjustment plan is missing.",
+      "facts": {
+        "core": { "hasName": true, "hasFamily": true, "hasMarket": true, "enabledLegCount": 2, "allEnabledLegsValid": true },
+        "risk": { "hasEntryRules": true, "hasExitRules": true, "hasStopLoss": true, "hasRiskPolicyStop": true, "hasPositionOrPortfolioLimit": true },
+        "kavach": { "planPresent": false, "planValid": false, "monitoringConfigValid": false, "identityValid": false, "hasEnabledStageTrigger": false, "riskPolicyConsistent": false, "adjustmentRulesEnabled": false, "enabledStageCount": 0 },
+        "adjustments": { "hasEnabledStages": false, "allEnabledStagesHaveTrigger": false, "stageConstraintsValid": false, "legacyAdjustmentsValid": true, "adjustmentLimitsConfigured": false },
+        "runtime": { "evidenceStatus": "READY", "bindingValid": true, "successfulExecutionCount": 1, "failedExecutionCount": 0, "pendingExecutionCount": 0, "openFailedAlertCount": 0, "stoppedByStopLoss": false },
+        "options": { "emergencyStopped": false, "openCriticalBugs": 0, "blockedTests": false, "testStatusUnavailable": false }
+      },
+      "expected": {
+        "score": 59,
+        "rawScore": 59,
+        "scoreBand": "in_progress",
+        "scoreLabel": "In progress",
+        "scoreBreakdown": { "core": 20, "risk": 20, "kavach": 0, "adjustments": 4, "runtime": 15 },
+        "capped": false,
+        "capReasonCode": null,
+        "runtimeEvidenceStatus": "READY",
+        "blockerCodes": ["KAVACH_PLAN_MISSING"]
+      }
+    },
+    {
+      "id": "kavach-plan-invalid",
+      "description": "Kavach plan exists but fails canonical validation; runtime evidence unavailable.",
+      "facts": {
+        "core": { "hasName": true, "hasFamily": true, "hasMarket": true, "enabledLegCount": 2, "allEnabledLegsValid": true },
+        "risk": { "hasEntryRules": true, "hasExitRules": true, "hasStopLoss": true, "hasRiskPolicyStop": true, "hasPositionOrPortfolioLimit": true },
+        "kavach": { "planPresent": true, "planValid": false, "monitoringConfigValid": false, "identityValid": false, "hasEnabledStageTrigger": false, "riskPolicyConsistent": false, "adjustmentRulesEnabled": true, "enabledStageCount": 0 },
+        "adjustments": { "hasEnabledStages": false, "allEnabledStagesHaveTrigger": false, "stageConstraintsValid": false, "legacyAdjustmentsValid": true, "adjustmentLimitsConfigured": false },
+        "runtime": { "evidenceStatus": "UNAVAILABLE", "bindingValid": false, "successfulExecutionCount": 0, "failedExecutionCount": 0, "pendingExecutionCount": 0, "openFailedAlertCount": 0, "stoppedByStopLoss": false },
+        "options": { "emergencyStopped": false, "openCriticalBugs": 0, "blockedTests": false, "testStatusUnavailable": false }
+      },
+      "expected": {
+        "score": 40,
+        "rawScore": 44,
+        "scoreBand": "in_progress",
+        "scoreLabel": "In progress",
+        "scoreBreakdown": { "core": 20, "risk": 20, "kavach": 0, "adjustments": 4, "runtime": 0 },
+        "capped": true,
+        "capReasonCode": "CAP_KAVACH_PLAN_INVALID",
+        "runtimeEvidenceStatus": "UNAVAILABLE",
+        "blockerCodes": ["KAVACH_PLAN_INVALID", "ADJUSTMENT_STAGES_MISSING", "ADJUSTMENT_LIMITS_MISSING", "RUNTIME_EVIDENCE_UNAVAILABLE"]
+      }
+    },
+    {
+      "id": "adjustment-config-incomplete",
+      "description": "Kavach plan valid but adjustment rules enabled with no enabled stages/triggers; runtime not exercised.",
+      "facts": {
+        "core": { "hasName": true, "hasFamily": true, "hasMarket": true, "enabledLegCount": 2, "allEnabledLegsValid": true },
+        "risk": { "hasEntryRules": true, "hasExitRules": true, "hasStopLoss": true, "hasRiskPolicyStop": true, "hasPositionOrPortfolioLimit": true },
+        "kavach": { "planPresent": true, "planValid": true, "monitoringConfigValid": true, "identityValid": true, "hasEnabledStageTrigger": false, "riskPolicyConsistent": true, "adjustmentRulesEnabled": true, "enabledStageCount": 0 },
+        "adjustments": { "hasEnabledStages": false, "allEnabledStagesHaveTrigger": false, "stageConstraintsValid": false, "legacyAdjustmentsValid": true, "adjustmentLimitsConfigured": true },
+        "runtime": { "evidenceStatus": "NOT_EXERCISED", "bindingValid": true, "successfulExecutionCount": 0, "failedExecutionCount": 0, "pendingExecutionCount": 0, "openFailedAlertCount": 0, "stoppedByStopLoss": false },
+        "options": { "emergencyStopped": false, "openCriticalBugs": 0, "blockedTests": false, "testStatusUnavailable": false }
+      },
+      "expected": {
+        "score": 50,
+        "rawScore": 68,
+        "scoreBand": "in_progress",
+        "scoreLabel": "In progress",
+        "scoreBreakdown": { "core": 20, "risk": 20, "kavach": 20, "adjustments": 8, "runtime": 0 },
+        "capped": true,
+        "capReasonCode": "CAP_ADJUSTMENT_CONFIG_INCOMPLETE",
+        "runtimeEvidenceStatus": "NOT_EXERCISED",
+        "blockerCodes": ["KAVACH_STAGE_TRIGGER_MISSING", "ADJUSTMENT_STAGES_MISSING", "RUNTIME_NOT_EXERCISED"]
+      }
+    },
+    {
+      "id": "kavach-disabled-valid-plan",
+      "description": "Explicitly valid plan with adjustment rules disabled; configuration partial and runtime unavailable.",
+      "facts": {
+        "core": { "hasName": true, "hasFamily": true, "hasMarket": true, "enabledLegCount": 2, "allEnabledLegsValid": true },
+        "risk": { "hasEntryRules": true, "hasExitRules": true, "hasStopLoss": true, "hasRiskPolicyStop": true, "hasPositionOrPortfolioLimit": true },
+        "kavach": { "planPresent": true, "planValid": true, "monitoringConfigValid": true, "identityValid": true, "hasEnabledStageTrigger": false, "riskPolicyConsistent": true, "adjustmentRulesEnabled": false, "enabledStageCount": 0 },
+        "adjustments": { "hasEnabledStages": false, "allEnabledStagesHaveTrigger": false, "stageConstraintsValid": false, "legacyAdjustmentsValid": true, "adjustmentLimitsConfigured": false },
+        "runtime": { "evidenceStatus": "UNAVAILABLE", "bindingValid": false, "successfulExecutionCount": 0, "failedExecutionCount": 0, "pendingExecutionCount": 0, "openFailedAlertCount": 0, "stoppedByStopLoss": false },
+        "options": { "emergencyStopped": false, "openCriticalBugs": 0, "blockedTests": false, "testStatusUnavailable": false }
+      },
+      "expected": {
+        "score": 64,
+        "rawScore": 64,
+        "scoreBand": "in_progress",
+        "scoreLabel": "In progress",
+        "scoreBreakdown": { "core": 20, "risk": 20, "kavach": 20, "adjustments": 4, "runtime": 0 },
+        "capped": false,
+        "capReasonCode": null,
+        "runtimeEvidenceStatus": "UNAVAILABLE",
+        "blockerCodes": ["KAVACH_RULES_DISABLED", "RUNTIME_EVIDENCE_UNAVAILABLE"]
+      }
+    },
+    {
+      "id": "emergency-stop-cap",
+      "description": "Complete configuration and ready trade evidence but emergency stop active; capped at 20.",
+      "facts": {
+        "core": { "hasName": true, "hasFamily": true, "hasMarket": true, "enabledLegCount": 2, "allEnabledLegsValid": true },
+        "risk": { "hasEntryRules": true, "hasExitRules": true, "hasStopLoss": true, "hasRiskPolicyStop": true, "hasPositionOrPortfolioLimit": true },
+        "kavach": { "planPresent": true, "planValid": true, "monitoringConfigValid": true, "identityValid": true, "hasEnabledStageTrigger": true, "riskPolicyConsistent": true, "adjustmentRulesEnabled": true, "enabledStageCount": 2 },
+        "adjustments": { "hasEnabledStages": true, "allEnabledStagesHaveTrigger": true, "stageConstraintsValid": true, "legacyAdjustmentsValid": true, "adjustmentLimitsConfigured": true },
+        "runtime": { "evidenceStatus": "READY", "bindingValid": true, "successfulExecutionCount": 2, "failedExecutionCount": 0, "pendingExecutionCount": 0, "openFailedAlertCount": 0, "stoppedByStopLoss": false },
+        "options": { "emergencyStopped": true, "openCriticalBugs": 0, "blockedTests": false, "testStatusUnavailable": false }
+      },
+      "expected": {
+        "score": 20,
+        "rawScore": 100,
+        "scoreBand": "needs_work",
+        "scoreLabel": "Needs work",
+        "scoreBreakdown": { "core": 20, "risk": 20, "kavach": 25, "adjustments": 20, "runtime": 15 },
+        "capped": true,
+        "capReasonCode": "CAP_EMERGENCY_STOP",
+        "runtimeEvidenceStatus": "READY",
+        "blockerCodes": ["CAP_EMERGENCY_STOP"]
+      }
+    },
+    {
+      "id": "blocked-tests-cap",
+      "description": "Complete configuration and ready trade evidence but tests are blocked; capped at 40.",
+      "facts": {
+        "core": { "hasName": true, "hasFamily": true, "hasMarket": true, "enabledLegCount": 2, "allEnabledLegsValid": true },
+        "risk": { "hasEntryRules": true, "hasExitRules": true, "hasStopLoss": true, "hasRiskPolicyStop": true, "hasPositionOrPortfolioLimit": true },
+        "kavach": { "planPresent": true, "planValid": true, "monitoringConfigValid": true, "identityValid": true, "hasEnabledStageTrigger": true, "riskPolicyConsistent": true, "adjustmentRulesEnabled": true, "enabledStageCount": 2 },
+        "adjustments": { "hasEnabledStages": true, "allEnabledStagesHaveTrigger": true, "stageConstraintsValid": true, "legacyAdjustmentsValid": true, "adjustmentLimitsConfigured": true },
+        "runtime": { "evidenceStatus": "READY", "bindingValid": true, "successfulExecutionCount": 2, "failedExecutionCount": 0, "pendingExecutionCount": 0, "openFailedAlertCount": 0, "stoppedByStopLoss": false },
+        "options": { "emergencyStopped": false, "openCriticalBugs": 0, "blockedTests": true, "testStatusUnavailable": false }
+      },
+      "expected": {
+        "score": 40,
+        "rawScore": 100,
+        "scoreBand": "in_progress",
+        "scoreLabel": "In progress",
+        "scoreBreakdown": { "core": 20, "risk": 20, "kavach": 25, "adjustments": 20, "runtime": 15 },
+        "capped": true,
+        "capReasonCode": "CAP_TESTS_BLOCKED",
+        "runtimeEvidenceStatus": "READY",
+        "blockerCodes": ["CAP_TESTS_BLOCKED"]
+      }
+    },
+    {
+      "id": "partial-core-and-risk-config",
+      "description": "Partially configured strategy without Kavach plan; verifies partial component points and blocker order.",
+      "facts": {
+        "core": { "hasName": true, "hasFamily": false, "hasMarket": true, "enabledLegCount": 0, "allEnabledLegsValid": false },
+        "risk": { "hasEntryRules": true, "hasExitRules": false, "hasStopLoss": true, "hasRiskPolicyStop": false, "hasPositionOrPortfolioLimit": true },
+        "kavach": { "planPresent": false, "planValid": false, "monitoringConfigValid": false, "identityValid": false, "hasEnabledStageTrigger": false, "riskPolicyConsistent": false, "adjustmentRulesEnabled": false, "enabledStageCount": 0 },
+        "adjustments": { "hasEnabledStages": false, "allEnabledStagesHaveTrigger": false, "stageConstraintsValid": false, "legacyAdjustmentsValid": true, "adjustmentLimitsConfigured": false },
+        "runtime": { "evidenceStatus": "UNAVAILABLE", "bindingValid": false, "successfulExecutionCount": 0, "failedExecutionCount": 0, "pendingExecutionCount": 0, "openFailedAlertCount": 0, "stoppedByStopLoss": false },
+        "options": { "emergencyStopped": false, "openCriticalBugs": 0, "blockedTests": false, "testStatusUnavailable": false }
+      },
+      "expected": {
+        "score": 23,
+        "rawScore": 23,
+        "scoreBand": "needs_work",
+        "scoreLabel": "Needs work",
+        "scoreBreakdown": { "core": 7, "risk": 12, "kavach": 0, "adjustments": 4, "runtime": 0 },
+        "capped": false,
+        "capReasonCode": null,
+        "runtimeEvidenceStatus": "UNAVAILABLE",
+        "blockerCodes": ["CORE_FAMILY_MISSING", "CORE_LEGS_MISSING", "RISK_EXIT_MISSING", "RISK_POLICY_STOP_MISSING", "KAVACH_PLAN_MISSING", "RUNTIME_EVIDENCE_UNAVAILABLE"]
+      }
+    }
+  ]
+}

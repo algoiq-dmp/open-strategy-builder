@@ -10,9 +10,9 @@ interface ProgressProps extends React.HTMLAttributes<HTMLDivElement> {
 
 const variantStyles = {
   default: "bg-primary",
-  success: "bg-green-500",
-  warning: "bg-yellow-500",
-  danger: "bg-red-500",
+  success: "bg-market-bullish",
+  warning: "bg-accent",
+  danger: "bg-destructive",
 };
 
 function Progress({

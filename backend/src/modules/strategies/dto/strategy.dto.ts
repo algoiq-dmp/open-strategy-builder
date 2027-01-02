@@ -1,5 +1,13 @@
-import { IsString, IsOptional, IsArray, IsObject, IsNumber, IsBoolean, ValidateNested } from 'class-validator';
+import { IsString, IsOptional, IsArray, IsObject, IsNumber, IsInt, Min, IsBoolean, ValidateNested, IsIn, IsDefined } from 'class-validator';
 import { Type } from 'class-transformer';
+
+const VALID_STATUSES = ['DRAFT', 'READY', 'ACTIVE', 'VALIDATING', 'DISABLED'];
+
+export class UpdateStatusDto {
+  @IsString()
+  @IsIn(VALID_STATUSES, { message: `Status must be one of: ${VALID_STATUSES.join(', ')}` })
+  status: string;
+}
 
 export class CreateStrategyDto {
   @IsString()
@@ -29,13 +37,14 @@ export class CreateStrategyDto {
   @IsOptional() @IsString()
   notes?: string;
 
-  @IsOptional() @IsArray()
+  @IsOptional() @IsArray() @IsString({ each: true })
   tags?: string[];
 
   @IsOptional() @IsObject()
   marketSelection?: any;
 
-  @IsOptional() @IsObject()
+  // Eligibility is an array of rule objects; `@IsObject` would reject arrays.
+  @IsOptional()
   eligibility?: any;
 
   @IsOptional() @IsObject()
@@ -50,11 +59,22 @@ export class CreateStrategyDto {
   @IsOptional() @IsObject()
   positionSizing?: any;
 
-  @IsOptional() @IsObject()
+  // Adjustments are stored as an array of templates.
+  @IsOptional() @IsArray()
   adjustments?: any;
 
   @IsOptional() @IsObject()
   stopLossConfig?: any;
+
+  @IsOptional() @IsObject()
+  riskPolicy?: any;
+
+  /** Master Risk Governance mandatory seven-field versioned contract (v1.0). */
+  @IsOptional() @IsObject()
+  riskGovernance?: any;
+
+  @IsOptional() @IsObject()
+  adjustmentPlan?: any;
 
   @IsOptional() @IsObject()
   exitConfig?: any;
@@ -71,6 +91,12 @@ export class CreateStrategyDto {
   @IsOptional() @IsObject()
   widthConfig?: any;
 
+  @IsOptional() @IsString()
+  packagePath?: string;
+
+  @IsOptional() @IsNumber()
+  packageVersion?: number;
+
   @IsOptional() @IsArray()
   @ValidateNested({ each: true })
   @Type(() => CreateLegDto)
@@ -78,36 +104,48 @@ export class CreateStrategyDto {
 }
 
 export class UpdateStrategyDto extends CreateStrategyDto {
-  @IsOptional() @IsString()
+  @IsOptional() @IsIn(VALID_STATUSES)
   status?: string;
 }
 
+export class ValidateAdjustmentPlanDto {
+  @IsDefined() @IsObject()
+  adjustmentPlan: any;
+
+  @IsOptional() @IsObject()
+  riskPolicy?: any;
+}
+
 export class CreateLegDto {
+  /** Stable client-generated leg id; keeps cross-leg targeting references valid. */
+  @IsOptional() @IsString()
+  id?: string;
+
   @IsOptional() @IsString()
   strategyId?: string;
 
-  @IsOptional() @IsNumber()
+  @IsOptional() @IsInt() @Min(1)
   legNumber?: number;
 
-  @IsString()
+  @IsString() @IsIn(['BUY', 'SELL'])
   action: string;
 
-  @IsString()
+  @IsString() @IsIn(['CE', 'PE', 'FUT'])
   side: string;
 
-  @IsString()
+  @IsString() @IsIn(['ATM','ITM','OTM','DELTA','PREMIUM','EXPECTED_MOVE','PROBABILITY','AI','FIXED_PRICE','TARGET_CREDIT'])
   strikeMethod: string;
 
-  @IsOptional() @IsNumber()
+  @IsOptional() @IsInt() @Min(0)
   strikeDistance?: number;
 
-  @IsOptional() @IsString()
+  @IsOptional() @IsIn(['WEEKLY','MONTHLY','QUARTERLY'])
   expiry?: string;
 
-  @IsOptional() @IsNumber()
+  @IsOptional() @IsInt() @Min(1)
   quantity?: number;
 
-  @IsOptional() @IsNumber()
+  @IsOptional() @IsInt() @Min(1)
   lotRatio?: number;
 
   @IsOptional() @IsBoolean()
@@ -146,7 +184,7 @@ export class CreateLegDto {
   @IsOptional() @IsNumber()
   targetCredit?: number;
 
-  @IsOptional() @IsString()
+  @IsOptional() @IsIn(['TARGET_POINTS','TARGET_PERCENT','PREMIUM','THETA_CAPTURE','IV_CRUSH','TIME','TRAILING','PARTIAL','AI'])
   exitType?: string;
 
   @IsOptional() @IsNumber()
@@ -155,10 +193,10 @@ export class CreateLegDto {
   @IsOptional() @IsNumber()
   exitPercentage?: number;
 
-  @IsOptional() @IsNumber()
+  @IsOptional() @IsInt() @Min(0)
   timeExit?: number;
 
-  @IsOptional() @IsString()
+  @IsOptional() @IsIn(['COMBINED_PREMIUM','LEG_PREMIUM','PREMIUM','ATR','VWAP','EMA','SMA','SUPERTREND','DELTA','GAMMA','THETA','PORTFOLIO','EMERGENCY','DYNAMIC'])
   stopType?: string;
 
   @IsOptional() @IsNumber()
@@ -172,28 +210,28 @@ export class CreateLegDto {
 }
 
 export class UpdateLegDto {
-  @IsOptional() @IsNumber()
+  @IsOptional() @IsInt() @Min(1)
   legNumber?: number;
 
-  @IsOptional() @IsString()
+  @IsOptional() @IsIn(['BUY','SELL'])
   action?: string;
 
-  @IsOptional() @IsString()
+  @IsOptional() @IsIn(['CE','PE','FUT'])
   side?: string;
 
-  @IsOptional() @IsString()
+  @IsOptional() @IsIn(['ATM','ITM','OTM','DELTA','PREMIUM','EXPECTED_MOVE','PROBABILITY','AI','FIXED_PRICE','TARGET_CREDIT'])
   strikeMethod?: string;
 
-  @IsOptional() @IsNumber()
+  @IsOptional() @IsInt() @Min(0)
   strikeDistance?: number;
 
-  @IsOptional() @IsString()
+  @IsOptional() @IsIn(['WEEKLY','MONTHLY','QUARTERLY'])
   expiry?: string;
 
-  @IsOptional() @IsNumber()
+  @IsOptional() @IsInt() @Min(1)
   quantity?: number;
 
-  @IsOptional() @IsNumber()
+  @IsOptional() @IsInt() @Min(1)
   lotRatio?: number;
 
   @IsOptional() @IsBoolean()
@@ -232,7 +270,7 @@ export class UpdateLegDto {
   @IsOptional() @IsNumber()
   targetCredit?: number;
 
-  @IsOptional() @IsString()
+  @IsOptional() @IsIn(['TARGET_POINTS','TARGET_PERCENT','PREMIUM','THETA_CAPTURE','IV_CRUSH','TIME','TRAILING','PARTIAL','AI'])
   exitType?: string;
 
   @IsOptional() @IsNumber()
@@ -241,10 +279,10 @@ export class UpdateLegDto {
   @IsOptional() @IsNumber()
   exitPercentage?: number;
 
-  @IsOptional() @IsNumber()
+  @IsOptional() @IsInt() @Min(0)
   timeExit?: number;
 
-  @IsOptional() @IsString()
+  @IsOptional() @IsIn(['COMBINED_PREMIUM','LEG_PREMIUM','PREMIUM','ATR','VWAP','EMA','SMA','SUPERTREND','DELTA','GAMMA','THETA','PORTFOLIO','EMERGENCY','DYNAMIC'])
   stopType?: string;
 
   @IsOptional() @IsNumber()

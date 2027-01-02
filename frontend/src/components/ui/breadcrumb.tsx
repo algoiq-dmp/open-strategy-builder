@@ -30,7 +30,7 @@ export function Breadcrumb({ items, className }: BreadcrumbProps) {
                   fill="none"
                   stroke="currentColor"
                   strokeWidth="2"
-                  className="text-muted-foreground/40"
+                  className="text-muted-foreground/80"
                 >
                   <polyline points="9 18 15 12 9 6" />
                 </svg>

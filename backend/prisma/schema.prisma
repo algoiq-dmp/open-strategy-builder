@@ -7,114 +7,262 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model User {
-  id        String   @id @default(uuid())
-  email     String   @unique
-  name      String
-  password  String
-  role      String   @default("viewer")
-  desk      String   @default("Default")
-  isActive  Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+model Role {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  displayName String
+  description String?
+  level       Int      @default(0)
+  permissions String[]
+  isSystem    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
-  strategies Strategy[]
+  users User[]
+
+  @@index([name])
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  userId    String
+  expiresAt DateTime
+  device    String?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([token])
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model User {
+  id                  String    @id @default(uuid())
+  email               String    @unique
+  username            String?   @unique
+  name                String
+  password            String
+  role                String    @default("viewer")
+  roleId              String?
+  desk                String    @default("Default")
+  isActive            Boolean   @default(true)
+  failedLoginAttempts Int       @default(0)
+  lockedUntil         DateTime?
+  tokenVersion        Int       @default(0)
+  /// Unique client ID used by Master Risk Governance ownership mapping.
+  clientId            String?   @unique
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  strategies       Strategy[]
+  roleRef          Role?             @relation(fields: [roleId], references: [id])
+  refreshTokens    RefreshToken[]
+  compilerSessions CompilerSession[]
+  auditLogs        AuditLog[]
+
+  // Sprint 21 — strategy domain (Part 4 / Part 10)
+  externalSources      ExternalSourceConnection[] @relation("ExternalSourceCreator")
+  ruleTemplatesCreated StrategyRuleTemplate[]     @relation("RuleTemplateCreator")
+  mappingsCreated      ExternalStrategyMapping[]  @relation("MappingCreator")
+
+  // Sprint 22 — template configuration version history (Part 10)
+  ruleTemplateVersions StrategyRuleTemplateVersion[] @relation("TemplateVersionAuthor")
+
+  // Sprint 24 — Mode 3 AI builder (Part 10)
+  aiConversations   AIStrategyConversation[] @relation("AiConversationOwner")
+  strategyApprovals StrategyApprovalRecord[] @relation("StrategyApprover")
+
+  // Sprint 28 — Kuber Alpha strategy id links (F-04)
 
   @@index([email])
+  @@index([username])
 }
 
 model Strategy {
-  id        String   @id @default(uuid())
-  name      String
-  description String?
-  family    String?
-  category  String?
-  version   String   @default("1.0.0")
-  ownerId   String?
-  owner     String?
-  riskProfile String?
-  objective String?
-  notes     String?
-  tags      String[]
-  status    String   @default("DRAFT")
+  id           String       @id @default(uuid())
+  name         String
+  description  String?
+  family       String?
+  category     String?
+  version      String       @default("1.0.0")
+  ownerId      String?
+  owner        String?
+  riskProfile  String?
+  objective    String?
+  notes        String?
+  tags         String[]
+  status       String       @default("DRAFT")
+  /// Which of the three creation modes produced this base strategy (Part 2).
+  /// Existing rows are MANUAL because the manual builder was the only writer.
+  creationMode CreationMode @default(MANUAL)
+
+  // Strategy Package (Markdown + JSON as SSOT)
+  packagePath    String?
+  packageVersion Int?
 
   // JSON blobs for each module
-  marketSelection  Json?
-  eligibility      Json?
+  marketSelection Json?
+  eligibility     Json?
   entryRules      Json?
-  strikeConfig     Json?
-  hedgeConfig      Json?
-  positionSizing   Json?
-  adjustments      Json?
-  stopLossConfig   Json?
-  exitConfig       Json?
-  portfolioRules   Json?
-  journalConfig    Json?
+  strikeConfig    Json?
+  hedgeConfig     Json?
+  positionSizing  Json?
+  adjustments     Json?
+  stopLossConfig  Json?
+  /// Strategy-specific final stop loss + independent adjustment policy (D-U11).
+  riskPolicy      Json?
+  /// Master Risk Governance — versioned seven-field mandatory governance contract (v1.0).
+  riskGovernance            Json?
+  riskConfigId              String?   @unique
+  riskConfigVersion         Int       @default(0)
+  riskGovernanceStatus      String    @default("RISK_CONFIGURATION_PENDING")
+  riskGovernanceReport      Json?
+  riskGovernanceValidatedAt DateTime?
+  riskGovernanceApprovedBy  String?
+  riskGovernanceApprovedAt  DateTime?
+  /// Latest independent validation result returned by Kuber Alpha (two-way status sync).
+  kuberAlphaRiskValidation   Json?
+  kuberAlphaRiskValidatedAt  DateTime?
+  /// Universal connectivity provenance (screener ID, key ID, owner/client, provenance hash)
+  /// preserved from Screener -> Strategy Factory -> Kuber Alpha.
+  provenance Json?
+  /// Kavach adjustment plan (definition.adjustmentPlan canonical configuration).
+  adjustmentPlan  Json?
+  exitConfig      Json?
+  portfolioRules  Json?
+  journalConfig   Json?
 
   // Leg relationship & width config
-  legRelationship  Json?
-  widthConfig      Json?
+  legRelationship Json?
+  widthConfig     Json?
 
   // Metadata
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   // Relations
-  ownerUser           User?            @relation(fields: [ownerId], references: [id])
+  ownerUser           User?               @relation(fields: [ownerId], references: [id])
   versions            StrategyVersion[]
   auditLogs           AuditLog[]
   dna                 StrategyDNA?
-  entryRuleRecords    EntryRule[]
-  journalEntryRecords TradeJournalEntry[]
   outputRecords       GeneratedOutput[]
   legs                StrategyLeg[]
 
+  // Sprint 21 — a Base Strategy is reusable; instances reference it (Part 4.1)
+  ruleTemplates StrategyRuleTemplate[] @relation("TemplateBaseStrategy")
+
+  // Integration Phase 1 — canonical sync outbox + import status link to Kuber Alpha ControlPlane
+  syncOutbox StrategySyncOutbox[]
+  importLink StrategyImportLink?
+
+  // Route A (S6 canonical push) — identity mapping + outbox (separate from legacy sync)
+  routeAMapping RouteAStrategyMapping?
+  routeACanonicalPushOutbox RouteACanonicalPushOutbox[]
+  routeASignalOutbox RouteASignalOutbox[]
+
+  // Observe-only rule evaluation signal log (BUG-01 / master-testing condition 1)
+  evaluationLogs StrategyEvaluationLog[]
+
+  // Strategy Quality & Safety Testing Framework (Stage 1-6)
+  testingSafetyConfig StrategyTestingSafetyConfig?
+  testingRuns         StrategyTestingRun[]
+  testingCases        StrategyTestCase[]
+  testingBugs         StrategyTestingBug[]
+  testingDailyChecks  StrategyDailyHealthCheck[]
+  testingApprovals    StrategyReleaseApproval[]
+  testingReports      StrategyTestReport[]
+
   @@index([ownerId])
   @@index([status])
+  @@index([ownerId, status])
+  @@index([status, updatedAt])
+}
+
+/// Versioned Master / User Risk Governance policies authored in Strategy Factory.
+/// The published contract carries policyId/policyVersion/policyHash; Kuber Alpha
+/// independently validates against its own live Master Risk Policy and portfolio.
+model RiskGovernancePolicy {
+  id          String   @id @default(uuid())
+  policyId    String
+  version     Int
+  policyType  String   // MASTER | USER
+  ownerUserId String?
+  clientId    String?
+  active      Boolean  @default(true)
+  document    Json
+  updatedBy   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([policyId, version])
+  @@index([policyType, active])
+  @@index([ownerUserId, clientId])
+}
+
+/// Append-only audit trail for risk governance field changes, approvals and exceptions.
+model RiskGovernanceAudit {
+  id            String   @id @default(uuid())
+  strategyId    String?
+  riskConfigId  String?
+  action        String
+  field         String?
+  previousValue Json?
+  newValue      Json?
+  actorId       String?
+  actorRole     String?
+  policyId      String?
+  policyVersion Int?
+  details       Json?
+  createdAt     DateTime @default(now())
+
+  @@index([strategyId, createdAt])
+  @@index([riskConfigId, createdAt])
 }
 
 model StrategyLeg {
-  id              String   @id @default(uuid())
-  strategyId      String
-  legNumber       Int
-  action          String
-  side            String
-  strikeMethod    String
-  strikeDistance  Int      @default(0)
-  expiry          String   @default("WEEKLY")
-  quantity        Int      @default(1)
-  lotRatio        Int      @default(1)
-  hedgeEnabled    Boolean  @default(false)
+  id                String  @id @default(uuid())
+  strategyId        String
+  legNumber         Int
+  action            String
+  side              String
+  strikeMethod      String
+  strikeDistance    Int     @default(0)
+  expiry            String  @default("WEEKLY")
+  quantity          Int     @default(1)
+  lotRatio          Int     @default(1)
+  hedgeEnabled      Boolean @default(false)
   adjustmentAllowed Boolean @default(true)
-  independentStop Boolean  @default(false)
-  independentExit Boolean  @default(false)
-  enabled         Boolean  @default(true)
+  independentStop   Boolean @default(false)
+  independentExit   Boolean @default(false)
+  enabled           Boolean @default(true)
 
   // Per-leg strike params
-  delta           Float?
-  premium         Float?
-  probability     Float?
-  expectedMove    Boolean?
-  aiEnabled       Boolean?
-  fixedPrice      Float?
-  targetCredit    Float?
+  delta        Float?
+  premium      Float?
+  probability  Float?
+  expectedMove Boolean?
+  aiEnabled    Boolean?
+  fixedPrice   Float?
+  targetCredit Float?
 
   // Per-leg exit
-  exitType        String?
-  exitValue       Float?
-  exitPercentage  Float?
-  timeExit        Int?
+  exitType       String?
+  exitValue      Float?
+  exitPercentage Float?
+  timeExit       Int?
 
   // Per-leg stop
-  stopType        String?
-  stopValue       Float?
-  emergencyStop   Float?
-  trailingStop    Float?
+  stopType      String?
+  stopValue     Float?
+  emergencyStop Float?
+  trailingStop  Float?
 
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  strategy        Strategy @relation(fields: [strategyId], references: [id], onDelete: Cascade)
+  strategy Strategy @relation(fields: [strategyId], references: [id], onDelete: Cascade)
 
   @@index([strategyId])
 }
@@ -129,6 +277,8 @@ model StrategyVersion {
   createdAt  DateTime @default(now())
 
   strategy Strategy @relation(fields: [strategyId], references: [id], onDelete: Cascade)
+
+  @@unique([strategyId, version])
   @@index([strategyId])
 }
 
@@ -142,6 +292,7 @@ model StrategyDNA {
   createdAt  DateTime @default(now())
 
   strategy Strategy @relation(fields: [strategyId], references: [id], onDelete: Cascade)
+
   @@index([strategyId])
 }
 
@@ -164,58 +315,110 @@ model AdjustmentTemplate {
   targetLegIds   String[]
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
-}
 
-model EntryRule {
-  id         String @id @default(uuid())
-  strategyId String
-  category   String
-  field      String
-  operator   String
-  value      String
-  priority   Int    @default(1)
-  groupId    String?
-
-  strategy Strategy @relation(fields: [strategyId], references: [id], onDelete: Cascade)
-  @@index([strategyId])
+  @@index([type])
+  @@index([name])
 }
 
 model AuditLog {
-  id        String   @id @default(uuid())
+  id         String   @id @default(uuid())
   strategyId String?
-  action    String
-  field     String?
-  oldValue  String?
-  newValue  String?
-  userId    String?
-  timestamp DateTime @default(now())
+  action     String
+  field      String?
+  oldValue   String?
+  newValue   String?
+  userId     String?
+  timestamp  DateTime @default(now())
 
-  strategy Strategy? @relation(fields: [strategyId], references: [id], onDelete: Cascade)
+  user     User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  strategy Strategy? @relation(fields: [strategyId], references: [id], onDelete: SetNull)
+
   @@index([strategyId])
+  @@index([userId])
+  @@index([strategyId, timestamp])
+  @@index([userId, timestamp])
   @@index([action])
+  @@index([timestamp])
 }
 
-model TradeJournalEntry {
-  id          String   @id @default(uuid())
-  strategyId  String
-  version     Int
-  marketData  Json?
-  greeks      Json?
-  premium     Json?
-  strikes     Json?
-  entryData   Json?
-  adjustments Json?
-  exitData    Json?
-  pnl         Json?
-  costs       Json?
-  margin      Json?
-  aiNotes     String?
-  operatorNotes String?
-  lessons     String?
-  createdAt   DateTime @default(now())
+// ============================================================
+// Strategy Compiler Engine (SCE) Models
+// ============================================================
 
-  strategy Strategy @relation(fields: [strategyId], references: [id], onDelete: Cascade)
-  @@index([strategyId])
+model CompilerSession {
+  id        String  @id @default(uuid())
+  title     String
+  status    String  @default("DRAFT")
+  inputType String  @default("TEXT")
+  inputRaw  String?
+
+  aiModel    String @default("gpt-4o")
+  aiProvider String @default("openai")
+
+  generatedStrategy Json?
+  packagePath       String?
+
+  userId    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  messages     CompilerMessage[]
+  requirements CompilerRequirement[]
+
+  @@index([userId])
+  @@index([status])
+}
+
+model CompilerMessage {
+  id          String @id @default(uuid())
+  sessionId   String
+  role        String
+  content     String
+  messageType String @default("ANSWER")
+  metadata    Json?
+
+  createdAt DateTime @default(now())
+
+  session CompilerSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+}
+
+model CompilerRequirement {
+  id             String   @id @default(uuid())
+  sessionId      String
+  category       String
+  field          String
+  label          String
+  value          String?
+  status         String   @default("PENDING")
+  questionsAsked String[]
+
+  createdAt DateTime @default(now())
+
+  session CompilerSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@index([category])
+}
+
+model KnowledgeEntry {
+  id              String   @id @default(uuid())
+  title           String
+  category        String
+  content         String
+  tags            String[]
+  source          String   @default("MANUAL")
+  sourceSessionId String?
+  embedding       Float[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([category])
+  @@index([source])
 }
 
 model GeneratedOutput {
@@ -227,5 +430,980 @@ model GeneratedOutput {
   createdAt  DateTime @default(now())
 
   strategy Strategy @relation(fields: [strategyId], references: [id], onDelete: Cascade)
+
   @@index([strategyId])
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// SPRINT 21 — STRATEGY DOMAIN FOUNDATION
+// Implements Part 2 (one common engine), Part 4 (base strategy vs instance vs
+// signal) and Part 10 (logical entities). Additive only: no existing table or
+// column is altered.
+// ═══════════════════════════════════════════════════════════════════════════
+
+/// How the strategy configuration came into existence (Part 2).
+enum CreationMode {
+  EXTERNAL_SOURCE
+  MANUAL
+  AI_ASSISTED
+}
+
+/// Status of a REUSABLE base strategy / rule template (Part 7).
+/// Deliberately separate from StrategyInstanceStatus: a base strategy can stay
+/// ACTIVE while its instances are OPEN or CLOSED.
+enum BaseStrategyStatus {
+  DRAFT
+  CONFIGURATION_PENDING
+  VALIDATION_PENDING
+  APPROVAL_PENDING
+  APPROVED
+  ACTIVE
+  PAUSED
+  DISABLED
+  ARCHIVED
+}
+
+/// Status of a single strategy INSTANCE (Part 7).
+/// FAILED is included because Kuber Alpha's lifecycle mapping (Approval B,
+/// F-03) treats submission failure as terminal; it is not a base status.
+enum StrategyInstanceStatus {
+  CREATED
+  EXECUTING
+  PARTIALLY_FILLED
+  OPEN
+  EXIT_PENDING
+  CLOSED
+  REJECTED
+  FAILED
+}
+
+/// Health of an external provider connection (Part 3.1).
+enum ExternalSourceStatus {
+  DISCONNECTED
+  CONNECTING
+  CONNECTED
+  AUTH_FAILED
+  ERROR
+  DISABLED
+}
+
+/// Authentication protocol of an external provider. Providers differ; the
+/// connection row records which one applies (Part 3.1: do not assume identity).
+enum ExternalAuthType {
+  API_KEY
+  JWT_LOGIN
+  OAUTH2_CLIENT_CREDENTIALS
+  BASIC
+  HMAC_WEBHOOK
+  NONE
+}
+
+/// Direction of an inbound external signal (Part 3.4 / Part 4.4).
+enum SignalDirection {
+  ENTRY
+  EXIT
+  PARTIAL_EXIT
+  LEG_EXIT
+  MODIFY
+  CANCEL
+}
+
+/// Outcome of processing one inbound signal (Part 3.4 step 7, Part 12).
+enum SignalProcessingStatus {
+  RECEIVED
+  MAPPED
+  HELD_NO_MAPPING
+  REJECTED_INVALID
+  DUPLICATE
+  FORWARDED
+}
+
+/// Lifecycle of a single leg inside an instance (Part 8: leg association).
+/// ACTIVE / FILLED / CANCELLED align with the Approval A / Vega leg states;
+/// OPEN is kept as the legacy position-open value.
+enum InstanceLegStatus {
+  PENDING
+  SUBMITTED
+  ACTIVE
+  OPEN
+  PARTIALLY_FILLED
+  FILLED
+  CANCELLED
+  CLOSED
+  REJECTED
+}
+
+/// Canonical execution event vocabulary (Vega adapter contract v1.0 plus the
+/// outbound handoff audit events recorded by this service).
+enum ExecutionEventType {
+  ORDER_DISPATCHED
+  ORDER_ACKNOWLEDGED
+  ORDER_PARTIALLY_FILLED
+  ORDER_FILLED
+  ORDER_CANCELLED
+  ORDER_REJECTED
+  ORDER_STATUS_UNKNOWN
+  POSITION_SNAPSHOT
+  HEARTBEAT
+  INSTRUCTION_DISPATCHED
+  INSTRUCTION_SKIPPED
+  INSTRUCTION_SENT_UNCONFIRMED
+}
+
+/// What processing did with a stored execution event.
+enum ExecutionEventOutcome {
+  APPLIED
+  RECORDED
+  DUPLICATE
+  IGNORED
+  REJECTED
+}
+
+/// A configured external provider (Part 3.1).
+/// Secrets live ONLY in credentialCipher (AES-256-GCM envelope, written by the
+/// credential vault in Sprint 22). Never store a plaintext token, password or
+/// secret on this row, and never log one.
+model ExternalSourceConnection {
+  id                   String               @id @default(uuid())
+  name                 String
+  provider             String
+  apiBaseUrl           String
+  authType             ExternalAuthType
+  credentialCipher     String?
+  credentialKeyVersion Int                  @default(1)
+  credentialRotatedAt  DateTime?
+  clientId             String?
+  username             String?
+  /// Non-secret connection policy: timeouts, retry budget, poll cursor.
+  settings             Json?
+  status               ExternalSourceStatus @default(DISCONNECTED)
+  isEnabled            Boolean              @default(true)
+  lastSuccessAt        DateTime?
+  lastSyncAt           DateTime?
+  lastErrorAt          DateTime?
+  lastErrorCode        String?
+  lastErrorMessage     String?
+  createdById          String?
+  createdAt            DateTime             @default(now())
+  updatedAt            DateTime             @updatedAt
+
+  createdBy     User?                     @relation("ExternalSourceCreator", fields: [createdById], references: [id])
+  catalog       ExternalStrategyCatalog[]
+  mappings      ExternalStrategyMapping[]
+  ruleTemplates StrategyRuleTemplate[]
+  @@unique([provider, name])
+  @@index([status])
+  @@index([isEnabled])
+}
+
+/// The strategies a provider advertises (Part 3.2).
+/// externalStrategyId is the provider's STABLE identifier; display names are
+/// never used for mapping because providers rename them.
+model ExternalStrategyCatalog {
+  id                 String    @id @default(uuid())
+  sourceId           String
+  externalStrategyId String
+  name               String
+  description        String?
+  strategyType       String?
+  /// Advertised leg shape, stored verbatim from the provider response.
+  legStructure       Json?
+  providerStatus     String?
+  isTradable         Boolean   @default(true)
+  providerUpdatedAt  DateTime?
+  firstSeenAt        DateTime  @default(now())
+  lastSyncedAt       DateTime  @default(now())
+
+  source   ExternalSourceConnection  @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  mappings ExternalStrategyMapping[]
+  @@unique([sourceId, externalStrategyId])
+  @@index([sourceId, isTradable])
+  @@index([name])
+}
+
+/// The reusable Algo IQ configuration authored ONCE per external strategy
+/// (Part 3.3). Risk rules live in riskConfig because the rule set is versioned
+/// as one unit.
+model StrategyRuleTemplate {
+  id                  String             @id @default(uuid())
+  /// Human-facing business identifier, e.g. ALP-IV-TEMPLATE-001.
+  templateCode        String             @unique
+  name                String
+  description         String?
+  creationMode        CreationMode       @default(EXTERNAL_SOURCE)
+  sourceId            String?
+  externalStrategyId  String?
+  baseStrategyId      String?
+  baseStrategyVersion String?
+  status              BaseStrategyStatus @default(DRAFT)
+  configVersion       Int                @default(1)
+  /// Stop loss, target, trailing, quantity multiplier, capital allocation,
+  /// max daily loss, max open positions, re-entry, exit, time exit, square-off.
+  riskConfig          Json
+  isActive            Boolean            @default(true)
+  createdById         String?
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+
+  source       ExternalSourceConnection?     @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  baseStrategy Strategy?                     @relation("TemplateBaseStrategy", fields: [baseStrategyId], references: [id], onDelete: SetNull)
+  createdBy    User?                         @relation("RuleTemplateCreator", fields: [createdById], references: [id])
+  mappings     ExternalStrategyMapping[]
+  versions     StrategyRuleTemplateVersion[]
+
+  @@index([sourceId, externalStrategyId])
+  @@index([baseStrategyId, configVersion])
+  @@index([isActive])
+  @@index([creationMode])
+}
+
+/// Append-only snapshot of a rule template configuration (Part 10
+/// "StrategyConfigurationVersions", Part 6.8 "preserve the previous version").
+/// Open instances keep their own configSnapshot, so editing a template never
+/// rewrites the rules an open position was entered under.
+model StrategyRuleTemplateVersion {
+  id             String   @id @default(uuid())
+  ruleTemplateId String
+  /// Matches StrategyRuleTemplate.configVersion for the same save.
+  version        Int
+  name           String?
+  riskConfig     Json
+  changeNote     String?
+  createdById    String?
+  createdAt      DateTime @default(now())
+
+  ruleTemplate StrategyRuleTemplate @relation(fields: [ruleTemplateId], references: [id], onDelete: Cascade)
+  createdBy    User?                @relation("TemplateVersionAuthor", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@unique([ruleTemplateId, version])
+  @@index([ruleTemplateId, createdAt])
+}
+
+/// ExternalSourceId + ExternalStrategyId → RuleTemplateId (Part 3.4).
+/// One ACTIVE template per catalog entry, enforced by the unique catalogId.
+model ExternalStrategyMapping {
+  id                 String   @id @default(uuid())
+  sourceId           String
+  externalStrategyId String
+  catalogId          String
+  ruleTemplateId     String
+  isActive           Boolean  @default(true)
+  mappedById         String?
+  mappedAt           DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  source       ExternalSourceConnection @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  catalog      ExternalStrategyCatalog  @relation(fields: [catalogId], references: [id], onDelete: Cascade)
+  ruleTemplate StrategyRuleTemplate     @relation(fields: [ruleTemplateId], references: [id], onDelete: Restrict)
+  mappedBy     User?                    @relation("MappingCreator", fields: [mappedById], references: [id])
+
+  @@unique([sourceId, externalStrategyId])
+  @@unique([catalogId])
+  @@index([ruleTemplateId])
+}
+
+/// One independently-entered position (Part 4.2).
+/// id        = stable internal UUID (Part 4.2 requirement).
+/// instanceId = unique human-readable business ID (IVS-ASIANPAINT-20261214-001),
+///              allocated atomically by StrategyIdSequenceService.
+
+/// A leg as it exists on one instance (Part 8). Separate from StrategyLeg
+/// because a template leg is a plan; an instance leg is a live position with
+/// fills, an external leg identifier and its own terminal state.
+
+/// Append-only execution audit: inbound Vega/Kuber Alpha events and outbound
+/// handoff attempts. `eventId` is UNIQUE so at-least-once delivery is idempotent.
+
+/// Atomic counters for execution identifiers (numeric strategy-set ids and
+/// per-day client order ids). Same INSERT ... ON CONFLICT pattern as
+/// StrategyIdSequence so concurrent callers never share a number.
+
+/// Every inbound provider event, stored before it is acted on (Part 3.4).
+/// idempotencyKey is UNIQUE: a replayed provider event is detected by the
+/// database, not by application logic (Part 12 "duplicate signal protection").
+
+/// Part 4.3 persistent mapping: ExternalSourceId + ExternalTradeReferenceId →
+/// Algo IQ StrategyInstanceId.
+/// The UNIQUE constraint is the invariant that makes exits unambiguous: an
+/// exit signal can only ever resolve to the instance created by its entry,
+/// even when two entries share strategy, instrument and trading date.
+
+/// Atomic business-ID allocator (Part 4.2).
+/// One row per (prefix, scrip, trading date). Allocation is a single
+/// INSERT ... ON CONFLICT DO UPDATE ... RETURNING statement, so two concurrent
+/// entries can never receive the same sequence number.
+
+/// Durable idempotency ledger for any operation that must run at most once
+/// (entry processing, exit forwarding, order submission in Sprint 22+).
+model IdempotencyRecord {
+  id          String    @id @default(uuid())
+  scope       String
+  key         String
+  requestHash String
+  /// IN_PROGRESS | COMPLETED | FAILED
+  status      String    @default("IN_PROGRESS")
+  result      Json?
+  resourceId  String?
+  expiresAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([scope, key])
+  @@index([expiresAt])
+  @@index([status])
+}
+
+// ---------------------------------------------------------------------------
+// Sprint 24 — Mode 3 AI strategy builder (Part 6 / Part 10 / Part 11)
+// ---------------------------------------------------------------------------
+
+/// Conversation state of the AI strategy builder. Distinct from the saved
+/// strategy: only an explicit approval + save creates a Strategy and a
+/// StrategyRuleTemplate. Saving never authorises live trading (Part 6.7).
+enum AiConversationStatus {
+  ACTIVE
+  CONFIGURATION_READY
+  PENDING_APPROVAL
+  APPROVED
+  SAVED
+  CANCELLED
+}
+
+/// Human decision recorded against one AI-generated configuration.
+enum AiApprovalDecision {
+  APPROVED
+  REJECTED
+  CHANGES_REQUESTED
+}
+
+/// One conversational session (Part 6.1). Messages are stored as an ordered
+/// JSON array of { role, content, at } so the full chat history survives
+/// without a separate message table; the merged requirement draft, per-field
+/// provenance (USER / AI_SUGGESTED / DEFAULT / MISSING), pending questions,
+/// assumptions and warnings live beside it.
+model AIStrategyConversation {
+  id                   String               @id @default(uuid())
+  userId               String
+  title                String
+  language             String               @default("en")
+  status               AiConversationStatus @default(ACTIVE)
+  messages             Json
+  requirements         Json
+  fieldSources         Json
+  pendingQuestions     Json
+  assumptions          Json
+  warnings             Json
+  latestGenerationId   String?
+  approvedGenerationId String?
+  savedStrategyId      String?
+  savedTemplateId      String?
+  createdAt            DateTime             @default(now())
+  updatedAt            DateTime             @updatedAt
+
+  user        User                         @relation("AiConversationOwner", fields: [userId], references: [id], onDelete: Cascade)
+  generations AIStrategyGenerationRecord[]
+  approvals   StrategyApprovalRecord[]
+  attachments AiStrategyAttachment[]
+
+  @@index([userId, status])
+  @@index([updatedAt])
+}
+
+/// Uploaded strategy details for an AI conversation (text/PDF/DOCX/image OCR).
+/// Stores extracted text so the conversation can be reopened without the file.
+model AiStrategyAttachment {
+  id             String   @id @default(uuid())
+  conversationId String
+  filename       String
+  mimeType       String
+  size           Int
+  kind           String
+  extractedText  String
+  charCount      Int
+  createdAt      DateTime @default(now())
+
+  conversation AIStrategyConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId])
+}
+
+/// One immutable structured configuration produced from a conversation
+/// (Part 6.4). Every change the user approves is a new record, so the exact
+/// thing that was approved can always be shown and hashed.
+model AIStrategyGenerationRecord {
+  id               String   @id @default(uuid())
+  conversationId   String
+  generationNumber Int
+  config           Json
+  validation       Json
+  explanation      String?
+  fieldSources     Json
+  missingFields    Json?
+  createdById      String?
+  createdAt        DateTime @default(now())
+
+  conversation AIStrategyConversation   @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  approvals    StrategyApprovalRecord[]
+
+  @@unique([conversationId, generationNumber])
+  @@index([conversationId])
+}
+
+/// Append-only record of the user's approval decision (Part 6.7 / Part 12).
+/// The config hash binds the record to the exact configuration that was shown.
+model StrategyApprovalRecord {
+  id             String             @id @default(uuid())
+  conversationId String?
+  generationId   String?
+  decision       AiApprovalDecision
+  decidedById    String?
+  notes          String?
+  configHash     String
+  approvedConfig Json
+  ruleTemplateId String?
+  strategyId     String?
+  createdAt      DateTime           @default(now())
+
+  conversation AIStrategyConversation?     @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  generation   AIStrategyGenerationRecord? @relation(fields: [generationId], references: [id], onDelete: SetNull)
+  decidedBy    User?                       @relation("StrategyApprover", fields: [decidedById], references: [id], onDelete: SetNull)
+
+  @@index([conversationId])
+  @@index([decision, createdAt])
+  @@index([strategyId])
+}
+
+/// F-04 — explicit reconciliation between an Algo IQ strategy instance and the
+/// Kuber Alpha strategy registry id (Kuber Alpha's integer strategies.id).
+/// The handoff never guesses this id: without a link, a Kuber Alpha instruction
+/// is skipped with KA_STRATEGY_ID_UNMAPPED.
+
+// ---------------------------------------------------------------------------
+// Sprint 32 — completion pass: reports, alerts, relay durability, watchlist,
+// journal, compiled execution objects. Additive only.
+// ---------------------------------------------------------------------------
+
+/// Persisted report generated from live database data (reports were previously
+/// client-only setTimeout rows). Content is stored as text (JSON or CSV).
+
+/// Server-persisted alert rule (previously browser localStorage only).
+
+/// Triggered alert history, persisted server-side.
+model AlertEvent {
+  id           String   @id @default(uuid())
+  ruleId       String?
+  ruleName     String
+  message      String
+  severity     String   @default("WARNING")
+  metric       Float?
+  timestamp    DateTime @default(now())
+  acknowledged Boolean  @default(false)
+
+  @@index([timestamp])
+  @@index([acknowledged])
+}
+
+/// Log of Kuber Alpha relay runs so last-run status survives API restarts and
+/// is visible to every API replica.
+
+/// Lease row for multi-replica relay polling (only the lease owner polls).
+
+/// Server-persisted watchlist items (previously browser localStorage only).
+
+/// Server-persisted user trade journal entries (previously browser localStorage only).
+
+/// Persisted compiler execution objects (previously `osf-executions` localStorage only).
+model CompiledExecution {
+  id          String   @id @default(uuid())
+  configId    String?  @unique
+  name        String
+  family      String?
+  hash        String?
+  payload     Json
+  createdById String?
+  compiledAt  DateTime @default(now())
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+/// Sprint 33 — generic background job lease (alerts evaluator leader election).
+model BackgroundJobLease {
+  jobName   String    @id
+  owner     String?
+  expiresAt DateTime?
+  updatedAt DateTime  @updatedAt
+}
+
+/// Sprint 33 — shared per-source webhook quota window (cross-replica).
+
+// ---------------------------------------------------------------------------
+// Integration Phase 1 — Strategy Factory -> Kuber Alpha ControlPlane sync
+// (docs/integration-phase1/12-database-migration-plan.md; additive only)
+// ---------------------------------------------------------------------------
+
+/// Transactional outbox for canonical Strategy Definition pushes to Kuber Alpha.
+/// Written in the same transaction as a Strategy mutation and retried by the
+/// sync worker; UNIQUE(strategyId, snapshotHash, eventType) prevents duplicate
+/// enqueue for an identical save.
+model StrategySyncOutbox {
+  id                String    @id @default(uuid())
+  strategyId        String
+  definitionVersion String
+  snapshotHash      String
+  eventType         String    @default("STRATEGY_SAVED")
+  payload           Json
+  payloadHash       String
+  /// PENDING | PROCESSING | SENT | FAILED | DEAD_LETTER
+  status            String    @default("PENDING")
+  attempts          Int       @default(0)
+  lastError         String?
+  lastErrorCode     String?
+  nextAttemptAt     DateTime  @default(now())
+  sentAt            DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  strategy Strategy @relation(fields: [strategyId], references: [id], onDelete: Cascade)
+
+  @@unique([strategyId, snapshotHash, eventType])
+  @@index([strategyId, createdAt])
+  @@index([status, nextAttemptAt])
+}
+
+/// Per-strategy import/synchronization status with Kuber Alpha ControlPlane.
+/// Kuber Alpha strategy ids are text keys (`ka_strategy_definitions.strategy_id`),
+/// not the legacy integer Gateway strategy id used by `KuberAlphaStrategyLink`.
+model StrategyImportLink {
+  id                   String    @id @default(uuid())
+  strategyId           String    @unique
+  kuberAlphaStrategyId String?
+  kuberAlphaVersion    String?
+  kuberAlphaMasterId   String?
+  importId             String?
+  lastSnapshotHash     String?
+  /// IMPORTED | DUPLICATE | REJECTED | FAILED | NOT_SYNCED | PENDING
+  lastImportStatus     String?
+  lastImportedVersion  String?
+  lastSyncedAt         DateTime?
+  lastErrorCode        String?
+  lastError            String?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  strategy Strategy @relation(fields: [strategyId], references: [id], onDelete: Cascade)
+
+  @@index([kuberAlphaStrategyId])
+  @@index([lastImportStatus])
+}
+
+// ---------------------------------------------------------------------------
+// Observe-only rule evaluation signal log (BUG-01 / master-testing condition 1)
+// Records what the evaluation engine WOULD signal for a given market
+// observation. There is deliberately no link to StrategyInstance, orders or
+// the execution handoff: a row here never places, sizes or forwards anything.
+// ---------------------------------------------------------------------------
+
+model StrategyEvaluationLog {
+  id              String    @id @default(uuid())
+  strategyId      String
+  strategyName    String?
+  strategyVersion String?
+  /// OBSERVE_ONLY — the only mode the engine supports; no order side effects.
+  mode            String    @default("OBSERVE_ONLY")
+  /// ENTRY | EXIT | HOLD | DISABLED | INSUFFICIENT_DATA
+  verdict         String
+  entryMatched    Boolean?
+  stopTriggered   Boolean?
+  exitTriggered   Boolean?
+  /// Observation input as submitted (prices, indicators, greeks, position P&L, ...).
+  observation     Json
+  /// Resolved metric values + where each value came from (INPUT / COMPUTED / DERIVED).
+  metrics         Json?
+  /// Full evaluation trace: which rules evaluated true/false/unknown and why.
+  trace           Json?
+  /// Names of inputs that were required but not supplied (for INSUFFICIENT_DATA).
+  missingInputs   Json?
+  summary         String?
+  source          String    @default("API")
+  /// ISO timestamp the observation represents (distinct from evaluatedAt = server clock).
+  asOf            DateTime?
+  evaluatedAt     DateTime  @default(now())
+  createdById     String?
+
+  strategy Strategy @relation(fields: [strategyId], references: [id], onDelete: Cascade)
+
+  @@index([strategyId, evaluatedAt])
+  @@index([verdict])
+}
+
+// ============================================================
+// Strategy Quality & Safety Testing Framework (Stage 1-6)
+// ============================================================
+model StrategyTestingSafetyConfig {
+  id                         String    @id @default(uuid())
+  strategyId                 String    @unique
+  strategy                   Strategy  @relation(fields: [strategyId], references: [id], onDelete: Cascade)
+  maxOpenPositions           Int       @default(1)
+  maxEntries                 Int       @default(1)
+  maxOrdersPerDay            Int       @default(4)
+  maxQuantity                Int       @default(1)
+  maxLossAmount              Float     @default(0)
+  maxRetries                 Int       @default(1)
+  cooldownSeconds            Int       @default(60)
+  entryWindowStart           String    @default("09:20")
+  entryWindowEnd             String    @default("15:00")
+  exitDeadline               String    @default("15:15")
+  reentryRule                Json?
+  duplicateProtection        Boolean   @default(true)
+  maxDataAgeSeconds          Int       @default(10)
+  maxOrderFrequencyPerMinute Int       @default(2)
+  circuitBreakerThreshold    Int       @default(3)
+  emergencyStopped           Boolean   @default(false)
+  emergencyReason            String?
+  emergencyBy                String?
+  emergencyAt                DateTime?
+  updatedBy                  String?
+  createdAt                  DateTime  @default(now())
+  updatedAt                  DateTime  @updatedAt
+}
+
+model StrategyTestingRun {
+  id                     String                    @id @default(uuid())
+  strategyId             String
+  strategy               Strategy                  @relation(fields: [strategyId], references: [id], onDelete: Cascade)
+  strategyVersion        String
+  configHash             String
+  trigger                String                    @default("MANUAL")
+  scope                  String                    @default("ALL")
+  status                 String                    @default("COMPLETED")
+  releaseStatus          String                    @default("TESTING")
+  totalTests             Int                       @default(0)
+  passedTests            Int                       @default(0)
+  failedTests            Int                       @default(0)
+  pendingTests           Int                       @default(0)
+  criticalFailures       Int                       @default(0)
+  highFailures           Int                       @default(0)
+  rawHealthScore         Float                     @default(0)
+  healthScore            Float                     @default(0)
+  criticalSafetyOverride Boolean                   @default(false)
+  moduleSummary          Json
+  safetyResult           Json
+  metrics                Json
+  environment            Json
+  startedAt              DateTime                  @default(now())
+  completedAt            DateTime?
+  triggeredBy            String?
+  runnerVersion          String                    @default("1.0.0")
+  testCases              StrategyTestCase[]
+  reports                StrategyTestReport[]
+  bugsFound              StrategyTestingBug[]      @relation("BugFoundRun")
+  bugsResolved           StrategyTestingBug[]      @relation("BugResolvedRun")
+  approvals              StrategyReleaseApproval[]
+
+  @@index([strategyId, startedAt])
+  @@index([strategyId, releaseStatus])
+}
+
+model StrategyTestCase {
+  id               String             @id @default(uuid())
+  runId            String
+  run              StrategyTestingRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  strategyId       String
+  strategy         Strategy           @relation(fields: [strategyId], references: [id], onDelete: Cascade)
+  testCaseId       String
+  module           String
+  title            String
+  scenario         String
+  severity         String
+  status           String
+  initialState     Json?
+  inputData        Json?
+  expectedBehavior String
+  actualBehavior   String
+  errorDetails     String?
+  executionLog     Json?
+  developer        String             @default("AI Developer")
+  testedAt         DateTime           @default(now())
+
+  @@unique([runId, testCaseId])
+  @@index([strategyId, testCaseId])
+  @@index([runId, status])
+  @@index([runId, module])
+}
+
+model StrategyTestingBug {
+  id              String              @id @default(uuid())
+  strategyId      String
+  strategy        Strategy            @relation(fields: [strategyId], references: [id], onDelete: Cascade)
+  testCaseId      String?
+  title           String
+  description     String?
+  severity        String              @default("MEDIUM")
+  status          String              @default("OPEN")
+  foundInRunId    String?
+  foundInRun      StrategyTestingRun? @relation("BugFoundRun", fields: [foundInRunId], references: [id], onDelete: SetNull)
+  resolvedInRunId String?
+  resolvedInRun   StrategyTestingRun? @relation("BugResolvedRun", fields: [resolvedInRunId], references: [id], onDelete: SetNull)
+  resolutionNotes String?
+  createdBy       String?
+  resolvedBy      String?
+  createdAt       DateTime            @default(now())
+  resolvedAt      DateTime?
+
+  @@index([strategyId, status])
+  @@index([status, severity])
+}
+
+model StrategyDailyHealthCheck {
+  id                  String   @id @default(uuid())
+  strategyId          String
+  strategy            Strategy @relation(fields: [strategyId], references: [id], onDelete: Cascade)
+  checkDate           String
+  status              String
+  passedCount         Int
+  totalCount          Int      @default(20)
+  criticalFailedCount Int      @default(0)
+  activationAllowed   Boolean  @default(false)
+  items               Json
+  score               Float    @default(0)
+  executedBy          String   @default("SYSTEM")
+  createdAt           DateTime @default(now())
+
+  @@index([strategyId, checkDate, createdAt])
+}
+
+model StrategyReleaseApproval {
+  id                     String              @id @default(uuid())
+  strategyId             String
+  strategy               Strategy            @relation(fields: [strategyId], references: [id], onDelete: Cascade)
+  strategyVersion        String
+  configHash             String
+  runId                  String?
+  run                    StrategyTestingRun? @relation(fields: [runId], references: [id], onDelete: SetNull)
+  releaseStatus          String              @default("TESTING")
+  developerSignoffBy     String?
+  developerSignoffAt     DateTime?
+  qaApprovedBy           String?
+  qaApprovedAt           DateTime?
+  paperTradingVerifiedAt DateTime?
+  paperTradingVerifiedBy String?
+  releaseApprovedBy      String?
+  releaseApprovedAt      DateTime?
+  notes                  String?
+  createdAt              DateTime            @default(now())
+  updatedAt              DateTime            @updatedAt
+
+  @@index([strategyId, strategyVersion, createdAt])
+  @@index([strategyId, configHash])
+}
+
+model StrategyTestReport {
+  id            String             @id @default(uuid())
+  strategyId    String
+  strategy      Strategy           @relation(fields: [strategyId], references: [id], onDelete: Cascade)
+  runId         String
+  run           StrategyTestingRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  format        String
+  version       Int
+  reportVersion String
+  fileName      String
+  path          String
+  sha256        String
+  sizeBytes     Int
+  generatedAt   DateTime           @default(now())
+  immutable     Boolean            @default(true)
+
+  @@unique([runId, format, version])
+  @@index([strategyId, format, version])
+}
+
+/// Route A alignment (Sprint 1): Strategy Factory -> Kuber Alpha S6 canonical push
+/// identity/mapping. Stores stable externalStrategyId and the canonical STR- id returned
+/// by Kuber Alpha. Separate from the legacy StrategyImportLink mapping.
+model RouteAStrategyMapping {
+  id                    String    @id @default(uuid())
+  strategyId            String    @unique
+  externalStrategyId    String    @unique
+  ownerSubLogin         String
+  sourceId              String?
+  canonicalStrategyId   String?   @unique
+  configVersion         Int?
+  kuberStrategyStatus   String?
+  mapStatus             String?
+  kuberFingerprint      String?
+  lastApprovalStatus    String?
+  approvalEvidenceRef   String?
+  lastPushedVersion     String?
+  lastPushedSnapshotHash String?
+  lastStatusAt          DateTime?
+  lastPushAt            DateTime?
+  lastError             String?
+  lastErrorCode         String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  strategy Strategy @relation(fields: [strategyId], references: [id], onDelete: Cascade)
+
+  @@index([canonicalStrategyId])
+  @@index([ownerSubLogin])
+  @@index([sourceId])
+}
+
+/// Route A canonical S6 push transactional outbox. Persist before send; retries
+/// reuse the same payload and outbox id. Statuses: PENDING | PROCESSING | SENT |
+/// ACK_PENDING | ACK_REJECTED | FAILED | DEAD_LETTER.
+model RouteACanonicalPushOutbox {
+  id                  String    @id @default(uuid())
+  strategyId          String
+  externalStrategyId  String
+  operation           String    @default("POST")
+  definitionVersion   String
+  definitionSha256    String
+  fingerprint         String
+  payload             Json
+  payloadHash         String
+  status              String    @default("PENDING")
+  ack                 String?
+  reasonCode          String?
+  reasonMessage       String?
+  canonicalStrategyId String?
+  configVersion       Int?
+  idempotentReplay    Boolean   @default(false)
+  attempts            Int       @default(0)
+  nextAttemptAt       DateTime  @default(now())
+  lastError           String?
+  lastErrorCode       String?
+  correlationId       String?
+  sentAt              DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  strategy Strategy @relation(fields: [strategyId], references: [id], onDelete: Cascade)
+
+  @@unique([strategyId, definitionSha256, operation])
+  @@index([strategyId, createdAt])
+  @@index([status, nextAttemptAt])
+  @@index([externalStrategyId])
+}
+
+/// Route A signal request outbox (Sprint 2). Strict validated signal requests
+/// are persisted here before any send (delivery client/worker is Sprint 3).
+/// Statuses: PENDING | PROCESSING | ACCEPTED | PENDING_MAIN | REJECTED | FAILED | DEAD_LETTER | UNKNOWN.
+model RouteASignalOutbox {
+  id                      String    @id @default(uuid())
+  signalId                String    @unique
+  idempotencyKey          String    @unique
+  correlationId           String
+  strategyId              String
+  externalStrategyId      String
+  canonicalStrategyId     String
+  externalStrategyVersion String
+  configVersion           Int
+  ownerSubLogin           String
+  sourceId                String
+  sourceType              String
+  signalType              String
+  requestPayload          Json
+  requestHash             String
+  payloadBytes            Int
+  status                  String    @default("PENDING")
+  routeARequestId         String?
+  mainStatus              String?
+  reasonCode              String?
+  reasonMessage           String?
+  attempts                Int       @default(0)
+  nextAttemptAt           DateTime  @default(now())
+  lastError               String?
+  lastErrorCode           String?
+  sentAt                  DateTime?
+  acceptedAt              DateTime?
+  latestStatus            String?
+  latestStatusAt          DateTime?
+  filledQuantity          Float?
+  averagePrice            Float?
+  lastReturnSequence      Int       @default(0)
+  latestReturnStatus      String?
+  latestReturnAt          DateTime?
+  returnFeedback          Json?
+  idempotentReplay        Boolean   @default(false)
+  createdAt               DateTime  @default(now())
+  updatedAt               DateTime  @updatedAt
+
+  strategy Strategy @relation(fields: [strategyId], references: [id], onDelete: Cascade)
+
+  @@index([strategyId, createdAt])
+  @@index([status, nextAttemptAt])
+  @@index([sourceId])
+  @@index([createdAt])
+}
+
+/// Route A source intake ledger (Sprint 4): normalized source events from
+/// webhooks/polls/test/replay with held/emitted reasons for operations visibility.
+model RouteASourceEvent {
+  id                       String    @id @default(uuid())
+  sourceId                 String
+  provider                 String
+  sourceType               String?
+  eventKey                 String
+  externalStrategyId       String?
+  externalTradeReferenceId String?
+  externalSignalId         String?
+  direction                String?
+  instrument               String?
+  status                   String    @default("RECEIVED")
+  reasonCode               String?
+  reasonMessage            String?
+  strategyId               String?
+  signalId                 String?
+  outboxId                 String?
+  payload                  Json?
+  receivedAt               DateTime  @default(now())
+  processedAt              DateTime?
+  createdAt                DateTime  @default(now())
+  updatedAt                DateTime  @updatedAt
+
+  @@unique([sourceId, eventKey])
+  @@index([sourceId, createdAt])
+  @@index([status])
+  @@index([strategyId])
+}
+
+/// Route A return-flow event ledger (Sprint 5). Every signed callback event is
+/// stored sanitized with APPLIED/DUPLICATE/STALE/GAP/DEAD_LETTER processing status.
+model RouteAReturnEvent {
+  id                       String    @id @default(uuid())
+  eventId                  String    @unique
+  eventType                String
+  sequence                 Int
+  occurredAtUtc            DateTime?
+  receivedAt               DateTime  @default(now())
+  correlationId            String?
+  signalId                 String
+  signalOutboxId           String?
+  routeARequestId          String?
+  externalStrategyId       String?
+  canonicalStrategyId      String?
+  ownerSubLogin            String?
+  sourceId                 String?
+  clientOrderId            String?
+  vegaOrderId              String?
+  tradeId                  String?
+  status                   String?
+  filledQuantity           Float?
+  averagePrice             Float?
+  reasonCode               String?
+  reasonMessage            String?
+  position                 Json?
+  sanitizedPayload         Json
+  processingStatus         String    @default("APPLIED")
+  rejectionReason          String?
+  createdAt                DateTime  @default(now())
+  updatedAt                DateTime  @updatedAt
+
+  @@index([signalId, sequence])
+  @@index([signalId, clientOrderId])
+  @@index([clientOrderId])
+  @@index([processingStatus])
+  @@index([receivedAt])
 }

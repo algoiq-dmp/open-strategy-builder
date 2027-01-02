@@ -16,6 +16,27 @@ const config: Config = {
       },
     },
     extend: {
+      screens: {
+        // 1920×1080 desktop workspace breakpoint (2xl = 1536px by default).
+        "3xl": "1920px",
+      },
+      /**
+       * Readable typography scale (UI/UX improvement 2027-01-01):
+       *   body 15–16px · controls/labels/tables/nav ≥14px · meta/helper ≥13px.
+       * `xs` is lifted to 13px so legacy `text-xs` metadata never renders as
+       * 12px squint text; semantic aliases (`meta`, `label`, `body`, `section`,
+       * `kpi`) are the preferred classes in new work.
+       */
+      fontSize: {
+        xs: ["0.8125rem", { lineHeight: "1.25rem" }],
+        sm: ["0.875rem", { lineHeight: "1.375rem" }],
+        base: ["0.9375rem", { lineHeight: "1.5rem" }],
+        meta: ["0.8125rem", { lineHeight: "1.25rem" }],
+        label: ["0.875rem", { lineHeight: "1.25rem" }],
+        body: ["0.9375rem", { lineHeight: "1.5rem" }],
+        section: ["1.0625rem", { lineHeight: "1.5rem" }],
+        kpi: ["1.75rem", { lineHeight: "2.125rem" }],
+      },
       colors: {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
@@ -77,8 +98,34 @@ const config: Config = {
         sm: "calc(var(--radius) - 4px)",
       },
       fontFamily: {
-        mono: ["JetBrains Mono", "Fira Code", "monospace"],
-        sans: ["Inter", "system-ui", "sans-serif"],
+        mono: [
+          "JetBrains Mono",
+          "ui-monospace",
+          "SFMono-Regular",
+          "Menlo",
+          "Consolas",
+          "monospace",
+        ],
+        sans: [
+          "Inter",
+          "ui-sans-serif",
+          "system-ui",
+          "-apple-system",
+          "Segoe UI",
+          "Roboto",
+          "Helvetica Neue",
+          "Arial",
+          "sans-serif",
+        ],
+        brand: [
+          "var(--font-montserrat)",
+          "Montserrat",
+          "Inter",
+          "Segoe UI",
+          "ui-sans-serif",
+          "system-ui",
+          "sans-serif",
+        ],
       },
       keyframes: {
         "accordion-down": {
@@ -109,6 +156,31 @@ const config: Config = {
           "0%": { transform: "scale(0.95)", opacity: "0" },
           "100%": { transform: "scale(1)", opacity: "1" },
         },
+        float: {
+          "0%, 100%": { transform: "translateY(0)" },
+          "50%": { transform: "translateY(-10px)" },
+        },
+        "glow-pulse": {
+          "0%, 100%": { boxShadow: "0 0 20px hsl(var(--glow-primary) / 0.3)" },
+          "50%": { boxShadow: "0 0 40px hsl(var(--glow-primary) / 0.5)" },
+        },
+        shimmer: {
+          "0%": { backgroundPosition: "-200% 0" },
+          "100%": { backgroundPosition: "200% 0" },
+        },
+        "grid-scroll": {
+          "0%": { transform: "translateY(0)" },
+          "100%": { transform: "translateY(-60px)" },
+        },
+        "spin-slow": {
+          "0%": { transform: "rotate(0deg)" },
+          "100%": { transform: "rotate(360deg)" },
+        },
+        shake: {
+          "0%, 100%": { transform: "translateX(0)" },
+          "10%, 30%, 50%, 70%, 90%": { transform: "translateX(-4px)" },
+          "20%, 40%, 60%, 80%": { transform: "translateX(4px)" },
+        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
@@ -118,6 +190,12 @@ const config: Config = {
         "slide-up": "slide-up 0.3s ease-out",
         "fade-in": "fade-in 0.2s ease-out",
         "scale-in": "scale-in 0.2s ease-out",
+        float: "float 6s ease-in-out infinite",
+        "glow-pulse": "glow-pulse 3s ease-in-out infinite",
+        shimmer: "shimmer 2s ease-in-out infinite",
+        "grid-scroll": "grid-scroll 20s linear infinite",
+        "spin-slow": "spin-slow 8s linear infinite",
+        shake: "shake 0.5s ease-in-out",
       },
     },
   },

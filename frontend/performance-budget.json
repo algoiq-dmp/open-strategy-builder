@@ -1,0 +1,7 @@
+{
+  "pageBudgetKb": 250,
+  "sprint4TargetKb": 250,
+  "calibratedAt": "2026-12-31",
+  "calibrationNote": "Sprint 4 bundle reduction lowered the largest route /builder from 318.8 kB to 241.5 kB gzip (lazy static datasets, dynamic HelpPanel/Kavach/KnowledgePanel/package imports, shared queries). Blocking CI budget tightened from 330 kB to 250 kB.",
+  "overrideEnv": "PAGE_BUDGET_KB"
+}

@@ -1,0 +1,168 @@
+import type { RiskManagementPolicy, Strategy } from "@/types";
+import { createDefaultAdjustmentPlan } from "@/lib/kavach-adjustment";
+import { uuid } from "@/lib/utils";
+
+/** Disabled-by-default policy: no universal adjustment is ever implied. */
+export function createDefaultRiskPolicy(): RiskManagementPolicy {
+  return {
+    version: "1.0",
+    stopLoss: {
+      enabled: false,
+      maxLossAmount: 0,
+      maxLossPercent: 0,
+      pnlThreshold: 0,
+      triggerConditions: null,
+      priority: "FINAL",
+      exitAllPositions: true,
+      requireExitConfirmation: true,
+      exitConfirmationTimeoutSeconds: 30,
+      exitFailurePolicy: "RETRY_RECONCILE",
+      safeExitPolicy: "CANCEL_PENDING_ADJUSTMENT_ORDERS",
+    },
+    adjustment: {
+      enabled: false,
+      permittedAdjustmentTypes: [],
+      activationConditions: null,
+      prohibitedConditions: null,
+      adjustmentLossThreshold: 0,
+      permittedLossRange: { minLoss: 0, maxLoss: 0 },
+      maxAdjustmentCount: 0,
+      deltaAdjustmentThreshold: 0,
+      maxDeltaExposure: 0,
+      maxExposureAfterAdjustment: { maxDeltaExposure: 0, maxNotional: 0 },
+      postAdjustmentRiskValidation: true,
+    },
+  };
+}
+
+/**
+ * Single source of truth for a blank strategy.
+ *
+ * Used by the store (initial state + reset) and by the API mapper when the
+ * backend returns a partially-populated row, so a loaded strategy always has
+ * every nested object the builder renders.
+ */
+export function createDefaultStrategy(): Strategy {
+  return {
+    id: uuid(),
+    info: {
+      name: "",
+      description: "",
+      family: "CUSTOM",
+      version: "1.0.0",
+      owner: "",
+      tags: [],
+      riskProfile: "MEDIUM",
+      objective: "",
+      notes: "",
+    },
+    market: {
+      indices: [],
+      stocks: [],
+      expiry: ["WEEKLY"],
+      tradingHours: { start: "09:15", end: "15:30" },
+      customSessions: [],
+    },
+    eligibility: [],
+    legs: [],
+    entryRules: { groups: [], maxRules: 50 },
+    strike: {
+      type: "ATM",
+      offset: 0,
+      dynamicRecalculation: false,
+      target: "ENTIRE_PORTFOLIO",
+      targetLegIds: [],
+      parameters: {},
+    },
+    hedge: {
+      type: "NONE",
+      distance: 0,
+      premium: 0,
+      lots: 0,
+      replacement: false,
+      rehedgeRules: [{ id: "root", operator: "AND", rules: [], enabled: true, priority: 1 }],
+      target: "ENTIRE_PORTFOLIO",
+      targetLegIds: [],
+      parameters: {},
+    },
+    position: {
+      unit: "LOTS",
+      value: 1,
+      minLots: 1,
+      maxLots: 100,
+      multiplier: 1,
+      confidenceMultiplier: false,
+      maxPosition: 0,
+    },
+    adjustments: [],
+    stopLoss: {
+      type: "COMBINED_PREMIUM",
+      enabled: false,
+      value: 0,
+      initialStop: 0,
+      trailingStop: 0,
+      timeBasedStop: 0,
+      adaptiveStop: false,
+      conditionalStop: { id: "conditional", operator: "AND", rules: [], enabled: true, priority: 1 },
+      emergencyStop: 0,
+      parameters: {},
+    },
+    riskPolicy: createDefaultRiskPolicy(),
+    adjustmentPlan: createDefaultAdjustmentPlan(),
+    exit: {
+      type: "TARGET_POINTS",
+      enabled: true,
+      value: 0,
+      percentage: 100,
+      trailingActivation: 0,
+      trailDistance: 0,
+      partialExit: [],
+      timeExit: 0,
+      target: "ENTIRE_PORTFOLIO",
+      targetLegIds: [],
+      parameters: {},
+    },
+    portfolio: {
+      maxMargin: 0,
+      maxCapital: 0,
+      maxDelta: 0,
+      maxGamma: 0,
+      maxVega: 0,
+      maxTheta: 0,
+      maxTrades: 0,
+      maxPositions: 0,
+      maxCorrelation: 0,
+      circuitBreaker: 0,
+      strategyDisableRules: { id: "disable-rules", operator: "AND", rules: [], enabled: true, priority: 1 },
+    },
+    journal: {
+      captureLegDetails: true,
+      captureMarketSnapshot: true,
+      captureGreeks: true,
+      capturePremium: true,
+      captureStrikes: true,
+      captureEntry: true,
+      captureAdjustments: true,
+      captureExit: true,
+      capturePnL: true,
+      captureExecutionCost: true,
+      captureSlippage: true,
+      captureMargin: true,
+      enableAINotes: true,
+      enableOperatorNotes: true,
+      enableLessonsLearned: true,
+      autoJournalAdjustments: true,
+      autoJournalLegEvents: true,
+      customFields: [],
+    },
+    legRelationship: { type: "INDEPENDENT", enabled: false, targetLegIds: [], parameters: {} },
+    widthConfig: { type: "FIXED", value: 0, enabled: false },
+    status: "DRAFT",
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    version: 1,
+    tags: [],
+    packagePath: undefined,
+    packageVersion: undefined,
+  };
+}

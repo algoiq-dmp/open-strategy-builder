@@ -1,0 +1,113 @@
+{
+  "schema": "strategy-builder-readiness-evidence/v1",
+  "date": "2027-01-02",
+  "branch": "feature/route-a-alignment",
+  "status": "PHASES_0_TO_5_COMPLETE",
+  "spec": "docs/READINESS_SCORE_WITH_KAVACH_AND_ADJUSTMENTS_2027-01-02.md",
+  "report": "docs/READINESS_SCORE_COMPLETION_REPORT_2027-01-02.md",
+  "vectors": "docs/contract-parity/builder-readiness-vectors.json",
+  "commits": {
+    "phase0": "278bc52",
+    "phase1": "a7b7491",
+    "phase2": "e778562",
+    "phase3": "c15a94f",
+    "phase4": "fbb855a",
+    "phase5": "3d62bdc, 07d2ad3 (+ evidence follow-up)"
+  },
+  "model": {
+    "type": "additive-builder-score-v1",
+    "weights": { "core": 20, "risk": 20, "kavach": 25, "adjustments": 20, "runtime": 15 },
+    "handoffScoreUnchanged": { "tests": 35, "health": 20, "safety": 15, "sync": 20, "link": 10 },
+    "runtimeEvidenceStatuses": ["UNAVAILABLE", "NOT_EXERCISED", "ATTENTION", "FAILED", "READY"],
+    "advisoryOnly": true,
+    "activationOrOrders": false
+  },
+  "verificationMain": {
+    "backendTsc": "exit 0",
+    "backendFullSuite": {
+      "filesPassed": 76,
+      "filesSkipped": 13,
+      "filesTotal": 89,
+      "testsPassed": 829,
+      "testsSkipped": 66,
+      "testsTotal": 895,
+      "exitCode": 0
+    },
+    "backendTargetedReadiness": {
+      "filesPassed": 7,
+      "testsPassed": 52,
+      "builderReadinessSpec": "7/7",
+      "exitCode": 0
+    },
+    "frontendTsc": "exit 0",
+    "frontendFullSuite": {
+      "filesPassed": 60,
+      "testsPassed": 550,
+      "exitCode": 0
+    },
+    "frontendTargetedReadiness": {
+      "filesPassed": 4,
+      "testsPassed": 31,
+      "suites": {
+        "readiness-builder-ui": 5,
+        "strategy-readiness": 15,
+        "kavach-status-audit": 6,
+        "builder-readiness-panel": 5
+      }
+    },
+    "frontendReadinessRelated": {
+      "strategy-builder-readiness": 29,
+      "help-coverage": 16,
+      "ui-ux-guards": 12,
+      "ui-p1-guardrails": 6
+    },
+    "preflight": {
+      "exitCode": 1,
+      "readyForPaperE2E": false,
+      "blockers": 5,
+      "warnings": 1,
+      "gate4": "NOT_SIGNED"
+    }
+  },
+  "cleanCheckout": {
+    "commit": "07d2ad3",
+    "backendCommitVerified": "3d62bdc",
+    "backendTsc": "exit 0",
+    "backendFullSuite": {
+      "filesPassed": 71,
+      "filesSkipped": 16,
+      "filesTotal": 87,
+      "testsPassed": 776,
+      "testsSkipped": 83,
+      "testsTotal": 859,
+      "exitCode": 0
+    },
+    "backendBuild": "exit 0",
+    "cleanPreflight": { "exitCode": 1, "readyForPaperE2E": false, "blockers": 8, "warnings": 0, "reason": "fail-closed; no ignored local env/secrets present" },
+    "frontendTsc": "exit 0",
+    "frontendFullSuite": {
+      "filesPassed": 58,
+      "filesSkipped": 2,
+      "filesTotal": 60,
+      "testsPassed": 538,
+      "testsSkipped": 12,
+      "testsTotal": 550,
+      "exitCode": 0
+    },
+    "frontendNextBuild": "exit 0",
+    "cleanCheckoutFixtureHandling": {
+      "designTokensDocTracked": "docs/DESIGN_SYSTEM_TOKENS.md",
+      "kavachStatusAudit": "self-contained createDefaultStrategy fixture",
+      "masterStrategiesAndAllStrategiesAudit": "skip with explicit [fixture] warnings when untracked local docs strategy fixtures are absent; main tree runs them unchanged"
+    }
+  },
+  "safety": {
+    "routeAFlags": "OFF",
+    "paperOrLiveExecuted": false,
+    "activation": false,
+    "orders": false,
+    "schemaChange": false,
+    "externalCallsInMetricsLoop": false,
+    "gate4": "NOT_SIGNED"
+  }
+}

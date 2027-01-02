@@ -12,7 +12,12 @@ export interface LabelProps
 
 const Label = React.forwardRef<HTMLLabelElement, LabelProps>(
   ({ className, ...props }, ref) => (
-    <label ref={ref} className={cn(labelVariants(), className)} {...props} />
+    <label
+      ref={ref}
+      // Labels are 14px minimum — a caller's `text-xs` must not shrink them.
+      className={cn(labelVariants(), className?.replace(/\btext-xs\b/g, "text-sm"))}
+      {...props}
+    />
   )
 );
 Label.displayName = "Label";

@@ -5,17 +5,29 @@ import {
   EntryRules, StrikeConfig, HedgeConfig, PositionSizing,
   AdjustmentTemplate, StopLossConfig, ExitConfig, PortfolioRules,
   TradeJournalTemplate, ValidationResult, GeneratedOutput, AuditEntry,
-  OptionLeg, StrategyFamily, LegRelationship, WidthConfig,
+  OptionLeg, StrategyFamily, LegRelationship, WidthConfig, RiskManagementPolicy,
+  KavachAdjustmentPlan, RiskGovernanceContract,
 } from "@/types";
+import { validateStep } from "@/lib/validation";
+import { createDefaultRiskPolicy, createDefaultStrategy } from "@/lib/strategy-defaults";
+import { createDefaultAdjustmentPlan } from "@/lib/kavach-adjustment";
+import { normalizeDomainStrategy } from "@/lib/strategy-mapper";
+import { uuid } from "@/lib/utils";
 
-interface StrategyState {
+const STRATEGY_STORE_PERSIST_VERSION = 3;
+
+export interface StrategyState {
   currentStep: number;
   strategy: Strategy;
   savedStrategyId: string | null;
+  /** JSON snapshot of the last server-saved/loaded strategy for dirty tracking. */
+  savedSnapshot: string | null;
   validation: ValidationResult | null;
+  validationErrors: string[];
   outputs: GeneratedOutput | null;
   auditLog: AuditEntry[];
   isLoading: boolean;
+  knowledgeBase: string;
 
   setCurrentStep: (step: number) => void;
   nextStep: () => void;
@@ -23,6 +35,7 @@ interface StrategyState {
   goToStep: (step: number) => void;
 
   updateStrategyInfo: (info: Partial<StrategyInfo>) => void;
+  setStrategyStatus: (status: Strategy["status"]) => void;
   updateMarket: (market: Partial<MarketSelection>) => void;
   updateEligibility: (rules: MarketEligibilityRule[]) => void;
   updateEntryRules: (rules: Partial<EntryRules>) => void;
@@ -30,7 +43,12 @@ interface StrategyState {
   updateHedge: (hedge: Partial<HedgeConfig>) => void;
   updatePosition: (position: Partial<PositionSizing>) => void;
   updateAdjustments: (adjustments: AdjustmentTemplate[]) => void;
+  reorderAdjustments: (fromIndex: number, toIndex: number) => void;
   updateStopLoss: (stopLoss: Partial<StopLossConfig>) => void;
+  updateRiskPolicy: (policy: Partial<RiskManagementPolicy>) => void;
+  updateRiskGovernance: (governance: Partial<RiskGovernanceContract>) => void;
+  setRiskGovernance: (governance: RiskGovernanceContract | undefined) => void;
+  updateAdjustmentPlan: (plan: Partial<KavachAdjustmentPlan>) => void;
   updateExit: (exit: Partial<ExitConfig>) => void;
   updatePortfolio: (portfolio: Partial<PortfolioRules>) => void;
   updateJournal: (journal: Partial<TradeJournalTemplate>) => void;
@@ -41,69 +59,82 @@ interface StrategyState {
   updateLeg: (index: number, leg: Partial<OptionLeg>) => void;
   addLeg: () => void;
   removeLeg: (index: number) => void;
+  reorderLegs: (fromIndex: number, toIndex: number) => void;
   setLegRelationship: (rel: Partial<LegRelationship>) => void;
   setWidthConfig: (width: Partial<WidthConfig>) => void;
 
   setValidation: (validation: ValidationResult | null) => void;
+  setValidationErrors: (errors: string[]) => void;
   setOutputs: (outputs: GeneratedOutput | null) => void;
   addAuditEntry: (entry: AuditEntry) => void;
   setLoading: (loading: boolean) => void;
   reset: () => void;
 
   // Save/Load
-  loadStrategy: (strategy: Strategy) => void;
+  loadStrategy: (strategy: Strategy, options?: { markSaved?: boolean }) => void;
   setSavedId: (id: string) => void;
+  setSavedSnapshot: (snapshot: string | null) => void;
+  appendKnowledgeBase: (entry: string) => void;
+  setPackageMetadata: (path: string, version: number) => void;
 }
 
-const defaultStrategy: Strategy = {
-  id: crypto.randomUUID?.(),
-  info: {
-    name: "", description: "", family: "CUSTOM", version: "1.0.0",
-    owner: "", tags: [], riskProfile: "MEDIUM", objective: "", notes: "",
-  },
-  market: {
-    indices: [], stocks: [], expiry: ["WEEKLY"],
-    tradingHours: { start: "09:15", end: "15:30" }, customSessions: [],
-  },
-  eligibility: [],
-  legs: [],
-  entryRules: { groups: [], maxRules: 50 },
-  strike: { type: "ATM", offset: 0, dynamicRecalculation: false, parameters: {} },
-  hedge: { type: "NONE", distance: 0, premium: 0, lots: 0, replacement: false, rehedgeRules: [{ id: "root", operator: "AND", rules: [], enabled: true, priority: 1 }], parameters: {} },
-  position: { unit: "LOTS", value: 1, minLots: 1, maxLots: 100, multiplier: 1, confidenceMultiplier: false, maxPosition: 0 },
-  adjustments: [],
-  stopLoss: { type: "COMBINED_PREMIUM", enabled: false, value: 0, initialStop: 0, trailingStop: 0, timeBasedStop: 0, adaptiveStop: false, conditionalStop: { id: "conditional", operator: "AND", rules: [], enabled: true, priority: 1 }, emergencyStop: 0, parameters: {} },
-  exit: { type: "TARGET_POINTS", enabled: false, value: 0, percentage: 100, trailingActivation: 0, trailDistance: 0, partialExit: [], timeExit: 0, parameters: {} },
-  portfolio: { maxMargin: 0, maxCapital: 0, maxDelta: 0, maxGamma: 0, maxVega: 0, maxTheta: 0, maxTrades: 0, maxPositions: 0, maxCorrelation: 0, circuitBreaker: 0, strategyDisableRules: { id: "disable-rules", operator: "AND", rules: [], enabled: true, priority: 1 } },
-  journal: { captureLegDetails: true, captureMarketSnapshot: true, captureGreeks: true, capturePremium: true, captureStrikes: true, captureEntry: true, captureAdjustments: true, captureExit: true, capturePnL: true, captureExecutionCost: true, captureSlippage: true, captureMargin: true, enableAINotes: true, enableOperatorNotes: true, enableLessonsLearned: true, autoJournalAdjustments: true, autoJournalLegEvents: true, customFields: [] },
-  legRelationship: { type: "INDEPENDENT", enabled: false, targetLegIds: [], parameters: {} },
-  widthConfig: { type: "FIXED", value: 0, enabled: false },
-  status: "DRAFT",
-  createdAt: new Date().toISOString(),
-  updatedAt: new Date().toISOString(),
-  version: 1,
-  tags: [],
-};
+/**
+ * Drop target ids that point at legs that no longer exist. Prevents dangling
+ * per-leg targeting after a leg is removed or a family re-seeds the legs.
+ */
+function purgeLegTargets(strategy: Strategy, validLegIds: string[]): Strategy {
+  const valid = new Set(validLegIds);
+  const keep = (ids: string[] | undefined) => (ids ?? []).filter((id) => valid.has(id));
+  const legRelationship = { ...strategy.legRelationship, targetLegIds: keep(strategy.legRelationship.targetLegIds) };
+  if (legRelationship.primaryLegId && !valid.has(legRelationship.primaryLegId)) {
+    delete legRelationship.primaryLegId;
+  }
+  const widthConfig = { ...strategy.widthConfig };
+  if (widthConfig.referenceLegId && !valid.has(widthConfig.referenceLegId)) {
+    delete widthConfig.referenceLegId;
+  }
+  return {
+    ...strategy,
+    strike: { ...strategy.strike, targetLegIds: keep(strategy.strike.targetLegIds) },
+    hedge: { ...strategy.hedge, targetLegIds: keep(strategy.hedge.targetLegIds) },
+    exit: { ...strategy.exit, targetLegIds: keep(strategy.exit.targetLegIds) },
+    legRelationship,
+    widthConfig,
+    adjustments: strategy.adjustments.map((adjustment) => ({
+      ...adjustment,
+      targetLegIds: keep(adjustment.targetLegIds),
+    })),
+  };
+}
 
 export const useStrategyStore = create<StrategyState>()(
   persist(
     (set, get) => ({
       currentStep: 1,
-      strategy: { ...defaultStrategy },
+      strategy: createDefaultStrategy(),
       savedStrategyId: null,
+      savedSnapshot: null,
       validation: null,
+      validationErrors: [],
       outputs: null,
       auditLog: [],
       isLoading: false,
+      knowledgeBase: "",
 
       setCurrentStep: (step) => set({ currentStep: step }),
 
       nextStep: () => {
-        const { currentStep } = get();
+        const { currentStep, strategy } = get();
+        const { valid, errors } = validateStep(currentStep, strategy);
+        if (!valid) {
+          set({ validationErrors: errors });
+          return;
+        }
+        set({ validationErrors: [] });
         if (currentStep < 10) {
           set({ currentStep: currentStep + 1 });
           get().addAuditEntry({
-            id: crypto.randomUUID?.(),
+            id: uuid(),
             action: "NAVIGATE", field: "step",
             oldValue: String(currentStep), newValue: String(currentStep + 1),
             timestamp: new Date().toISOString(), userId: "current-user",
@@ -113,15 +144,20 @@ export const useStrategyStore = create<StrategyState>()(
 
       prevStep: () => {
         const { currentStep } = get();
-        if (currentStep > 1) set({ currentStep: currentStep - 1 });
+        if (currentStep > 1) {
+          set({ validationErrors: [], currentStep: currentStep - 1 });
+        }
       },
 
       goToStep: (step) => {
-        if (step >= 1 && step <= 10) set({ currentStep: step });
+        if (step >= 1 && step <= 10) set({ currentStep: step, validationErrors: [] });
       },
 
       updateStrategyInfo: (info) =>
         set((state) => ({ strategy: { ...state.strategy, info: { ...state.strategy.info, ...info }, updatedAt: new Date().toISOString() } })),
+
+      setStrategyStatus: (status) =>
+        set((state) => ({ strategy: { ...state.strategy, status, updatedAt: new Date().toISOString() } })),
 
       updateMarket: (market) =>
         set((state) => ({ strategy: { ...state.strategy, market: { ...state.strategy.market, ...market }, updatedAt: new Date().toISOString() } })),
@@ -143,9 +179,79 @@ export const useStrategyStore = create<StrategyState>()(
 
       updateAdjustments: (adjustments) =>
         set((state) => ({ strategy: { ...state.strategy, adjustments, updatedAt: new Date().toISOString() } })),
+      reorderAdjustments: (fromIndex, toIndex) =>
+        set((state) => {
+          const newAdj = [...state.strategy.adjustments];
+          const [moved] = newAdj.splice(fromIndex, 1);
+          newAdj.splice(toIndex, 0, moved);
+          return { strategy: { ...state.strategy, adjustments: newAdj, updatedAt: new Date().toISOString() } };
+        }),
 
       updateStopLoss: (stopLoss) =>
         set((state) => ({ strategy: { ...state.strategy, stopLoss: { ...state.strategy.stopLoss, ...stopLoss }, updatedAt: new Date().toISOString() } })),
+
+      updateRiskPolicy: (policy) =>
+        set((state) => {
+          const current = state.strategy.riskPolicy ?? createDefaultRiskPolicy();
+          const next: RiskManagementPolicy = {
+            ...current,
+            ...policy,
+            stopLoss: policy.stopLoss ? { ...current.stopLoss, ...policy.stopLoss } : current.stopLoss,
+            adjustment: policy.adjustment ? { ...current.adjustment, ...policy.adjustment } : current.adjustment,
+          };
+          return { strategy: { ...state.strategy, riskPolicy: next, updatedAt: new Date().toISOString() } };
+        }),
+
+      updateRiskGovernance: (governance) =>
+        set((state) => {
+          const current = state.strategy.riskGovernance;
+          if (!current) {
+            return {
+              strategy: {
+                ...state.strategy,
+                riskGovernance: { ...(governance as RiskGovernanceContract) },
+                updatedAt: new Date().toISOString(),
+              } as Strategy,
+            };
+          }
+          const next: RiskGovernanceContract = {
+            ...current,
+            ...governance,
+            aggregateRisk: governance.aggregateRisk
+              ? { ...current.aggregateRisk, ...governance.aggregateRisk }
+              : current.aggregateRisk,
+            exceptionCeiling: governance.exceptionCeiling
+              ? { ...current.exceptionCeiling, ...governance.exceptionCeiling }
+              : current.exceptionCeiling,
+            policyReference: governance.policyReference
+              ? { ...current.policyReference, ...governance.policyReference }
+              : current.policyReference,
+            lastUpdatedAt: new Date().toISOString(),
+          };
+          return { strategy: { ...state.strategy, riskGovernance: next, updatedAt: new Date().toISOString() } };
+        }),
+
+      setRiskGovernance: (governance) =>
+        set((state) => ({
+          strategy: { ...state.strategy, riskGovernance: governance, updatedAt: new Date().toISOString() },
+        })),
+
+      updateAdjustmentPlan: (plan) =>
+        set((state) => {
+          const current: KavachAdjustmentPlan = state.strategy.adjustmentPlan ?? createDefaultAdjustmentPlan();
+          const next: KavachAdjustmentPlan = {
+            ...current,
+            ...plan,
+            tradingSession: plan.tradingSession
+              ? { ...current.tradingSession, ...plan.tradingSession }
+              : current.tradingSession,
+            monitoring: plan.monitoring
+              ? { ...current.monitoring, ...plan.monitoring }
+              : current.monitoring,
+            stages: plan.stages !== undefined ? plan.stages : current.stages,
+          };
+          return { strategy: { ...state.strategy, adjustmentPlan: next, updatedAt: new Date().toISOString() } };
+        }),
 
       updateExit: (exit) =>
         set((state) => ({ strategy: { ...state.strategy, exit: { ...state.strategy.exit, ...exit }, updatedAt: new Date().toISOString() } })),
@@ -161,7 +267,13 @@ export const useStrategyStore = create<StrategyState>()(
         set((state) => ({ strategy: { ...state.strategy, info: { ...state.strategy.info, family }, updatedAt: new Date().toISOString() } })),
 
       setLegs: (legs) =>
-        set((state) => ({ strategy: { ...state.strategy, legs, updatedAt: new Date().toISOString() } })),
+        set((state) => ({
+          strategy: {
+            ...purgeLegTargets(state.strategy, legs.map((leg) => leg.id)),
+            legs,
+            updatedAt: new Date().toISOString(),
+          },
+        })),
 
       updateLeg: (index, leg) =>
         set((state) => {
@@ -174,7 +286,7 @@ export const useStrategyStore = create<StrategyState>()(
         set((state) => {
           const legNum = state.strategy.legs.length + 1;
           const newLeg: OptionLeg = {
-            id: `leg-${Date.now()}`,
+            id: uuid(),
             legNumber: legNum,
             action: "BUY",
             side: "CE",
@@ -193,13 +305,33 @@ export const useStrategyStore = create<StrategyState>()(
         }),
 
       removeLeg: (index) =>
-        set((state) => ({
-          strategy: {
-            ...state.strategy,
-            legs: state.strategy.legs.filter((_, i) => i !== index).map((leg, i) => ({ ...leg, legNumber: i + 1 })),
-            updatedAt: new Date().toISOString(),
-          },
-        })),
+        set((state) => {
+          const legs = state.strategy.legs
+            .filter((_, i) => i !== index)
+            .map((leg, i) => ({ ...leg, legNumber: i + 1 }));
+          const cleaned = purgeLegTargets(state.strategy, legs.map((leg) => leg.id));
+          return {
+            strategy: {
+              ...cleaned,
+              legs,
+              updatedAt: new Date().toISOString(),
+            },
+          };
+        }),
+
+      reorderLegs: (fromIndex, toIndex) =>
+        set((state) => {
+          const newLegs = [...state.strategy.legs];
+          const [moved] = newLegs.splice(fromIndex, 1);
+          newLegs.splice(toIndex, 0, moved);
+          return {
+            strategy: {
+              ...state.strategy,
+              legs: newLegs.map((leg, i) => ({ ...leg, legNumber: i + 1 })),
+              updatedAt: new Date().toISOString(),
+            },
+          };
+        }),
 
       setLegRelationship: (rel) =>
         set((state) => ({ strategy: { ...state.strategy, legRelationship: { ...state.strategy.legRelationship, ...rel }, updatedAt: new Date().toISOString() } })),
@@ -208,23 +340,98 @@ export const useStrategyStore = create<StrategyState>()(
         set((state) => ({ strategy: { ...state.strategy, widthConfig: { ...state.strategy.widthConfig, ...width }, updatedAt: new Date().toISOString() } })),
 
       setValidation: (validation) => set({ validation }),
+      setValidationErrors: (errors) => set({ validationErrors: errors }),
       setOutputs: (outputs) => set({ outputs }),
       addAuditEntry: (entry) => set((state) => ({ auditLog: [...state.auditLog, entry] })),
       setLoading: (loading) => set({ isLoading: loading }),
-      reset: () => set({ strategy: { ...defaultStrategy }, savedStrategyId: null, validation: null, outputs: null, auditLog: [] }),
+      reset: () =>
+        set({
+          currentStep: 1,
+          strategy: createDefaultStrategy(),
+          savedStrategyId: null,
+          savedSnapshot: null,
+          validation: null,
+          validationErrors: [],
+          outputs: null,
+          auditLog: [],
+          isLoading: false,
+          knowledgeBase: "",
+        }),
 
       // Save/Load
-      loadStrategy: (strategy) =>
-        set({ strategy, savedStrategyId: strategy.id || null, currentStep: 1, validation: null, outputs: null }),
-      setSavedId: (id) => set({ savedStrategyId: id }),
+      loadStrategy: (strategy, options) => {
+        const imported = Boolean((strategy as unknown as { __importedFromPackage?: boolean })?.__importedFromPackage);
+        const normalized = normalizeDomainStrategy(strategy);
+        const markSaved = !(options?.markSaved === false || imported);
+        set({
+          strategy: normalized,
+          savedStrategyId: markSaved ? normalized.id || strategy.id || null : null,
+          savedSnapshot: markSaved ? JSON.stringify(normalized) : null,
+          currentStep: 1,
+          validation: null,
+          validationErrors: [],
+          outputs: null,
+          knowledgeBase: "",
+        });
+      },
+      setSavedId: (id) =>
+        set((state) => ({
+          savedStrategyId: id,
+          // Keep the local strategy id aligned with the server id after first
+          // create so package/DNA outputs and navigation links never show the
+          // transient client UUID.
+          strategy:
+            state.strategy.id === id ? state.strategy : { ...state.strategy, id },
+        })),
+      setSavedSnapshot: (snapshot) => set({ savedSnapshot: snapshot }),
+      appendKnowledgeBase: (entry) =>
+        set((state) => ({ knowledgeBase: state.knowledgeBase + "\n" + entry })),
+      setPackageMetadata: (path, version) =>
+        set((state) => ({ strategy: { ...state.strategy, packagePath: path, packageVersion: version } })),
     }),
     {
       name: "osf-strategy-store",
+      version: STRATEGY_STORE_PERSIST_VERSION,
+      migrate: (persistedState) => {
+        const state = (persistedState ?? {}) as Partial<StrategyState>;
+        return {
+          ...state,
+          strategy: normalizeDomainStrategy(state.strategy),
+          savedStrategyId: typeof state.savedStrategyId === "string" ? state.savedStrategyId : null,
+          savedSnapshot: typeof state.savedSnapshot === "string" ? state.savedSnapshot : null,
+          currentStep: typeof state.currentStep === "number" ? state.currentStep : 1,
+          auditLog: Array.isArray(state.auditLog) ? state.auditLog.slice(-50) : [],
+          knowledgeBase: typeof state.knowledgeBase === "string" ? state.knowledgeBase : "",
+          validationErrors: [],
+        };
+      },
+      merge: (persistedState, currentState) => {
+        const state = (persistedState ?? {}) as Partial<StrategyState>;
+        return {
+          ...currentState,
+          ...state,
+          strategy: normalizeDomainStrategy(state.strategy ?? currentState.strategy),
+          savedStrategyId: typeof state.savedStrategyId === "string" ? state.savedStrategyId : currentState.savedStrategyId,
+          savedSnapshot:
+            typeof state.savedSnapshot === "string"
+              ? state.savedSnapshot
+              : state.savedSnapshot === null
+                ? null
+                : currentState.savedSnapshot,
+          currentStep: typeof state.currentStep === "number" ? state.currentStep : currentState.currentStep,
+          auditLog: Array.isArray(state.auditLog) ? state.auditLog.slice(-50) : currentState.auditLog,
+          knowledgeBase: typeof state.knowledgeBase === "string" ? state.knowledgeBase : currentState.knowledgeBase,
+          validationErrors: [],
+        };
+      },
       partialize: (state) => ({
         strategy: state.strategy,
         savedStrategyId: state.savedStrategyId,
+        savedSnapshot: state.savedSnapshot,
         currentStep: state.currentStep,
         auditLog: state.auditLog.slice(-50),
+        knowledgeBase: state.knowledgeBase,
+        validationErrors: [],
       }),
     },
   ),

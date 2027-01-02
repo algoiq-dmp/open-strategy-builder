@@ -1,0 +1,472 @@
+{
+  "id": "demo-long-strangle",
+  "info": {
+    "name": "BANKNIFTY Long Strangle",
+    "description": "Buy OTM Call + Buy OTM Put on BANKNIFTY - volatility play",
+    "family": "LONG_STRANGLE",
+    "version": "1.0.1",
+    "owner": "ALGOIQ",
+    "tags": [
+      "BANKNIFTY",
+      "STRANGLE",
+      "VEGA"
+    ],
+    "riskProfile": "HIGH",
+    "objective": "Volatility expansion capture",
+    "notes": "Canonicalised legacy demo strategy (completed 2026-12-17). Configuration is valid in the builder; status READY with no live execution attached."
+  },
+  "market": {
+    "indices": [
+      "BANKNIFTY"
+    ],
+    "stocks": [],
+    "expiry": [
+      "WEEKLY"
+    ],
+    "tradingHours": {
+      "start": "09:15",
+      "end": "15:30"
+    },
+    "customSessions": []
+  },
+  "eligibility": [
+    {
+      "id": "demo-long-strangle-el-1",
+      "condition": "VOLATILE",
+      "enabled": true,
+      "mandatory": false,
+      "priority": 1,
+      "confidence": 70,
+      "parameters": {}
+    }
+  ],
+  "legs": [
+    {
+      "id": "demo-long-strangle-leg-1",
+      "legNumber": 1,
+      "action": "BUY",
+      "side": "CE",
+      "strikeMethod": "OTM",
+      "strikeDistance": 2,
+      "expiry": "WEEKLY",
+      "quantity": 1,
+      "lotRatio": 1,
+      "hedgeEnabled": false,
+      "adjustmentAllowed": true,
+      "independentStop": false,
+      "independentExit": false,
+      "enabled": true,
+      "delta": null,
+      "premium": null,
+      "probability": null,
+      "expectedMove": null,
+      "aiEnabled": null,
+      "fixedPrice": null,
+      "targetCredit": null,
+      "exitType": null,
+      "exitValue": null,
+      "exitPercentage": null,
+      "timeExit": null,
+      "stopType": null,
+      "stopValue": null,
+      "emergencyStop": null,
+      "trailingStop": null
+    },
+    {
+      "id": "demo-long-strangle-leg-2",
+      "legNumber": 2,
+      "action": "BUY",
+      "side": "PE",
+      "strikeMethod": "OTM",
+      "strikeDistance": 2,
+      "expiry": "WEEKLY",
+      "quantity": 1,
+      "lotRatio": 1,
+      "hedgeEnabled": false,
+      "adjustmentAllowed": true,
+      "independentStop": false,
+      "independentExit": false,
+      "enabled": true,
+      "delta": null,
+      "premium": null,
+      "probability": null,
+      "expectedMove": null,
+      "aiEnabled": null,
+      "fixedPrice": null,
+      "targetCredit": null,
+      "exitType": null,
+      "exitValue": null,
+      "exitPercentage": null,
+      "timeExit": null,
+      "stopType": null,
+      "stopValue": null,
+      "emergencyStop": null,
+      "trailingStop": null
+    }
+  ],
+  "entryRules": {
+    "groups": [
+      {
+        "id": "demo-long-strangle-entry-root",
+        "operator": "AND",
+        "rules": [
+          {
+            "id": "demo-long-strangle-r1",
+            "field": "iv_percentile",
+            "operator": "<=",
+            "value": 50,
+            "category": "PREMIUM",
+            "label": "IV percentile not elevated"
+          },
+          {
+            "id": "demo-long-strangle-r2",
+            "field": "time",
+            "operator": "BETWEEN",
+            "value": "09:30|14:30",
+            "category": "TIME",
+            "label": "Entry window"
+          }
+        ],
+        "enabled": true,
+        "priority": 1,
+        "label": "Long Strangle entry conditions"
+      }
+    ],
+    "maxRules": 50
+  },
+  "strike": {
+    "type": "OTM",
+    "offset": 0,
+    "dynamicRecalculation": false,
+    "target": "ENTIRE_PORTFOLIO",
+    "targetLegIds": [],
+    "parameters": {}
+  },
+  "hedge": {
+    "type": "NONE",
+    "distance": 0,
+    "premium": 0,
+    "lots": 0,
+    "replacement": false,
+    "rehedgeRules": [
+      {
+        "id": "demo-long-strangle-rehedge-root",
+        "operator": "AND",
+        "rules": [],
+        "enabled": true,
+        "priority": 1
+      }
+    ],
+    "target": "ENTIRE_PORTFOLIO",
+    "targetLegIds": [],
+    "parameters": {}
+  },
+  "position": {
+    "unit": "LOTS",
+    "value": 1,
+    "minLots": 1,
+    "maxLots": 2,
+    "multiplier": 1,
+    "confidenceMultiplier": false,
+    "maxPosition": 1
+  },
+  "adjustments": [
+    {
+      "id": "demo-long-strangle-adj-1",
+      "name": "Tighten stop on time decay",
+      "type": "TIME",
+      "enabled": true,
+      "trigger": {
+        "id": "demo-long-strangle-adj-1-trigger",
+        "operator": "AND",
+        "rules": [
+          {
+            "id": "demo-long-strangle-adj-1-r1",
+            "field": "time",
+            "operator": ">=",
+            "value": "14:15",
+            "category": "TIME",
+            "label": "Late session"
+          }
+        ],
+        "enabled": true,
+        "priority": 1,
+        "label": "Tighten stop on time decay trigger"
+      },
+      "conditions": {
+        "id": "demo-long-strangle-adj-1-cond",
+        "operator": "AND",
+        "rules": [
+          {
+            "id": "demo-long-strangle-adj-1-r2",
+            "field": "time",
+            "operator": ">=",
+            "value": "14:15",
+            "category": "TIME",
+            "label": "Late session"
+          }
+        ],
+        "enabled": true,
+        "priority": 1
+      },
+      "action": "TIGHTEN_STOP",
+      "actionParameters": {
+        "tightenPercent": 25
+      },
+      "priority": 1,
+      "maxExecutions": 1,
+      "coolingPeriod": 15,
+      "dependencies": [],
+      "executionOrder": 1,
+      "description": "Config-only adjustment: tighten stop late in the session.",
+      "target": "ENTIRE_PORTFOLIO",
+      "targetLegIds": []
+    }
+  ],
+  "stopLoss": {
+    "type": "COMBINED_PREMIUM",
+    "enabled": true,
+    "value": 1200,
+    "initialStop": 1200,
+    "trailingStop": 0,
+    "timeBasedStop": 0,
+    "adaptiveStop": false,
+    "conditionalStop": {
+      "id": "demo-long-strangle-conditional-stop-root",
+      "operator": "AND",
+      "rules": [],
+      "enabled": true,
+      "priority": 1
+    },
+    "emergencyStop": 1800,
+    "parameters": {}
+  },
+  "exit": {
+    "type": "TARGET_POINTS",
+    "enabled": true,
+    "value": 1000,
+    "percentage": 50,
+    "trailingActivation": 0,
+    "trailDistance": 0,
+    "partialExit": [],
+    "timeExit": 180,
+    "target": "ENTIRE_PORTFOLIO",
+    "targetLegIds": [],
+    "parameters": {}
+  },
+  "portfolio": {
+    "maxMargin": 200000,
+    "maxCapital": 500000,
+    "maxDelta": 300,
+    "maxGamma": 30,
+    "maxVega": 60,
+    "maxTheta": 80,
+    "maxTrades": 3,
+    "maxPositions": 1,
+    "maxCorrelation": 0.7,
+    "circuitBreaker": 10,
+    "strategyDisableRules": {
+      "id": "demo-long-strangle-strategy-disable-root",
+      "operator": "AND",
+      "rules": [],
+      "enabled": true,
+      "priority": 1
+    }
+  },
+  "journal": {
+    "captureLegDetails": true,
+    "captureMarketSnapshot": true,
+    "captureGreeks": true,
+    "capturePremium": true,
+    "captureStrikes": true,
+    "captureEntry": true,
+    "captureAdjustments": true,
+    "captureExit": true,
+    "capturePnL": true,
+    "captureExecutionCost": true,
+    "captureSlippage": true,
+    "captureMargin": true,
+    "enableAINotes": true,
+    "enableOperatorNotes": true,
+    "enableLessonsLearned": true,
+    "autoJournalAdjustments": true,
+    "autoJournalLegEvents": true,
+    "customFields": []
+  },
+  "legRelationship": {
+    "type": "INDEPENDENT",
+    "enabled": false,
+    "targetLegIds": [],
+    "parameters": {}
+  },
+  "widthConfig": {
+    "type": "FIXED",
+    "value": 0,
+    "enabled": false
+  },
+  "status": "READY",
+  "createdAt": "2026-12-10T19:43:46.067Z",
+  "updatedAt": "2026-12-10T19:43:46.067Z",
+  "version": 1,
+  "tags": [
+    "BANKNIFTY",
+    "STRANGLE",
+    "VEGA"
+  ],
+  "riskPolicy": {
+    "version": "1.0",
+    "stopLoss": {
+      "enabled": true,
+      "maxLossAmount": 1200,
+      "maxLossPercent": 10,
+      "pnlThreshold": -1200,
+      "triggerConditions": null,
+      "priority": "FINAL",
+      "exitAllPositions": true,
+      "requireExitConfirmation": true,
+      "exitConfirmationTimeoutSeconds": 30,
+      "exitFailurePolicy": "RETRY_RECONCILE",
+      "safeExitPolicy": "CANCEL_PENDING_ADJUSTMENT_ORDERS"
+    },
+    "adjustment": {
+      "enabled": true,
+      "permittedAdjustmentTypes": [
+        "TIGHTEN_STOP",
+        "STRADDLE_BUY"
+      ],
+      "activationConditions": null,
+      "prohibitedConditions": null,
+      "adjustmentLossThreshold": 600,
+      "permittedLossRange": {
+        "minLoss": 0,
+        "maxLoss": 600
+      },
+      "maxAdjustmentCount": 1,
+      "deltaAdjustmentThreshold": 0,
+      "maxDeltaExposure": 300,
+      "maxExposureAfterAdjustment": {
+        "maxDeltaExposure": 300,
+        "maxNotional": 500000
+      },
+      "postAdjustmentRiskValidation": true
+    }
+  },
+  "adjustmentPlan": {
+    "version": "1.0",
+    "configVersion": 1,
+    "underlying": "BANKNIFTY",
+    "expiryType": "WEEKLY",
+    "tradingSession": {
+      "start": "09:15",
+      "end": "15:30"
+    },
+    "kavachMonitoringEnabled": true,
+    "adjustmentRulesEnabled": true,
+    "monitoring": {
+      "intervalMs": 1000,
+      "dataSource": "TALKDELTA",
+      "portfolioName": null
+    },
+    "stages": [
+      {
+        "stageId": "stage-1",
+        "name": "Tighten stop on time decay",
+        "priority": 1,
+        "enabled": true,
+        "trigger": {
+          "combine": "AND",
+          "delta": {
+            "enabled": false,
+            "upperLimit": null,
+            "lowerLimit": null,
+            "restrictedRange": null,
+            "direction": "EITHER",
+            "inclusive": true
+          },
+          "price": {
+            "enabled": false,
+            "upperLimit": null,
+            "lowerLimit": null,
+            "restrictedRange": null,
+            "direction": "EITHER",
+            "inclusive": true
+          },
+          "conditions": {
+            "id": "stage-1-conditions",
+            "operator": "AND",
+            "rules": [
+              {
+                "id": "demo-long-strangle-adj-1-r1",
+                "field": "time",
+                "operator": ">=",
+                "value": "14:15",
+                "category": "TIME",
+                "label": "Late session"
+              }
+            ]
+          }
+        },
+        "template": {
+          "type": "STRADDLE_BUY",
+          "params": {
+            "strikeSelection": {
+              "method": "OTM",
+              "value": null,
+              "delta": null,
+              "distance": 2
+            },
+            "expirySelection": {
+              "mode": "STRATEGY_LEG",
+              "expiry": null
+            },
+            "lots": 1,
+            "quantityMultiplier": 1,
+            "maxQuantity": 1
+          }
+        },
+        "dependencies": {
+          "requireExistingPosition": true,
+          "minAvailableMargin": 0,
+          "maxOpenPositions": 0,
+          "maxCeExposure": 0,
+          "maxPeExposure": 0,
+          "minAvailableQuantity": 0,
+          "requireExpiryStrikeValid": true,
+          "requirePreviousStageCompleted": true,
+          "requireRmsApproval": true,
+          "requireNoPendingOrders": true,
+          "minLoss": 0,
+          "maxLoss": 0
+        },
+        "orderConstraints": {
+          "orderType": "MARKET",
+          "limitPrice": null,
+          "maxPrice": null,
+          "minPrice": null,
+          "maxSlippagePercent": 0,
+          "priority": "NORMAL"
+        },
+        "recovery": {
+          "afterCompletion": {
+            "delta": {
+              "upperLimit": null,
+              "lowerLimit": null,
+              "restrictedRange": null
+            },
+            "price": {
+              "upperLimit": null,
+              "lowerLimit": null,
+              "restrictedRange": null
+            }
+          },
+          "cooldownSeconds": 60,
+          "maxConsecutiveAdjustments": 1,
+          "completionCriteria": "ALL_ORDERS_FILLED",
+          "recheckTrigger": true,
+          "recheckAfterSeconds": 0,
+          "resetConditions": null
+        }
+      }
+    ]
+  }
+}

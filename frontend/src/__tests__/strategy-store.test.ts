@@ -17,6 +17,8 @@ describe("Strategy Store", () => {
 
   it("should navigate steps within bounds", () => {
     const store = useStrategyStore.getState();
+    // Set valid data for step 1 to pass validation
+    store.updateStrategyInfo({ name: "Test", description: "Desc", family: "SHORT_STRADDLE", riskProfile: "MEDIUM", objective: "Theta capture" });
     store.nextStep();
     expect(useStrategyStore.getState().currentStep).toBe(2);
     store.goToStep(10);
@@ -90,11 +92,98 @@ describe("Strategy Store", () => {
     expect(useStrategyStore.getState().savedStrategyId).toBe("test-123");
   });
 
+  it("syncs local strategy id with the server id and tracks saved snapshots (audit residual fixes)", () => {
+    const store = useStrategyStore.getState();
+    expect(store.strategy.id).not.toBe("server-1");
+    store.setSavedId("server-1");
+    const state = useStrategyStore.getState();
+    expect(state.savedStrategyId).toBe("server-1");
+    expect(state.strategy.id).toBe("server-1");
+
+    const snapshot = JSON.stringify(state.strategy);
+    state.setSavedSnapshot(snapshot);
+    expect(useStrategyStore.getState().savedSnapshot).toBe(snapshot);
+
+    const loaded = { ...state.strategy, id: "server-2", info: { ...state.strategy.info, name: "Loaded" } };
+    useStrategyStore.getState().loadStrategy(loaded as any);
+    expect(useStrategyStore.getState().savedStrategyId).toBe("server-2");
+    expect(useStrategyStore.getState().savedSnapshot).toBe(
+      JSON.stringify(useStrategyStore.getState().strategy),
+    );
+  });
+
   it("should reset to defaults", () => {
     useStrategyStore.getState().updateStrategyInfo({ name: "Temp" });
     useStrategyStore.getState().reset();
     expect(useStrategyStore.getState().strategy.info.name).toBe("");
     expect(useStrategyStore.getState().validation).toBeNull();
     expect(useStrategyStore.getState().savedStrategyId).toBeNull();
+  });
+
+  it("should clear the whole session on reset", () => {
+    const store = useStrategyStore.getState();
+    store.goToStep(7);
+    store.setOutputs({ strategyDocument: "x" } as any);
+    store.appendKnowledgeBase("kb block");
+    store.setSavedId("saved-1");
+    store.setValidationErrors(["bad"]);
+
+    store.reset();
+
+    const state = useStrategyStore.getState();
+    expect(state.currentStep).toBe(1);
+    expect(state.outputs).toBeNull();
+    expect(state.knowledgeBase).toBe("");
+    expect(state.savedStrategyId).toBeNull();
+    expect(state.validationErrors).toEqual([]);
+  });
+
+  it("stores the first riskGovernance payload under strategy.riskGovernance, not at the root", () => {
+    expect(useStrategyStore.getState().strategy.riskGovernance).toBeUndefined();
+    useStrategyStore.getState().updateRiskGovernance({
+      ownerUserId: "u1",
+      clientId: "C1",
+      standardRiskPercent: 1,
+      maximumLoss: 10000,
+    } as any);
+    const strategy = useStrategyStore.getState().strategy as any;
+    expect(strategy.riskGovernance).toMatchObject({
+      ownerUserId: "u1",
+      clientId: "C1",
+      standardRiskPercent: 1,
+      maximumLoss: 10000,
+    });
+    expect(strategy.ownerUserId).toBeUndefined();
+    expect(strategy.standardRiskPercent).toBeUndefined();
+    expect(strategy.maximumLoss).toBeUndefined();
+  });
+
+  it("should purge dangling target ids when a leg is removed", () => {
+    const store = useStrategyStore.getState();
+    const leg = (id: string, legNumber: number) => ({
+      id, legNumber, action: "SELL" as const, side: "CE" as const, strikeMethod: "ATM" as const,
+      strikeDistance: 0, expiry: "WEEKLY" as const, quantity: 1, lotRatio: 1,
+      hedgeEnabled: false, adjustmentAllowed: true, independentStop: false, independentExit: false, enabled: true,
+    });
+    store.setLegs([leg("leg-a", 1), leg("leg-b", 2)]);
+    store.updateStrike({ targetLegIds: ["leg-a", "leg-b"] });
+    store.updateHedge({ targetLegIds: ["leg-a"] });
+    store.updateExit({ targetLegIds: ["leg-b"] });
+    store.updateAdjustments([{
+      id: "adj", name: "Roll", type: "PRICE", enabled: true,
+      trigger: { id: "t", operator: "AND", rules: [], enabled: true, priority: 1 },
+      conditions: { id: "c", operator: "AND", rules: [], enabled: true, priority: 1 },
+      action: "SHIFT_ATM", actionParameters: {}, priority: 1, maxExecutions: 1, coolingPeriod: 0,
+      dependencies: [], executionOrder: 1, description: "", target: "SELECTED_LEGS",
+      targetLegIds: ["leg-a", "leg-b"],
+    }]);
+
+    store.removeLeg(0);
+
+    const s = useStrategyStore.getState().strategy;
+    expect(s.strike.targetLegIds).toEqual(["leg-b"]);
+    expect(s.hedge.targetLegIds).toEqual([]);
+    expect(s.exit.targetLegIds).toEqual(["leg-b"]);
+    expect(s.adjustments[0].targetLegIds).toEqual(["leg-b"]);
   });
 });
