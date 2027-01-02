@@ -4,7 +4,7 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { AppShell } from "@/components/layout/app-shell";
-import { Badge, Input, Select, AnimatedPage, StaggerContainer, StaggerItem, EmptyState } from "@/components/ui";
+import { Badge, Input, AnimatedPage, StaggerContainer, StaggerItem, EmptyState } from "@/components/ui";
 import { TemplateService } from "@/services/backend-service";
 import { PageHeader } from "@/components/layout";
 
@@ -21,6 +21,15 @@ export default function TemplatesPage() {
     queryKey: ["templates"],
     queryFn: TemplateService.list,
   });
+
+  const typeCounts = useMemo(() => {
+    const counts: Record<string, number> = { all: templates.length, strategy: 0, adjustment: 0 };
+    for (const t of templates) {
+      const key = String(t.type ?? "").toLowerCase();
+      if (key in counts) counts[key] += 1;
+    }
+    return counts;
+  }, [templates]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -44,9 +53,14 @@ export default function TemplatesPage() {
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <PageHeader
                   helpTopic="templates"
-                  title="Templates"
+                  title="Legacy Templates"
                   subtitle="Read-only legacy adjustment template catalogue. Use Risk Templates for active reusable configuration or Adjustments for strategy-level adjustment authoring."
-                  meta={<span>{templates.length} legacy adjustment template{templates.length === 1 ? "" : "s"} (read-only)</span>}
+                  meta={
+                    <span className="flex flex-wrap items-center gap-2">
+                      <span>{templates.length} legacy adjustment template{templates.length === 1 ? "" : "s"} (read-only)</span>
+                      <Badge variant="neutral" size="sm" title="Legacy templates cannot be edited here; use Risk Templates or Adjustments instead">Read-only</Badge>
+                    </span>
+                  }
                   className="pb-0"
                 />
                 <div className="flex flex-wrap items-center gap-2">
@@ -60,21 +74,69 @@ export default function TemplatesPage() {
                     placeholder="Search templates..."
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    className="w-52 h-9"
+                    className="h-9 w-52"
                     aria-label="Search templates"
                   />
-                  <Select
-                    className="w-36 h-9"
-                    value={typeFilter}
-                    onChange={(e) => setTypeFilter(e.target.value)}
-                    aria-label="Filter by type"
-                    options={[
-                      { value: "all", label: "All Types" },
-                      { value: "strategy", label: "Strategy" },
-                      { value: "adjustment", label: "Adjustment" },
-                    ]}
-                  />
                 </div>
+              </div>
+            </StaggerItem>
+
+            <StaggerItem>
+              <div
+                data-testid="legacy-templates-banner"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-sm"
+              >
+                <p className="text-muted-foreground">
+                  <span className="font-medium text-foreground">This catalogue is read-only.</span>{" "}
+                  Active reusable templates live in Risk Templates; strategy-level adjustments are authored in Builder Step 6 and Adjustments.
+                </p>
+                <div className="flex flex-wrap items-center gap-3">
+                  <Link href="/rule-templates" className="font-medium text-primary hover:underline">
+                    Open Risk Templates
+                  </Link>
+                  <Link href="/adjustments" className="text-primary hover:underline">
+                    Open Adjustments
+                  </Link>
+                </div>
+              </div>
+            </StaggerItem>
+
+            <StaggerItem>
+              <div className="flex flex-wrap items-center gap-2">
+                {[
+                  { value: "all", label: "All types" },
+                  { value: "strategy", label: "Strategy" },
+                  { value: "adjustment", label: "Adjustment" },
+                ].map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    onClick={() => setTypeFilter(option.value)}
+                    aria-pressed={typeFilter === option.value}
+                    className={
+                      typeFilter === option.value
+                        ? "inline-flex items-center gap-1.5 rounded-md bg-primary/15 px-2.5 py-1 text-sm font-medium text-primary"
+                        : "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+                    }
+                  >
+                    {option.label}
+                    <span className="font-mono text-xs tabular-nums opacity-80">
+                      {typeCounts[option.value] ?? 0}
+                    </span>
+                  </button>
+                ))}
+                <span className="ml-auto text-meta text-muted-foreground">
+                  {filtered.length} of {templates.length} shown
+                </span>
+                {(search.trim() || typeFilter !== "all") && (
+                  <button
+                    type="button"
+                    onClick={() => { setSearch(""); setTypeFilter("all"); }}
+                    className="text-meta text-primary hover:underline"
+                  >
+                    Clear filters
+                  </button>
+                )}
               </div>
             </StaggerItem>
 
@@ -99,15 +161,17 @@ export default function TemplatesPage() {
                       ? "This read-only catalogue lists legacy AdjustmentTemplate rows. For active reusable rule templates (risk limits, versions, execution policy) open Rule Templates."
                       : "Try a different search term or type. For active reusable configuration use Rule Templates."
                   }
+                  hint="Edit or activate templates in Risk Templates; strategy-level adjustments are authored in Builder Step 6."
                   action={{ label: "Open Rule Templates", onClick: () => { window.location.href = "/rule-templates"; } }}
                 />
               ) : (
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="grid auto-rows-fr grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {filtered.map((t) => (
                     <article
                       key={t.id}
-                      className="rounded-lg border border-border/50 bg-[hsl(var(--surface))] p-3"
+                      className="flex h-full flex-col rounded-lg border border-border/50 bg-[hsl(var(--surface))] p-3"
                       data-testid="legacy-template-card"
+                      title="Legacy catalogue entry — read-only here. Use Risk Templates or Builder adjustments instead."
                     >
                       <div className="mb-1.5 flex items-start justify-between gap-2">
                         <Badge variant="outline" size="sm">{t.type}</Badge>
@@ -117,13 +181,13 @@ export default function TemplatesPage() {
                       </div>
                       <h3 className="text-sm font-medium text-foreground">{t.name}</h3>
                       {t.description ? (
-                        <p className="mt-1 text-xs text-muted-foreground">{t.description}</p>
+                        <p className="mt-1 text-xs leading-5 text-muted-foreground">{t.description}</p>
                       ) : null}
-                      <p className="mt-1 text-xs text-muted-foreground">
+                      <p className="mt-2 text-meta text-muted-foreground">
                         {t.action ? `Action: ${t.action}` : "Action: —"}
                         {t.priority ? ` · priority ${t.priority}` : ""}
                       </p>
-                      <p className="mt-1 text-xs text-muted-foreground">
+                      <p className="mt-auto pt-2 text-xs text-muted-foreground">
                         Read-only legacy catalogue · active rule templates are managed in{" "}
                         <Link href="/rule-templates" className="text-primary underline underline-offset-2">
                           Rule Templates

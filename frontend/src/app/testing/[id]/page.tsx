@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AppShell } from "@/components/layout/app-shell";
-import { PageHeader } from "@/components/layout";
+import { PageHeader, PageInfo } from "@/components/layout";
 import { Badge, Button, Card, Input, Label, Select, useToast } from "@/components/ui";
 import { AnimatedPage, StaggerContainer, StaggerItem } from "@/components/ui/animated-page";
 import { useAuth } from "@/lib/auth-context";
@@ -240,6 +240,7 @@ export default function StrategyTestingDashboardPage() {
               <Link href="/testing" className="text-primary hover:underline">← Strategy Testing & Safety Master Control</Link>
             </div>
             <PageHeader
+              sticky
               helpTopic="strategy-testing-detail"
               title={data ? `${data.strategy.name} — Strategy Testing Dashboard` : "Strategy Testing Dashboard"}
               subtitle="Test results, health score, release approvals, open bugs, morning checks and reports for this strategy."
@@ -296,8 +297,66 @@ export default function StrategyTestingDashboardPage() {
 
           {dashQuery.isError && (
             <StaggerItem>
-              <Card className="border-destructive/40 bg-destructive/5 p-3 text-xs text-destructive">
-                Failed to load testing dashboard: {errText(dashQuery.error)}
+              <Card className="flex flex-wrap items-center justify-between gap-2 border-destructive/40 bg-destructive/5 p-3 text-xs text-destructive" role="alert">
+                <span>Failed to load testing dashboard: {errText(dashQuery.error)}</span>
+                <Button size="sm" variant="outline" onClick={() => void dashQuery.refetch()}>
+                  Retry
+                </Button>
+              </Card>
+            </StaggerItem>
+          )}
+
+          <StaggerItem>
+            <nav
+              data-testid="testing-detail-nav"
+              aria-label="On this page"
+              className="flex flex-wrap items-center gap-1.5 rounded-lg border border-border/50 bg-card px-2 py-1.5 text-meta"
+            >
+              <span className="px-1 font-semibold text-muted-foreground">Jump to:</span>
+              {[
+                { href: "#td-overview", label: "Overview" },
+                { href: "#td-approvals", label: "Approvals" },
+                { href: "#td-morning", label: "Morning check" },
+                { href: "#td-bugs", label: "Bugs" },
+                { href: "#td-reports", label: "Reports" },
+                { href: "#td-history", label: "History" },
+              ].map((item) => (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  className="rounded px-2 py-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                >
+                  {item.label}
+                </a>
+              ))}
+            </nav>
+          </StaggerItem>
+
+          {data && !data.latestConfigHashMatches && data.latestRun && (
+            <StaggerItem>
+              <Card
+                data-testid="testing-config-hash-banner"
+                className="flex flex-wrap items-center justify-between gap-3 border-accent/40 bg-accent/5 p-3"
+              >
+                <div className="text-sm">
+                  <p className="font-medium text-accent">Configuration changed — retest required</p>
+                  <p className="mt-0.5 text-meta text-muted-foreground">
+                    The latest saved strategy configuration (hash v2) no longer matches the tested run. Run the full suite again before relying on approvals or health scores; earlier approvals are not inherited after logic or safety changes.
+                  </p>
+                </div>
+                <Button
+                  size="sm"
+                  onClick={() => testAll.mutate()}
+                  disabled={!canWrite || busy !== null}
+                  title={!canWrite ? "Requires trader or admin" : "Run all six testing stages for the current configuration"}
+                >
+                  {busy === "test-all" ? (
+                    <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Play className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                  Run Test All for current config
+                </Button>
               </Card>
             </StaggerItem>
           )}
@@ -305,9 +364,15 @@ export default function StrategyTestingDashboardPage() {
           {data && latest && (
             <>
               <StaggerItem>
-                <div className="grid grid-cols-2 gap-3 md:grid-cols-6">
-                  <Card className="p-3">
-                    <p className="text-xs uppercase tracking-wider text-muted-foreground">Health Score</p>
+                <div id="td-overview" className="grid scroll-mt-[calc(var(--header-h)+6rem)] grid-cols-2 gap-3 md:grid-cols-6">
+                  <Card className="p-3" title="Health is a weighted 7-component score. Critical safety failures or a failed daily check can cap it — approval gates remain separate.">
+                    <p className="flex items-center gap-1 text-xs uppercase tracking-wider text-muted-foreground">
+                      Health Score
+                      <PageInfo
+                        label="Why health can be capped"
+                        description="Health is a weighted 7-component score across the six testing stages. Critical safety failures, open critical bugs, an active emergency stop or a failed daily check cap or override the displayed score — the strategy cannot be treated as approved while a cap applies."
+                      />
+                    </p>
                     <p className={`mt-1 font-mono text-2xl font-bold tabular-nums ${tone.className}`}>{Math.round(displayHealthScore * 10) / 10}<span className="text-xs text-muted-foreground font-normal">/100</span></p>
                     <p className={`text-xs ${tone.className}`}>{displayHealthOverride ? `Critical/daily safety override applied${latest.healthScore !== displayHealthScore ? ` (run score ${latest.healthScore})` : ""} — NOT APPROVED` : tone.label}</p>
                   </Card>
@@ -407,7 +472,7 @@ export default function StrategyTestingDashboardPage() {
               )}
 
               <StaggerItem>
-                <Card className="p-4">
+                <Card id="td-approvals" className="scroll-mt-[calc(var(--header-h)+6rem)] p-4">
                   <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                     <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                       <ShieldCheck className="h-3.5 w-3.5" /> Release Approval System — Developer sign-off · Independent QA · Paper / Live approval
@@ -481,7 +546,7 @@ export default function StrategyTestingDashboardPage() {
                     </details>
                   </Card>
 
-                  <Card className="p-4">
+                  <Card id="td-morning" className="scroll-mt-[calc(var(--header-h)+6rem)] p-4">
                     <div className="mb-2 flex items-center justify-between gap-2">
                       <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                         Daily Morning Health Checklist ({data.dailyCheck ? `${data.dailyCheck.passedCount}/${data.dailyCheck.totalCount} · ${data.dailyCheck.status}` : "not run"})
@@ -556,7 +621,7 @@ export default function StrategyTestingDashboardPage() {
                     <p className="mt-2 text-xs text-muted-foreground">Re-entry rule: {JSON.stringify(safetyForm.reentryRule ?? null)}</p>
                   </Card>
 
-                  <Card className="p-4">
+                  <Card id="td-reports" className="scroll-mt-[calc(var(--header-h)+6rem)] p-4">
                     <div className="mb-2 flex items-center justify-between gap-2">
                       <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Reports — First-Time Testing (PDF + Markdown, immutable & versioned)</h2>
                       <Button size="sm" variant="outline" onClick={() => reportsMut.mutate()} disabled={!canWrite || reportsMut.isPending}>
@@ -587,7 +652,7 @@ export default function StrategyTestingDashboardPage() {
 
               <StaggerItem>
                 <div className="grid gap-3 lg:grid-cols-2">
-                  <Card className="p-4">
+                  <Card id="td-bugs" className="scroll-mt-[calc(var(--header-h)+6rem)] p-4">
                     <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground"><Bug className="h-3.5 w-3.5" /> Bug Register ({data.openBugs?.length ?? 0} open / {data.bugs?.length ?? 0} total)</h2>
                     <div className="mb-2 grid gap-1.5 sm:grid-cols-4">
                       <Input className="h-8 text-xs sm:col-span-2" placeholder="Bug title" value={bugTitle} onChange={(e) => setBugTitle(e.target.value)} />
@@ -624,7 +689,7 @@ export default function StrategyTestingDashboardPage() {
                     </div>
                   </Card>
 
-                  <Card className="p-4">
+                  <Card id="td-history" className="scroll-mt-[calc(var(--header-h)+6rem)] p-4">
                     <h2 className="mb-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">Test History & Version-Wise Testing ({data.runs?.length ?? 0} runs)</h2>
                     <div className="max-h-80 overflow-y-auto">
                       <table className="w-full text-left text-sm">

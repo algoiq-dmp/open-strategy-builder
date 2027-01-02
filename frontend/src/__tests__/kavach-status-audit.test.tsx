@@ -32,8 +32,8 @@ vi.mock("@/api/strategies", () => ({
 }));
 
 // Docs page renders RiskGovernanceSummaryCard, which requires auth context + governance API.
-vi.mock("@/lib/auth-context", () => ({
-  useAuth: () => ({
+vi.mock("@/lib/auth-context", () => {
+  const auth = {
     user: { id: "test-user", name: "Test User", email: "test@example.com", role: "admin" },
     isAuthenticated: true,
     isLoading: false,
@@ -42,8 +42,9 @@ vi.mock("@/lib/auth-context", () => ({
     login: vi.fn(),
     logout: vi.fn(),
     register: vi.fn(),
-  }),
-}));
+  };
+  return { useAuth: () => auth, useOptionalAuth: () => auth };
+});
 
 vi.mock("@/api/risk-governance", () => ({
   RiskGovernanceApi: {

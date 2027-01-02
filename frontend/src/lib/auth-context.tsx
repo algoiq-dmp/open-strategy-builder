@@ -161,6 +161,14 @@ export function useAuth() {
   return ctx;
 }
 
+/**
+ * Optional auth context for read-mostly pages that can render standalone
+ * (e.g. tests or isolated previews) and only use the session to gate CTAs.
+ */
+export function useOptionalAuth() {
+  return useContext(AuthContext);
+}
+
 export function RequireRole({
   role,
   children,

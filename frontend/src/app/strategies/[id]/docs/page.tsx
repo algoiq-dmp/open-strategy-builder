@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { AppShell } from "@/components/layout/app-shell";
 import { Button, Badge } from "@/components/ui";
+import { useOptionalAuth } from "@/lib/auth-context";
 import {
   getKavachAdjustmentStatus,
   getStrategy,
@@ -13,7 +14,7 @@ import { toDomainStrategy } from "@/lib/strategy-mapper";
 import type { RuleGroup, RuleNode, Strategy } from "@/types";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, FileText, Pencil, RefreshCw, Send, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Check, Copy, Download, FileText, Pencil, Printer, RefreshCw, Send, ShieldCheck } from "lucide-react";
 import { HelpTrigger } from "@/components/help";
 import { RiskGovernanceSummaryCard } from "@/components/strategies/risk-governance-summary";
 import { BuilderReadinessSection } from "@/components/builder/builder-readiness-section";
@@ -75,13 +76,46 @@ function KeyValue({ label, value }: { label: string; value: React.ReactNode }) {
   );
 }
 
-function SummaryCard({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
+function SummaryCard({ title, subtitle, children, id }: { title: string; subtitle?: string; children: React.ReactNode; id?: string }) {
   return (
-    <section className="rounded-lg border border-border/60 bg-card p-4">
+    <section
+      id={id}
+      data-testid={id ? `dossier-section-${id}` : undefined}
+      className="scroll-mt-[calc(var(--header-h)+3.5rem)] rounded-lg border border-border/60 bg-card p-4"
+    >
       <h2 className="text-sm font-semibold text-foreground">{title}</h2>
       {subtitle && <p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p>}
       <div className="mt-2">{children}</div>
     </section>
+  );
+}
+
+function CopyButton({ value, label, testId }: { value: string; label: string; testId?: string }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1600);
+    } catch {
+      /* clipboard unavailable — button stays unchanged */
+    }
+  };
+  return (
+    <button
+      type="button"
+      onClick={() => void copy()}
+      aria-label={copied ? `${label} copied` : `Copy ${label}`}
+      title={copied ? "Copied" : `Copy ${label}`}
+      data-testid={testId}
+      className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+    >
+      {copied ? (
+        <Check className="h-3.5 w-3.5 text-market-bullish" aria-hidden="true" />
+      ) : (
+        <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+      )}
+    </button>
   );
 }
 
@@ -391,6 +425,9 @@ function KavachStatusAuditBody({ status }: { status: KavachAdjustmentStatusRespo
 export default function StrategyDocsPage() {
   const params = useParams();
   const router = useRouter();
+  const auth = useOptionalAuth();
+  const canAuthor = auth ? auth.hasAccess("trader") : false;
+  const user = auth?.user ?? null;
   const id = params?.id as string;
   const [strategy, setStrategy] = useState<Strategy | null>(null);
   const [loading, setLoading] = useState(true);
@@ -535,12 +572,17 @@ export default function StrategyDocsPage() {
             >
               <Send className="h-3.5 w-3.5" /> Kuber Alpha Readiness
             </Link>
-            <Link
-              href={`/builder?id=${strategy.id}`}
-              className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-            >
-              <Pencil className="h-3.5 w-3.5" /> Edit in Builder
-            </Link>
+            {canAuthor ? (
+              <Link
+                href={`/builder?id=${strategy.id}`}
+                className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+              >
+                <Pencil className="h-3.5 w-3.5" /> Edit in Builder
+              </Link>
+            ) : null}
+            <Button variant="outline" size="sm" onClick={() => window.print()} title="Print or save this dossier as PDF via your browser">
+              <Printer className="mr-1 h-3.5 w-3.5" aria-hidden="true" /> Print / PDF
+            </Button>
             <Button variant="outline" size="sm" onClick={() => router.push("/strategies")}>
               Back to list
             </Button>
@@ -552,10 +594,18 @@ export default function StrategyDocsPage() {
             <div className="flex flex-wrap items-center gap-1.5">
               <h1 className="break-words text-xl font-semibold">{info.name}</h1>
               <HelpTrigger topicId="strategy-details" />
+              {!canAuthor ? (
+                <Badge variant="neutral" size="sm" title={`Read-only view for ${user?.role ?? "viewer"} role`}>
+                  Read-only
+                </Badge>
+              ) : null}
             </div>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {strategy.market.indices.join(", ") || "No market set"} · {info.family} · version {info.version} · owner {info.owner || "—"}
-              {info.objective ? ` · objective ${info.objective}` : ""}
+            <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-meta text-muted-foreground">
+              <span>{strategy.market.indices.join(", ") || "No market set"} · {info.family} · version {info.version} · owner {info.owner || "—"}{info.objective ? ` · objective ${info.objective}` : ""}</span>
+              <span className="inline-flex items-center gap-1 font-mono text-foreground">
+                ID {strategy.id}
+                <CopyButton value={strategy.id} label="strategy ID" testId="dossier-copy-id" />
+              </span>
             </p>
             {info.tags && info.tags.length > 0 && (
               <div className="mt-1.5 flex flex-wrap gap-1">
@@ -572,7 +622,35 @@ export default function StrategyDocsPage() {
           </div>
         </div>
 
-        <SummaryCard title="Description & notes">
+        <nav
+          data-testid="dossier-toc"
+          aria-label="On this page"
+          className="sticky top-[calc(var(--header-h)+0.25rem)] z-[var(--z-sticky)] flex flex-wrap gap-1.5 rounded-lg border border-border/60 bg-card/95 p-2 text-meta shadow-sm backdrop-blur"
+        >
+          <span className="px-1 py-0.5 font-semibold text-muted-foreground">On this page:</span>
+          {[
+            { id: "dossier-description", label: "Summary" },
+            { id: "dossier-readiness", label: "Readiness" },
+            { id: "dossier-legs", label: "Legs" },
+            { id: "dossier-entry-rules", label: "Entry rules" },
+            { id: "dossier-risk", label: "Risk & governance" },
+            { id: "dossier-kavach", label: "Kavach & adjustments" },
+            { id: "dossier-exit", label: "Exit & portfolio" },
+            { id: "dossier-adjustments", label: "Adjustments" },
+            { id: "dossier-eligibility", label: "Eligibility" },
+            { id: "dossier-json", label: "Raw JSON" },
+          ].map((item) => (
+            <a
+              key={item.id}
+              href={`#${item.id}`}
+              className="rounded px-2 py-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              {item.label}
+            </a>
+          ))}
+        </nav>
+
+        <SummaryCard id="dossier-description" title="Description & notes">
           <p className="text-xs leading-relaxed text-foreground">{info.description || "No description provided."}</p>
           {info.notes && <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{info.notes}</p>}
           <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
@@ -595,7 +673,7 @@ export default function StrategyDocsPage() {
           </div>
         </SummaryCard>
 
-        <div data-testid="strategy-details-builder-readiness">
+        <div id="dossier-readiness" data-testid="strategy-details-builder-readiness" className="scroll-mt-[calc(var(--header-h)+3.5rem)]">
           <BuilderReadinessSection
             readiness={builderEvaluation.result}
             runtimeEvidence={builderEvaluation.runtimeEvidence}
@@ -604,7 +682,7 @@ export default function StrategyDocsPage() {
           />
         </div>
 
-        <SummaryCard title={`Legs (${enabledLegs.length})`} subtitle="Option legs that make up this strategy">
+        <SummaryCard id="dossier-legs" title={`Legs (${enabledLegs.length})`} subtitle="Option legs that make up this strategy">
           {enabledLegs.length === 0 ? (
             <p className="text-xs text-muted-foreground">No legs configured.</p>
           ) : (
@@ -649,7 +727,7 @@ export default function StrategyDocsPage() {
           )}
         </SummaryCard>
 
-        <SummaryCard title={`Entry rules (${totalRules})`} subtitle={`${entryGroups.length} group(s) · max rules ${strategy.entryRules?.maxRules ?? "—"}`}>
+        <SummaryCard id="dossier-entry-rules" title={`Entry rules (${totalRules})`} subtitle={`${entryGroups.length} group(s) · max rules ${strategy.entryRules?.maxRules ?? "—"}`}>
           {entryGroups.length === 0 ? (
             <p className="text-xs text-muted-foreground">No entry rules configured.</p>
           ) : (
@@ -723,7 +801,7 @@ export default function StrategyDocsPage() {
 
           <RiskGovernanceSummaryCard strategyId={id} />
 
-          <SummaryCard title="Strategy risk policy (D-U11)" subtitle="Final strategy stop loss + independent adjustment policy">
+          <SummaryCard id="dossier-risk" title="Strategy risk policy (D-U11)" subtitle="Final strategy stop loss + independent adjustment policy">
             {!strategy.riskPolicy ? (
               <p className="text-xs text-muted-foreground">Not configured.</p>
             ) : (
@@ -779,7 +857,7 @@ export default function StrategyDocsPage() {
             )}
           </SummaryCard>
 
-          <SummaryCard title="Kavach adjustment rules" subtitle="Strategy-specific adjustment monitoring plan (v1.0)">
+          <SummaryCard id="dossier-kavach" title="Kavach adjustment rules" subtitle="Strategy-specific adjustment monitoring plan (v1.0)">
             {!strategy.adjustmentPlan ? (
               <p className="text-xs text-muted-foreground">Not configured.</p>
             ) : (() => {
@@ -842,7 +920,7 @@ export default function StrategyDocsPage() {
             })()}
           </SummaryCard>
 
-          <SummaryCard title="Exit rules">
+          <SummaryCard id="dossier-exit" title="Exit rules">
             <dl>
               <KeyValue label="Enabled" value={strategy.exit.enabled ? "Yes" : "No"} />
               <KeyValue label="Type" value={strategy.exit.type} />
@@ -949,7 +1027,7 @@ export default function StrategyDocsPage() {
           )}
         </SummaryCard>
 
-        <SummaryCard title={`Adjustments (${strategy.adjustments.length})`}>
+        <SummaryCard id="dossier-adjustments" title={`Adjustments (${strategy.adjustments.length})`}>
           {strategy.adjustments.length === 0 ? (
             <p className="text-xs text-muted-foreground">No adjustments configured.</p>
           ) : (
@@ -978,7 +1056,7 @@ export default function StrategyDocsPage() {
         </SummaryCard>
 
         <div className="grid gap-4 md:grid-cols-2">
-          <SummaryCard title={`Eligibility rules (${strategy.eligibility.length})`}>
+          <SummaryCard id="dossier-eligibility" title={`Eligibility rules (${strategy.eligibility.length})`}>
             {strategy.eligibility.length === 0 ? (
               <p className="text-xs text-muted-foreground">No eligibility rules configured.</p>
             ) : (
@@ -1027,12 +1105,35 @@ export default function StrategyDocsPage() {
             <Params params={strategy.legRelationship.parameters} />
           </SummaryCard>
 
-          <SummaryCard title="Raw strategy JSON" subtitle="Full saved configuration (technical view)">
-            <details>
+          <SummaryCard id="dossier-json" title="Raw strategy JSON" subtitle="Full saved configuration (technical view)">
+            <div className="mb-2 flex flex-wrap items-center gap-2">
+              <CopyButton
+                value={JSON.stringify(strategy, null, 2)}
+                label="raw strategy JSON"
+                testId="dossier-copy-json"
+              />
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  const blob = new Blob([JSON.stringify(strategy, null, 2)], { type: "application/json" });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = `${(info.name || "strategy").replace(/\s+/g, "-").toLowerCase()}-${info.version || "v1"}.json`;
+                  a.click();
+                  URL.revokeObjectURL(url);
+                }}
+              >
+                <Download className="mr-1 h-3.5 w-3.5" aria-hidden="true" /> Download JSON
+              </Button>
+            </div>
+            <details data-testid="dossier-json-details">
               <summary className="cursor-pointer text-sm font-medium text-foreground underline-offset-2 hover:underline">
                 Show JSON
               </summary>
-              <pre className="mt-2 max-h-80 overflow-auto whitespace-pre-wrap break-words rounded bg-muted/30 p-2 font-mono text-xs text-foreground">
+              <pre className="mt-2 max-h-[520px] overflow-auto whitespace-pre-wrap break-all rounded bg-muted/30 p-2 font-mono text-xs text-foreground">
                 {JSON.stringify(strategy, null, 2)}
               </pre>
             </details>

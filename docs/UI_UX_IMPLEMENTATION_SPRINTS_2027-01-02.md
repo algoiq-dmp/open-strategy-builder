@@ -8,8 +8,9 @@
 
 | Sprint | Theme | Pages / surfaces | Status |
 |---|---|---|---|
-| **Sprint 1** | Shared foundations + core workflow pages | `usePersistentState`; Dashboard; Strategy Bank; Builder; Testing (Master Control); Readiness; Settings | In progress |
-| **Sprint 2** | Detail, configuration & admin workspaces | Testing detail; Strategy dossier; Rule Templates; Templates; External Source detail; Versions; Compare; Adjustments; Import; Library; Compiler sessions; Backtest; Knowledge; Docs hub/article; Connectivity; Admin / Users / Roles; Login | Planned |
+| **Sprint 1** | Shared foundations + core workflow pages | `usePersistentState`; Dashboard; Strategy Bank; Builder; Testing (Master Control); Readiness; Settings | ✅ Committed `eb5f1a3`, deployed, live verified |
+| **Sprint 2** | Detail, data & access workspaces | Compare; Import; Legacy Templates; Strategy dossier; Testing detail; Login | ✅ Delivered in this pass (commit follows) |
+| **Sprint 2 (remaining)** | Other detail/admin/config pages | Rule Templates; External Source detail/list; Versions; Adjustments; Library; Compiler sessions; Backtest; Knowledge; Docs hub/article; Connectivity; Admin / Users / Roles | Planned |
 | **Sprint 3** | Public marketing surfaces, legacy redirects & content polish | `/strategy-factory/**` pages, `/about`, `/guidelines`, redirect routes, smoke tests & docs | Planned |
 
 ## Sprint 1 implemented items
@@ -59,6 +60,46 @@
 - Validation defaults: dirty indicator, disabled Save when clean, Reset to defaults action; saved state tracked.
 - Long helper copy moved into info tooltips/collapsible details where possible.
 
+## Sprint 2 implemented items (this pass)
+
+### Compare (`/compare`)
+- Shareable selection via `?ids=a,b,c` (restores on load, updates URL without history entries); restores full strategy details.
+- **Differences only** toggle hides identical rows and reports hidden counts; differing rows highlighted.
+- Export comparison CSV; sticky property/header cells; responsive horizontal-scroll table (`min-w-[720px]`).
+- Column headers link to Strategy dossier, Testing and Readiness; richer advisory empty-state with Strategy Bank / Builder / Docs links.
+- Title description moved behind info control; error state retry retained.
+
+### Import (`/import`)
+- 3-step indicator (Choose ZIP → Validate → Review), keyboard-accessible drop zone + visible `Browse ZIP` button.
+- Explicit note that import stays in-browser until Save draft; error card with guidance and **Try another ZIP**.
+- Package preview counts/warnings; primary **Open in Builder (unsaved draft)** loads the package into the Builder store (nothing saved until Save draft), plus Strategy Bank link, JSON download and Import another.
+
+### Legacy Templates (`/templates`)
+- Title **Legacy Templates** with Read-only badge and info description.
+- Read-only banner linking to Risk Templates and Adjustments; type filter chips with counts + clear filters + shown count.
+- Equal-height cards with real fields only; richer empty state with hint; test contract (Manage Rule Templates / Open Rule Templates / no click affordance) preserved.
+
+### Strategy dossier (`/strategies/[id]/docs`)
+- Sticky **On this page** TOC with anchored sections (Summary, Readiness, Legs, Entry rules, Risk & governance, Kavach & adjustments, Exit & portfolio, Adjustments, Eligibility, Raw JSON).
+- Copy controls for strategy ID and raw JSON; Download JSON + print/save-PDF action.
+- Role-aware Edit in Builder (traders/admins only; read-only badge for others) via new `useOptionalAuth` hook; raw JSON collapsed by default with `break-all` wrapping.
+- Read-only test mock updated for `useOptionalAuth`.
+
+### Testing detail (`/testing/[id]`)
+- Sticky page header keeps Refresh / Test All / Morning Check / PDF / Markdown / Emergency Stop reachable while scrolling.
+- Section jump nav + anchored sections (Overview, Approvals, Morning Check, Bugs, Reports, History).
+- **Why health can be capped** info control; config-hash mismatch banner with explanation and **Run Test All for current config**; error retry.
+
+### Login (`/login`)
+- Password show/hide toggle, Caps Lock warning, autofocus + autocomplete, return-path context when redirected.
+- Specific error messages for invalid credentials, locked accounts and 429 rate limits; accessible alert (`role="alert"`, `aria-live`).
+- Role-selector hint clarifies manual support-account Login IDs; sign-in guidance behind Help + info control; locked-account guidance.
+
+### Still planned (not claimed done)
+- Rule Templates, External Sources list/detail, Versions, Adjustments, Library, Compiler sessions, Backtest, Knowledge, Docs hub/article, Connectivity, Admin/Users/Roles.
+- Sprint 3 marketing surfaces, `/about`, `/guidelines`, redirect routes, title artwork (blocked: no DeepSeek image model / image credits).
+
 ## Verification
-- Added Sprint 1 guardrail test file; updated P1 guardrail and 1920 E2E dashboard KPI count from 6 → 4.
-- Run `tsc --noEmit` + targeted tests + full frontend suite before commit; deploy via staged build after Sprint 1.
+- Sprint 1: new guardrail test; P1 guardrail + 1920 E2E dashboard KPI count updated 6 → 4; full frontend suite **64 files / 574 tests** passed; tsc clean; deployed via staged build and live-verified with Playwright (no page errors).
+- Sprint 2: new `ui-ux-sprint2-2027-01-02.test.ts`; full frontend suite **65 files / 581 tests** passed; tsc clean; deployed via staged build and live-verified.
+- No live activation, no orders; Gate 4 remains NOT SIGNED.
