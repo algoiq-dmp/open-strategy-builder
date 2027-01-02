@@ -8,6 +8,9 @@ const nextConfig = {
   reactStrictMode: true,
   compress: true,
   poweredByHeader: false,
+  // Optional staged build output (used by deploy.ps1 to avoid deleting the
+  // live .next directory while a production build is running).
+  ...(process.env.NEXT_DIST_DIR ? { distDir: process.env.NEXT_DIST_DIR } : {}),
   ...(standalone ? { output: "standalone" } : {}),
   images: {
     domains: [],
